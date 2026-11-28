@@ -5,6 +5,17 @@ All notable changes to N++ are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.2] - 2026-11-28
+
+### Added
+
+- Native backend support for `std.json`: `stdlib/json.npp` is now a pure N++
+  implementation using string builtins, so `import std.json` compiles on the
+  builtin x86-64 backend. Direct `json_valid`, `json_get`, `json_type`,
+  `json_array_len` and `json_array_get` calls are lowered to those helpers
+  when `--backend native` is selected.
+- Native smoke fixtures `json.npp` and `json_builtins.npp`.
+
 ## [2.0.1] - 2026-11-28
 
 ### Fixed

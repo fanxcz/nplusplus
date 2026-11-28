@@ -156,6 +156,11 @@ namespace npp {
         void appendProgram(Program& dst, Program src);
         Program loadProgram(const fs::path& root, ModuleLoadContext& context);
         fs::path resolveInput(const std::string& arg);
+        // Resolve a `std.<module>` source using the same search order as imports.
+        fs::path resolveStdlibModule(const std::string& module, const fs::path& context);
+        // Rewrite json_* builtin calls into pure-N++ std.json helpers so that
+        // the builtin native backend can compile them without an emitter port.
+        void lowerJsonBuiltinsForNative(Program& program, const fs::path& context);
         fs::path templateSource(const std::string& templ);
         fs::path runtimeSource();
         fs::path runtimeLibraryDir();

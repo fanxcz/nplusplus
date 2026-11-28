@@ -305,6 +305,9 @@ namespace npp {
 
                 auto prog = loadProgram(in, loadContext);
 
+                if (backend == "native")
+                    lowerJsonBuiltinsForNative(prog, in);
+
                 SemanticAnalyzer().analyze(prog);
 
                 // Backend capability errors are reported with a dedicated code
