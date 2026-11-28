@@ -74,7 +74,9 @@ Section "Install"
   WriteRegStr HKCU "Software\Classes\NPP.SourceFile\shell\run" "Icon" '"$INSTDIR\bin\npp.exe",0'
 
   CreateDirectory "$SMPROGRAMS\N++"
-  CreateShortcut "$SMPROGRAMS\N++\N++ Compiler.lnk" "$INSTDIR\bin\npp.exe" "" "$INSTDIR\bin\npp.exe",0
+  ; Rely on the executable's own icon. Passing an explicit icon index with a
+  ; quoted path is rejected by NSIS 3.13+ ("cannot interpret icon index").
+  CreateShortcut "$SMPROGRAMS\N++\N++ Compiler.lnk" "$INSTDIR\bin\npp.exe"
   CreateShortcut "$SMPROGRAMS\N++\Uninstall.lnk" "$INSTDIR\Uninstall.exe"
 SectionEnd
 
