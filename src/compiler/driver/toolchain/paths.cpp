@@ -18,7 +18,13 @@ namespace npp {
                     const auto cfg = loadProject(projectRoot);
                     output = projectRoot / "build" / (release ? "release" : "debug") / cfg.artifact;
                 } else {
-                    output = fs::current_path() / input.stem();
+                    // A file invoked directly (for example through the .npp
+                    // shell association) often starts with C:\Windows\system32
+                    // as its working directory. Put the binary next to the
+                    // source instead of trying to write into that directory.
+                    const fs::path sourceDirectory = input.parent_path();
+                    output = (sourceDirectory.empty() ? fs::current_path() : sourceDirectory) /
+                             input.stem();
                 }
             }
 
