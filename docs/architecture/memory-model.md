@@ -1,5 +1,18 @@
 # Memory Model
 
+## Safety status (normative)
+
+N++ 2.0.0 is a **statically typed systems language with limited lifetime checks**.
+It is **not memory-safe** and does not provide Rust-equivalent ownership or
+borrowing guarantees. The phrase "statically checked" in the README refers to
+types, mutability, exhaustiveness, and the narrow pointer/allocation checks
+described below. It does not mean that all pointer use is validated.
+
+The chosen strategy is incremental ownership: add move/use-after-move checks,
+deterministic drop scopes, and `unsafe` enforcement before calling any part of
+the language safe. The `unsafe { ... }` block is currently parsed and preserved
+in the AST; it has no enforcement effect yet.
+
 N++ does not have a language-level ownership or borrowing system, and it does not guarantee that every allocation is managed by a garbage collector. The C++ runtime does include a conservative tracing collector for allocations routed through its managed allocator, which is used by selected string/file helpers and by `mem_alloc`.
 
 The collector runs per owning thread. It scans that thread's active stack and a saved register snapshot, then scans the contents of eligible managed blocks. Because this is a conservative implementation, these details are runtime behavior—not a guarantee that arbitrary pointer values, integer-encoded handles, or references held only by another thread will keep an allocation alive. Do not treat it as a borrow checker or as proof that pointer-heavy code is safe.

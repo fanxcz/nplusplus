@@ -418,6 +418,10 @@ namespace npp {
         emitModule("declare double @npp_ui_slider(double,double,double,double,double)");
 
         for (auto& f : const_cast<Program&>(p).functions) {
+            // Generic templates are expanded by semantic analysis; emitting them
+            // would produce IR with unresolved type parameters.
+            if (!f.typeParams.empty())
+                continue;
             if (f.external) {
                 std::ostringstream s;
                 s << "declare " << llvmType(f.ret) << " @" << f.name << "(";

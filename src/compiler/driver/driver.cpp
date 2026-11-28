@@ -280,13 +280,42 @@ namespace npp {
 
             if (cmd == "check") {
 
-                const auto in = resolveInput(argc >= 3 && argv[2][0] != '-' ? argv[2] : "");
+                std::string backend = "auto";
+                std::string inputArgument;
+                for (int i = 2; i < argc; ++i) {
+                    const std::string option = argv[i];
+                    if (option == "--backend" && i + 1 < argc)
+                        backend = argv[++i];
+                    else if (option.rfind("--backend=", 0) == 0)
+                        backend = option.substr(10);
+                    else if (option.rfind("-", 0) == 0)
+                        throw std::runtime_error("unknown check option: " + option);
+                    else if (inputArgument.empty())
+                        inputArgument = option;
+                    else
+                        throw std::runtime_error("check accepts only one source file");
+                }
+                if (backend != "auto" && backend != "native" && backend != "llvm")
+                    throw std::runtime_error("unknown backend: " + backend +
+                                             " (expected auto|native|llvm)");
+
+                const auto in = resolveInput(inputArgument);
 
                 ModuleLoadContext loadContext;
 
                 auto prog = loadProgram(in, loadContext);
 
                 SemanticAnalyzer().analyze(prog);
+
+                // Backend capability errors are reported with a dedicated code
+                // so editors and CI can distinguish them from invalid source.
+                if (backend == "native") {
+                    std::string reason;
+                    if (!native::supports(prog, reason)) {
+                        std::cerr << "error[NX3001]: " << reason << "\n";
+                        return 2;
+                    }
+                }
 
                 std::cout << "check: OK\n";
 

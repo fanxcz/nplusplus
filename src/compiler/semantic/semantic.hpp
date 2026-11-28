@@ -36,7 +36,10 @@ namespace npp {
 
     class SemanticAnalyzer {
 
-        std::unordered_map<std::string, Function*> funcs_;
+        // Indices, not pointers: monomorphization appends specializations to
+        // Program::functions, which would invalidate stored Function pointers.
+        std::unordered_map<std::string, std::size_t> funcs_;
+        Program* currentProgram_ = nullptr;
 
         std::unordered_map<std::string, StructDecl*> structs_;
 
@@ -73,6 +76,13 @@ namespace npp {
         void analyze(Program& p);
 
     private:
+        // Monomorphize every call to a generic function. Appends concrete
+        // specializations to the program and rewrites call targets in place.
+        // Must run before signature validation and interprocedural summaries.
+        std::size_t instantiateGenerics(Program& p);
+
+        Function* findFunction(const std::string& name) const;
+
         Type expr(Expr* e, std::unordered_map<std::string, Symbol>& env);
 
         Type exprImpl(Expr* e, std::unordered_map<std::string, Symbol>& env);

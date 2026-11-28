@@ -11,6 +11,7 @@ stage; the numeric range identifies the stage.
 | `NX0xxx` | Driver / uncategorized | CLI, project loader, tools that have no source position |
 | `NX1xxx` | Frontend | Lexer and parser |
 | `NX2xxx` | Semantic analysis | Type checker, name resolution, borrow rules |
+| `NX3xxx` | Backend capability | Feature not supported by the selected backend |
 | `NX9xxx` | Lint / quality | `npp lint` and related quality checks |
 
 ## Reference
@@ -22,6 +23,8 @@ stage; the numeric range identifies the stage.
 | `NX1001` | Error | Syntax error — tokens do not form a valid program | Check the reported line/column; parser recovery can report several independent errors in one run |
 | `NX2000` | Error | Semantic error summary header produced by the analyzer (`N++ found N semantic errors`) | Each listed `- ` line is an individual semantic failure; fix them bottom-up |
 | `NX2001` | Error | Individual semantic error — type mismatch, unknown variable/field, borrow violation, non-exhaustive match, immutable assignment, and similar | Read the span caret; the message names the symbol and expected type |
+| `NX3000` | Error | Backend capability summary header (reserved for multi-feature reports) | Inspect the listed `NX3001` entries |
+| `NX3001` | Error | A construct is valid N++ but unsupported by the selected backend, e.g. a generic template, `mut []T`, `defer`, `extern`, or `json_*` on the builtin native backend | Use `--backend llvm`, or run `npp check --backend native` before building |
 | `NX9001` | Warning | `npp lint`: trailing spaces or tabs at end of a source line | Remove trailing whitespace (CRLF line endings are ignored) |
 | `NX9002` | Warning | `npp lint`: a line contains `TODO` or `FIXME` | Resolve the marker or track the work in an issue |
 
@@ -31,6 +34,7 @@ stage; the numeric range identifies the stage.
   function bodies, so one `npp check` run can surface many `NX2001` entries.
 - The LSP maps `NX1000`/`NX1001`/`NX2001` onto editor diagnostics; `NX2001`
   entries additionally drive "unknown variable" quick-fix suggestions.
-- Backend rejections (e.g. a construct outside the builtin native subset) are
-  reported as ordinary semantic/codegen messages, not `NX` codes. Run
-  `npp explain-backend file.npp` for the native-vs-LLVM decision.
+- Backend rejections are `NX3001`, not source errors. `npp check --backend native`
+  reports them without invoking a backend compiler; `npp build --backend native`
+  reports the same code with the emitter's precise reason. Run
+  `npp explain-backend file.npp` to see how the automatic backend selection decides.

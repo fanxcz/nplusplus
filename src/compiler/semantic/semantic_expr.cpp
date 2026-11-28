@@ -106,9 +106,8 @@ namespace npp {
         if (const auto* call = dynamic_cast<const CallExpr*>(e)) {
             if (const auto builtin = builtinSignature(call->callee))
                 return builtin->ret;
-            const auto function = funcs_.find(call->callee);
-            return function == funcs_.end() ? std::nullopt
-                                            : std::optional<Type>(function->second->ret);
+            const auto function = findFunction(call->callee);
+            return function ? std::optional<Type>(function->ret) : std::nullopt;
         }
         if (const auto* attempt = dynamic_cast<const TryExpr*>(e)) {
             const auto inner = provenanceType(attempt->expr.get(), env);
@@ -146,8 +145,8 @@ namespace npp {
             if (call->callee == "mem_alloc" && trackAllocationSite)
                 return ManagedAllocationState{e, std::nullopt, false};
 
-            const auto function = funcs_.find(call->callee);
-            if (function == funcs_.end() || function->second->ret.kind != TypeKind::I64 ||
+            const auto function = findFunction(call->callee);
+            if (!function || function->ret.kind != TypeKind::I64 ||
                 (returnedManagedUnknown_.contains(call->callee) &&
                  returnedManagedUnknown_.at(call->callee)))
                 return std::nullopt;
@@ -719,10 +718,9 @@ namespace npp {
                     releaseManagedAllocation(c->args[0].get(), env, analyzingDeferredCall_);
                 return bi->ret;
             }
-            auto it = funcs_.find(c->callee);
-            if (it == funcs_.end())
+            auto* f = findFunction(c->callee);
+            if (!f)
                 throw std::runtime_error("unknown function: " + c->callee);
-            auto* f = it->second;
             if (f->params.size() != c->args.size())
                 throw std::runtime_error("wrong argument count for " + c->callee);
             for (size_t i = 0; i < c->args.size(); ++i) {

@@ -2,11 +2,11 @@
 
 ![N++ mark](docs/assets/images/npp-n-2026.svg)
 
-**N++ is an open-source, statically checked language for native applications, developer tools, and game prototypes.** Its compiler is written in C++20 and combines a built-in x86-64 backend for a documented subset with an LLVM-based path for broader language support. The current tree includes fixed-width numeric types, checked read-only/mutable slices, an SDL-based 2D helper layer, and an experimental compatibility-OpenGL 3D path.
+**N++ is an open-source, statically typed language for native applications, developer tools, and game prototypes.** Type, mutability, and exhaustiveness checks run before code generation; N++ does not yet provide Rust-style ownership or memory-safety guarantees — see the [memory model](docs/architecture/memory-model.md) and [defined behavior](docs/language/semantics.md). Its compiler is written in C++20 and combines a built-in x86-64 backend for a documented subset with an LLVM-based path for broader language support. The current tree includes fixed-width numeric types, checked read-only/mutable slices, an SDL-based 2D helper layer, and an experimental compatibility-OpenGL 3D path.
 
 [![CI](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml)
 [![Quality gates](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml)
-[![Version](https://img.shields.io/badge/version-1.1.0-informational.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.0.0-informational.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/fanxcz/nplusplus/blob/main/LICENSE)
 ![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
 

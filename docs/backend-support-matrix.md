@@ -2,10 +2,20 @@
 
 This matrix records evidence in the source tree at the current baseline. "Supported" means explicit subset documentation and/or executable regression coverage exists. "Not supported" means the builtin native backend rejects the construct. "Needs verification" is used where parsing or LLVM declarations alone do not prove end-to-end behavior for all APIs or targets.
 
+Backend capability failures are reported as `error[NX3001]`. Use
+`npp check <file> --backend native` to validate a source file against the
+builtin emitter before building; the check never invokes Clang or LLVM.
+
+Generic function templates are a source-level feature of the LLVM path only.
+The analyzer monomorphizes each call into a concrete specialization before
+code generation; those specializations are ordinary functions and may be
+compiled by either backend if the rest of the program is inside its subset.
+
 ## Language constructs
 
 | Feature | Builtin native | LLVM path | Evidence / notes |
 |---|---|---|---|
+| Generic function templates `fn f<T>(...)` (monomorphized calls) | Templates rejected with `NX3001`; specializations supported when otherwise in-subset | Supported | `tests/generics_smoke.npp`; inference from argument types |
 | `i64`, `bool`, `string`, `f64`, `void` | Supported | Supported | Native subset declaration and native regression fixtures |
 | Functions, recursion, locals, assignment | Supported in documented subset | Supported | Native subset and regression tests |
 | `if/else`, `while`, range `for`, collection `for`, `break`, `continue`, `return` | Supported in documented subset | Supported | Native fixtures and compiler regression suite |

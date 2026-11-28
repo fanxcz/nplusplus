@@ -5,7 +5,34 @@ All notable changes to N++ are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.2] - Unreleased
+## [2.0.0] - 2026-11-28
+
+### Added
+
+- Generic function templates: `fn name<T>(...) -> T` with argument-based type
+  inference and monomorphization before code generation. The LLVM backend
+  compiles specializations end to end; generic templates are rejected by the
+  builtin native backend with `NX3001`. See `docs/language/generics.md` and
+  `tests/generics_smoke.cmake`.
+- `unsafe { ... }` blocks are now parsed and preserved in the AST as a
+  preparation for future pointer/FFI safety checks. They do not yet change
+  semantic analysis.
+- `npp check <file> --backend native` validates a program against the builtin
+  native subset without invoking a backend compiler.
+- `NX3001` for backend capability failures, with a dedicated diagnostic range
+  (`NX3xxx`); see `docs/error-codes.md`.
+- Normative documents for defined behavior (`docs/language/semantics.md`) and
+  stdlib error conventions (`docs/std/error-conventions.md`).
+- `npp doc` also generates a standalone searchable `docs/API.html`;
+  `npp bench` reports average, min, median and max run times.
+
+### Changed
+
+- The safety status is now stated explicitly: N++ is statically typed with
+  limited lifetime checks and is **not** memory-safe. See
+  `docs/architecture/memory-model.md`.
+
+## [1.2.2] - 2026-11-28
 
 ### Added
 

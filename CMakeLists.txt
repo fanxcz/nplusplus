@@ -46,7 +46,7 @@ if (WIN32 AND NPP_USE_CLANG)
 endforeach()
 endif()
 
-project(npp VERSION 1.2.2 LANGUAGES CXX C)
+project(npp VERSION 2.0.0 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -199,6 +199,7 @@ set(NPP_SEMANTIC_SOURCES
     src/compiler/semantic/semantic.cpp
     src/compiler/semantic/semantic_expr.cpp
     src/compiler/semantic/semantic_stmt.cpp
+    src/compiler/semantic/generics.cpp
 )
 
 set(NPP_SOURCES
@@ -644,6 +645,13 @@ if (NPP_BUILD_TESTS)
             -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
             -P ${CMAKE_SOURCE_DIR}/tests/math_helpers_smoke.cmake)
     set_tests_properties(npp_math_helpers_smoke PROPERTIES
+        ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}")
+    add_test(NAME npp_generics_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DNPP_BIN=$<TARGET_FILE:npp>
+            -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -P ${CMAKE_SOURCE_DIR}/tests/generics_smoke.cmake)
+    set_tests_properties(npp_generics_smoke PROPERTIES
         ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}")
     add_test(NAME npp_math_trig_smoke
         COMMAND ${CMAKE_COMMAND}

@@ -15,7 +15,7 @@ npp bench src/main.npp
 npp bench src/main.npp --runs 10
 ```
 
-The default is five runs. N++ compiles the source once to a temporary executable, executes it repeatedly, and prints the average elapsed time in microseconds. If a run returns a nonzero exit code, the benchmark fails.
+The default is five runs. N++ compiles the source once to a temporary executable, executes it repeatedly, and prints the average, minimum, median, and maximum elapsed time in microseconds. If a run returns a nonzero exit code, the benchmark fails.
 
 ## Interpreting results
 

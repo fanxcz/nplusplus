@@ -96,6 +96,10 @@ namespace npp {
         }
         auto t = expectIdentifier();
 
+        if (std::find(activeTypeParams_.begin(), activeTypeParams_.end(), t) !=
+            activeTypeParams_.end())
+            return Type::typeParam(t);
+
         if (t == "i8") return Type::i8();
         if (t == "i16") return Type::i16();
         if (t == "i32") return Type::i32();

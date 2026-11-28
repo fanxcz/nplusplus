@@ -25,6 +25,8 @@ expect_failure("integer literal overflow"
   "${TEST_SOURCE_DIR}/integer_overflow.npp" "integer literal is out of range for 'i64'")
 expect_failure("array length overflow"
   "${TEST_SOURCE_DIR}/array_length_overflow.npp" "array length out of range")
+expect_failure("generic type parameter inference"
+  "${TEST_SOURCE_DIR}/generics_infer_error.npp" "cannot infer type parameter 'T'")
 expect_failure("circular import"
   "${TEST_SOURCE_DIR}/cycle-a.npp" "circular import detected")
 

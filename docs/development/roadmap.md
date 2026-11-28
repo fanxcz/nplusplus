@@ -18,10 +18,12 @@ builds, useful standard-library functions and reliable packaging.
   built-in x86-64 code emitter for a documented subset. The LLVM path uses an available
   Clang-compatible toolchain for native linking.
 - **Language:** fixed-size arrays, structs, enums with one supported scalar payload,
-  pointers, imports, loops, pattern matching, `defer` on the LLVM path, and concrete
-  enum error propagation with `?` on the LLVM path. Generic types, generic
+  pointers, imports, loops, pattern matching, `defer` on the LLVM path, concrete
+  enum error propagation with `?` on the LLVM path, and generic function templates
+  with monomorphization on the LLVM path. Generic enums/structs, generic
   `Option<T>`/`Result<T, E>`, ownership checking and cross-enum error conversion are
-  not implemented.
+  not implemented. Generic templates are rejected by the builtin native backend
+  with `NX3001`.
 - **CLI and project workflow:** project templates, check/build/run, formatting,
   linting, tests, project inspection, asset listing, packaging workflows, package
   manifest/lockfile support for local dependencies and an environment doctor.
