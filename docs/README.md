@@ -20,6 +20,8 @@
 | Page | Contents |
 |---|---|
 | [Overview](language/overview.md) | Language goals and workflow |
+| [Defined behavior](language/semantics.md) | Overflow, floats, bounds, pointers, cleanup |
+| [Generic functions](language/generics.md) | Type parameters and monomorphization |
 | [Syntax](language/syntax.md) | Lexical structure and grammar |
 | [Types](language/types.md) | Integers, floats, strings, bool, slices |
 | [Functions](language/functions.md) | Declarations, calls, returns |
@@ -33,6 +35,7 @@
 | Page | Contents |
 |---|---|
 | [Overview](std/overview.md) | Module map and limitations |
+| [Error conventions](std/error-conventions.md) | Typed failures, bounded input, cleanup |
 | [std.io](std/io.md) · [std.fs](std/fs.md) · [std.os](std/os.md) · [std.env](std/env.md) · [std.sys](std/sys.md) | Console, files, arguments, environment, process/keys |
 | [std.text](std/text.md) · [std.string](std/string.md) · [std.math](std/math.md) | Text and math helpers |
 | [std.time](std/time.md) · [std.random](std/random.md) · [std.shell](std/shell.md) | Clock, randomness, processes |

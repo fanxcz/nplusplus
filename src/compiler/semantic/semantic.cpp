@@ -23,6 +23,12 @@ namespace npp {
             throw std::runtime_error("unknown enum: " + n);
         return *it->second;
     }
+    Function* SemanticAnalyzer::findFunction(const std::string& n) const {
+        const auto it = funcs_.find(n);
+        if (!currentProgram_ || it == funcs_.end())
+            return nullptr;
+        return &currentProgram_->functions[it->second];
+    }
     // Return-path analysis follows the finite-domain coverage rules used by
     // semantic match validation. Guards cannot prove coverage because they may fail.
     bool SemanticAnalyzer::blockAlwaysReturns(const Block& block) const {
@@ -118,6 +124,7 @@ namespace npp {
     void SemanticAnalyzer::analyze(Program& p) {
 
         diagnostics_.clear();
+        currentProgram_ = &p;
         currentFunctionReturnType_ = Type::void_();
         scopeDepth_ = 0;
         returnedBorrowParams_.clear();
@@ -181,7 +188,8 @@ namespace npp {
                     variantNames[variant.name] = true;
             }
         }
-        for (auto& f : p.functions) {
+        for (std::size_t index = 0; index < p.functions.size(); ++index) {
+            auto& f = p.functions[index];
             if (funcs_.contains(f.name)) {
                 report("duplicate function: " + f.name, f.span);
                 continue;
@@ -190,13 +198,22 @@ namespace npp {
                 report("function name is reserved by builtin runtime: " + f.name, f.span);
                 continue;
             }
-            funcs_[f.name] = &f;
+            funcs_[f.name] = index;
         }
+
+        // Expand generic calls into concrete functions before any signature
+        // validation or interprocedural analysis. Templates themselves are
+        // intentionally skipped by both backends.
+        instantiateGenerics(p);
+
         std::function<void(const Type&, bool)> validateType;
 
         validateType = [&](const Type& t, bool allowVoid) {
             if (t.kind == TypeKind::Void && !allowVoid)
                 throw std::runtime_error("'void' is only valid as a function return type");
+
+            if (t.kind == TypeKind::TypeParam)
+                return; // Generic templates are validated through their specializations.
 
             if (t.kind == TypeKind::Struct && !structs_.contains(t.name))
                 throw std::runtime_error("unknown type: " + t.name);
@@ -250,6 +267,8 @@ namespace npp {
 
         // Normalize every signature before deriving interprocedural borrow summaries.
         for (auto& f : p.functions) {
+            if (!f.typeParams.empty())
+                continue;
             for (auto& a : f.params) {
                 normalize(a.type);
                 validateTypeAt(a.type, a.span.valid ? a.span : f.span, false);
@@ -263,6 +282,8 @@ namespace npp {
         for (std::size_t pass = 0; pass <= p.functions.size(); ++pass) {
             bool changed = false;
             for (auto& f : p.functions) {
+                if (!f.typeParams.empty())
+                    continue;
                 if (f.external || !f.body || !typeMayContainPointer(f.ret))
                     continue;
 
@@ -314,6 +335,8 @@ namespace npp {
         for (std::size_t pass = 0; pass <= p.functions.size(); ++pass) {
             bool changed = false;
             for (auto& f : p.functions) {
+                if (!f.typeParams.empty())
+                    continue;
                 if (f.external || !f.body)
                     continue;
 
@@ -375,6 +398,8 @@ namespace npp {
         for (std::size_t pass = 0; pass <= p.functions.size(); ++pass) {
             bool changed = false;
             for (auto& f : p.functions) {
+                if (!f.typeParams.empty())
+                    continue;
                 if (f.external || !f.body || f.ret.kind != TypeKind::I64 ||
                     (returnedManagedUnknown_.contains(f.name) && returnedManagedUnknown_[f.name]))
                     continue;
@@ -418,7 +443,7 @@ namespace npp {
         // carry a depth-zero origin, while taking the address of the parameter
         // itself still points at local stack storage and remains non-escapable.
         for (auto& f : p.functions) {
-            if (f.external)
+            if (f.external || !f.typeParams.empty())
                 continue;
             std::unordered_map<std::string, Symbol> env;
             currentFunctionParameterIndices_.clear();

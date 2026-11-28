@@ -1,6 +1,6 @@
 # N++ Systems Language Specification — Proposal
 
-> **Status: design proposal, not a claim about the current compiler.** This document describes a staged target for a future N++ edition. The current compiler does not implement generic types, channels, spawn blocks, async/await, arenas, proposed SIMD vector types, or derive attributes. Current source and backend limits remain authoritative until a feature lands with implementation and tests.
+> **Status: mixed implemented behavior and design proposal.** This document describes a staged target for a future N++ edition. The current compiler implements generic **functions** with argument-based inference and monomorphization (LLVM backend; see [generics](language/generics.md)), but does not implement generic enums/structs, channels, spawn blocks, async/await, arenas, proposed SIMD vector types, or derive attributes. Current source and backend limits remain authoritative until a feature lands with implementation and tests.
 
 ## 1. Goals and compatibility
 
@@ -43,7 +43,7 @@ fn load_level(path: string) -> Result<Level, FileError> {
 }
 ~~~
 
-The target standard library has generic Result<T, E> and Option<T>. The postfix ? propagates a compatible error value. Error conversion must be explicit or follow a small documented rule; error detail must not be lost. Generic enums are not current N++ functionality.
+The target standard library has generic Result<T, E> and Option<T>. The postfix ? propagates a compatible error value. Error conversion must be explicit or follow a small documented rule; error detail must not be lost. Generic enums are not current N++ functionality; `std.option` and `std.result` remain concrete helper enums.
 
 ## 3. Memory model — simpler than Rust's general borrow checker
 

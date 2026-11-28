@@ -44,6 +44,9 @@ namespace npp {
         // Depth of explicit (), [], and {} grouping. A binary operator that
         // starts a new line only terminates an expression at depth zero.
         int groupingDepth_ = 0;
+        // Type parameters of the function currently being parsed. Set for the
+        // duration of parseFunction so parseType can produce TypeParam nodes.
+        std::vector<std::string> activeTypeParams_;
 
         const Token& cur() const;
         bool accept(TokenKind);

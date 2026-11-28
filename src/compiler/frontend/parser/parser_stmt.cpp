@@ -80,6 +80,12 @@ namespace npp {
     Stmt::Ptr Parser::parseStmtImpl() {
         RecursionGuard guard(recursionDepth_);
 
+        if (accept(TokenKind::KwUnsafe)) {
+            auto block = parseBlock();
+            block->unsafe = true;
+            return block;
+        }
+
         bool isConst = accept(TokenKind::KwConst);
         if (isConst || accept(TokenKind::KwLet)) {
             bool mut = !isConst && accept(TokenKind::KwMut);

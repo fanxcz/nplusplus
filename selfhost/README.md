@@ -52,9 +52,24 @@ any non-zero exit or unexpected output. The test needs a clang-compatible
 ## Constraints found while writing N++-in-N++
 
 - No dynamically sized arrays: token streams are accumulated as strings
-  instead. A `Vec`-style builtin or growable array type is the single most
-  useful language extension for the parser stage.
+  instead. A `Vec`-style builtin or growable array type remains the single most
+  useful language extension for the parser stage. Generic **functions** now
+  exist (`fn f<T>(...)`, monomorphized by the analyzer), but they do not provide
+  a growable container by themselves.
 - No string character type: all scanning is done with `string.byte_at` and
   byte comparisons, which works but makes the code verbose.
 - Structs cannot be passed by reference into helper functions, so the lexer
-  is one function rather than a state object plus helpers.
+  is one function rather than a state object plus helpers. `ref T` / `mut ref T`
+  parameters are still required.
+- `unsafe { ... }` blocks are parsed but carry no enforcement yet.
+
+## Next steps toward self-hosting
+
+1. Add a growable `Vec<T>` builtin (or library type) with `push`, `len`, and
+   checked indexing, usable from the N++-written parser stage.
+2. Add `ref T` / `mut ref T` parameters so lexer state can be split into helper
+   functions instead of one large routine.
+3. Add `char`/`u8` character access to simplify token scanning.
+4. Extend the N++-written typechecker and codegen to cover the statement subset
+   used by `lexer_lib.npp`, then compile the lexer with the N++ compiler and
+   compare its token stream against the C++ pipeline on the whole corpus.

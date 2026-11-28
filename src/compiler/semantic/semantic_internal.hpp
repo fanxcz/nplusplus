@@ -266,6 +266,8 @@ namespace npp {
             return type.element ? "[]" + describeType(*type.element) : "[]unknown";
         case TypeKind::MutableSlice:
             return type.element ? "mut []" + describeType(*type.element) : "mut []unknown";
+        case TypeKind::TypeParam:
+            return type.name.empty() ? "T" : type.name;
         }
         return "unknown";
     }

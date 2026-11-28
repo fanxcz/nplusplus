@@ -20,8 +20,7 @@ namespace npp::native {
         for (const auto& e : program.enums) {
             enums[e.name] = &e;
             for (const auto& v : e.variants) {
-                if (v.payload &&
-                    !detail::supportedType(*v.payload, structs, reason)) {
+                if (v.payload && !detail::supportedType(*v.payload, structs, reason)) {
                     reason = "payload of enum variant '" + e.name + "::" + v.name +
                              "' is outside the builtin native v0 subset: " + reason;
                     return false;
@@ -38,6 +37,12 @@ namespace npp::native {
         }
         std::map<std::string, detail::FnSig> fns;
         for (const auto& f : program.functions) {
+            if (!f.typeParams.empty()) {
+                reason = "generic function '" + f.name +
+                         "' is outside the builtin native v0 subset (use --backend llvm; "
+                         "monomorphized specializations are supported)";
+                return false;
+            }
             detail::FnSig sig;
             for (const auto& p : f.params) {
                 if (!detail::supportedType(p.type, structs, reason)) {

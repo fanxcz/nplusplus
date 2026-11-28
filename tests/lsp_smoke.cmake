@@ -15,6 +15,8 @@ if(WIN32)
 else()
   set(LSP_WORKSPACE_URI "file://${LSP_WORKSPACE_URI_PATH}")
 endif()
+# The server URI-encodes reserved characters such as '+' in workspace paths.
+string(REPLACE "+" "%2B" LSP_WORKSPACE_URI "${LSP_WORKSPACE_URI}")
 set(workspace_caller_uri "${LSP_WORKSPACE_URI}/caller.npp")
 set(workspace_helper_uri "${LSP_WORKSPACE_URI}/disk_helper.npp")
 set(workspace_member_uri "${LSP_WORKSPACE_URI}/member_caller.npp")

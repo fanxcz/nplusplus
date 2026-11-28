@@ -156,31 +156,59 @@ namespace npp {
     Function Parser::parseFunction(bool external) {
         expect(TokenKind::KwFn);
         auto name = expectIdentifier();
-        expect(TokenKind::LParen);
-        std::vector<Param> ps;
-        if (cur().kind != TokenKind::RParen) {
+        std::vector<std::string> typeParams;
+        if (accept(TokenKind::Less)) {
             for (;;) {
-                const std::size_t paramStart = i_;
-                auto n = expectIdentifier();
-                expect(TokenKind::Colon);
-                auto type = parseType();
-                Param param{n, std::move(type)};
-                param.span = spanForTokens(paramStart, i_);
-                ps.push_back(std::move(param));
-                if (!accept(TokenKind::Comma) || cur().kind == TokenKind::RParen)
+                auto parameter = expectIdentifier();
+                for (const auto& existing : typeParams)
+                    if (existing == parameter)
+                        throw std::runtime_error("duplicate type parameter '" + parameter +
+                                                 "' at " + std::to_string(cur().pos.line) + ":" +
+                                                 std::to_string(cur().pos.column));
+                typeParams.push_back(std::move(parameter));
+                if (!accept(TokenKind::Comma) || cur().kind == TokenKind::Greater)
                     break;
             }
+            expect(TokenKind::Greater);
+            if (external)
+                throw std::runtime_error("generic extern declarations are not supported");
         }
-        expect(TokenKind::RParen);
-        Type ret = Type::void_();
-        if (accept(TokenKind::Arrow))
-            ret = parseType();
-        if (external) {
-            accept(TokenKind::Semicolon);
-            return {name, std::move(ps), ret, nullptr, true};
+
+        std::vector<std::string> savedTypeParams;
+        savedTypeParams.swap(activeTypeParams_);
+        activeTypeParams_ = typeParams;
+        try {
+            expect(TokenKind::LParen);
+            std::vector<Param> ps;
+            if (cur().kind != TokenKind::RParen) {
+                for (;;) {
+                    const std::size_t paramStart = i_;
+                    auto n = expectIdentifier();
+                    expect(TokenKind::Colon);
+                    auto type = parseType();
+                    Param param{n, std::move(type)};
+                    param.span = spanForTokens(paramStart, i_);
+                    ps.push_back(std::move(param));
+                    if (!accept(TokenKind::Comma) || cur().kind == TokenKind::RParen)
+                        break;
+                }
+            }
+            expect(TokenKind::RParen);
+            Type ret = Type::void_();
+            if (accept(TokenKind::Arrow))
+                ret = parseType();
+            if (external) {
+                accept(TokenKind::Semicolon);
+                activeTypeParams_.swap(savedTypeParams);
+                return {name, std::move(ps), ret, nullptr, true, {}};
+            }
+            auto body = parseBlock();
+            activeTypeParams_.swap(savedTypeParams);
+            return {name, std::move(ps), ret, std::move(body), false, std::move(typeParams)};
+        } catch (...) {
+            activeTypeParams_.swap(savedTypeParams);
+            throw;
         }
-        auto body = parseBlock();
-        return {name, std::move(ps), ret, std::move(body), false};
     }
 
 } // namespace npp

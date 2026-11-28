@@ -10,7 +10,7 @@ Run this command in a directory containing `npp.toml`:
 npp doc
 ```
 
-N++ reads the file configured by `[build].entry` (default `src/main.npp`) and writes `docs/API.md`.
+N++ reads the file configured by `[build].entry` (default `src/main.npp`) and writes `docs/API.md` plus a standalone, searchable `docs/API.html`. The HTML page has no external dependencies and filters entries client-side as you type.
 
 ## What it extracts
 
@@ -31,6 +31,6 @@ The generated Markdown will include the declaration and the comment.
 
 ## Limitations
 
-This is a small first-pass generator, not a full API documentation system. It does not currently produce HTML, parse nested module hierarchies, understand documentation attributes, validate links or examples, support custom output paths, watch files, or open a browser. Only declarations in the configured entry file are scanned.
+This is a small first-pass generator, not a full API documentation system. The HTML output is a flat view of the same entries; it does not parse nested module hierarchies, understand documentation attributes, validate links or examples, support custom output paths, watch files, or open a browser. Only declarations in the configured entry file are scanned.
 
 See [Tooling Commands](commands.md) for the implemented CLI options and the [roadmap](../development/roadmap.md) for planned documentation improvements.

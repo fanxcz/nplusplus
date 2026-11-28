@@ -101,7 +101,7 @@ namespace npp {
                         return 0;
                     }
                     if (backend == "native")
-                        throw std::runtime_error(reason);
+                        throw std::runtime_error("[backend-unsupported] " + reason);
                 }
             }
 

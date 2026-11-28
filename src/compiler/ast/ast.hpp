@@ -29,6 +29,10 @@ namespace npp {
         Array,
         Slice,
         MutableSlice,
+        // A function type parameter, e.g. the `T` in `fn identity<T>(x: T) -> T`.
+        // Templates are never emitted; the semantic analyzer monomorphizes every
+        // call into a concrete specialization before code generation.
+        TypeParam,
         Unknown
     };
 
@@ -173,6 +177,12 @@ namespace npp {
             x.arraySize = n;
             return x;
         }
+        static Type typeParam(std::string n) {
+            Type x;
+            x.kind = TypeKind::TypeParam;
+            x.name = std::move(n);
+            return x;
+        }
     };
 
     inline bool sameType(const Type& a, const Type& b) {
@@ -180,7 +190,7 @@ namespace npp {
         if (a.kind != b.kind)
             return false;
 
-        if (a.kind == TypeKind::Struct || a.kind == TypeKind::Enum)
+        if (a.kind == TypeKind::Struct || a.kind == TypeKind::Enum || a.kind == TypeKind::TypeParam)
             return a.name == b.name;
 
         if (a.kind == TypeKind::Pointer)
@@ -315,6 +325,10 @@ namespace npp {
 
     struct Block : Stmt {
         std::vector<Stmt::Ptr> statements;
+        // Set by `unsafe { ... }`. The flag is intentionally carried in the AST
+        // so future safety checks can require it for raw pointer/FFI operations;
+        // code generation treats the block like any other scope.
+        bool unsafe = false;
     };
 
     struct LetStmt : Stmt {
@@ -445,6 +459,10 @@ namespace npp {
         Type ret;
         std::unique_ptr<Block> body;
         bool external = false;
+        // Non-empty only on generic templates. The analyzer substitutes every
+        // type parameter and appends a concrete specialization before codegen;
+        // templates themselves are skipped by both backends.
+        std::vector<std::string> typeParams;
         SourceSpan span{};
     };
 

@@ -4,7 +4,15 @@ namespace npp {
     namespace driver {
 
         std::string formatDiagnostic(const std::exception& error, const std::string& code) {
-            const std::string raw = error.what();
+            std::string raw = error.what();
+            std::string effectiveCode = code;
+            // Codegen limitations are a distinct diagnostic class: they describe
+            // the selected backend, not invalid source. See docs/error-codes.md.
+            constexpr const char* backendMarker = "[backend-unsupported] ";
+            if (raw.rfind(backendMarker, 0) == 0) {
+                raw.erase(0, std::char_traits<char>::length(backendMarker));
+                effectiveCode = "NX3001";
+            }
             if (raw.rfind("N++ found ", 0) == 0 &&
                 (raw.find(" syntax error") != std::string::npos ||
                  raw.find(" semantic error") != std::string::npos)) {
@@ -90,7 +98,7 @@ namespace npp {
                     }
 
                     std::ostringstream out;
-                    out << sourcePath << ":" << line << ":" << column << ": error[" << code
+                    out << sourcePath << ":" << line << ":" << column << ": error[" << effectiveCode
                         << "]: " << trim(raw.substr(0, marker));
                     if (sourceText) {
                         std::istringstream source(*sourceText);

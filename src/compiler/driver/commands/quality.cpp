@@ -130,7 +130,67 @@ namespace npp {
 
             writeText(out, docs.str());
 
-            std::cout << "doc: generated " << out << '\n';
+            // A minimal searchable HTML view of the same content. It is a
+            // static page with no external dependencies, so packaged projects
+            // can ship documentation alongside the binary.
+            const auto escapeHtml = [](const std::string& text) {
+                std::ostringstream escaped;
+                for (const char character : text) {
+                    switch (character) {
+                    case '&':
+                        escaped << "&amp;";
+                        break;
+                    case '<':
+                        escaped << "&lt;";
+                        break;
+                    case '>':
+                        escaped << "&gt;";
+                        break;
+                    case '"':
+                        escaped << "&quot;";
+                        break;
+                    default:
+                        escaped << character;
+                        break;
+                    }
+                }
+                return escaped.str();
+            };
+            std::ostringstream html;
+            html << "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">\n"
+                 << "<title>" << escapeHtml(cfg.name) << " API</title>\n"
+                 << "<style>body{font:16px system-ui,sans-serif;max-width:52rem;margin:2rem "
+                    "auto;padding:0 1rem}input{width:100%;padding:.5rem}h2{margin-top:1.5rem}"
+                    ".entry{border-left:3px solid #ccc;padding-left:1rem}</style></head>\n"
+                 << "<body><h1>" << escapeHtml(cfg.name) << " API</h1>\n"
+                 << "<input id=\"search\" type=\"search\" placeholder=\"Filter API entries\">\n"
+                 << "<main id=\"content\">\n";
+            std::istringstream markdown(docs.str());
+            std::string markdownLine;
+            bool sectionOpen = false;
+            while (std::getline(markdown, markdownLine)) {
+                if (markdownLine.rfind("## ", 0) == 0) {
+                    if (sectionOpen)
+                        html << "</section>\n";
+                    html << "<section class=\"entry\"><h2>" << escapeHtml(markdownLine.substr(3))
+                         << "</h2>\n";
+                    sectionOpen = true;
+                } else if (!markdownLine.empty()) {
+                    html << "<p>" << escapeHtml(markdownLine) << "</p>\n";
+                }
+            }
+            if (sectionOpen)
+                html << "</section>\n";
+            html << "</main>\n<script>\n"
+                 << "const filter=document.getElementById('search');\n"
+                 << "filter.addEventListener('input',()=>{const q=filter.value.toLowerCase();"
+                 << "document.querySelectorAll('.entry').forEach(e=>{e.hidden=!"
+                 << "e.textContent.toLowerCase().includes(q);});});\n"
+                 << "</script></body></html>\n";
+            const fs::path htmlOut = cfg.root / "docs/API.html";
+            writeText(htmlOut, html.str());
+
+            std::cout << "doc: generated " << out << " and " << htmlOut << '\n';
 
             return 0;
         }
@@ -167,8 +227,12 @@ namespace npp {
             for (auto x : samples)
                 total += x;
 
+            std::sort(samples.begin(), samples.end());
+            const long long median = samples[samples.size() / 2];
             std::cout << "bench: " << samples.size() << " run(s), average "
-                      << (total / samples.size()) << " us\n";
+                      << (total / static_cast<long long>(samples.size())) << " us, min "
+                      << samples.front() << " us, median " << median << " us, max "
+                      << samples.back() << " us\n";
 
             return 0;
         }
