@@ -35,7 +35,8 @@ compiled by either backend if the rest of the program is inside its subset.
 | `extern` declarations / FFI | Not supported | Needs verification | Native subset explicitly rejects `extern`; inspect target ABI and runtime tests |
 | Standard library: io, os, env, fs, sys, string, text, math, random, time, memory, collections, physics2d, collision2d, tilemap, vec2, vec3, animation2d | Supported (native builtins + pure-N++ modules) | Supported | Module-import smoke check with `--backend native`; collection fixtures |
 | Standard library: json | Supported via pure-N++ `stdlib/json.npp` helpers; direct `json_*` builtin calls are lowered to those helpers for the native backend | Supported | Native fixtures `json.npp` and `json_builtins.npp`; bounded structural parser with string escapes |
-| Standard library: crypto, net, db, shell, option, result, audio2d, engine2d, sprite2d, ui, camera2d, tilemap_render | Not supported as native builtins | Supported (LLVM) | Other modules need verification per module/API |
+| Standard library: crypto | Supported via pure-N++ `stdlib/crypto.npp` SHA-256; direct `sha256` builtin calls are lowered to `crypto_sha256` | Supported | Native fixtures `crypto.npp` and `crypto_builtins.npp`; known vectors for `abc` and empty input |
+| Standard library: net, db, shell, option, result, audio2d, engine2d, sprite2d, ui, camera2d, tilemap_render | Not supported as native builtins | Supported (LLVM) | Other modules need verification per module/API |
 | Graphics, audio, UI, ECS and other SDL-dependent APIs | Not supported as native builtins | Needs verification per API and host | Runtime sources exist; SDL2 is optional and not every API has cross-platform test coverage |
 | Project/package commands | Driver functionality, not generated-code backend support | Driver functionality, not generated-code backend support | See project and package docs |
 
