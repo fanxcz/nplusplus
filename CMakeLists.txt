@@ -46,7 +46,7 @@ if (WIN32 AND NPP_USE_CLANG)
 endforeach()
 endif()
 
-project(npp VERSION 2.0.1 LANGUAGES CXX C)
+project(npp VERSION 2.0.2 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -149,6 +149,7 @@ set(NPP_DRIVER_SOURCES
     src/compiler/driver/repl/repl_history.cpp
     src/compiler/driver/support/diagnostics.cpp
     src/compiler/driver/support/manifest.cpp
+    src/compiler/driver/support/native_json.cpp
     src/compiler/driver/support/process.cpp
     src/compiler/driver/support/text.cpp
     src/compiler/driver/support/toml.cpp

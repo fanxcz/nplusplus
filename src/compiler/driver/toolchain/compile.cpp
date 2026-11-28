@@ -49,6 +49,9 @@ namespace npp {
 
             auto prog = loadProgram(in, loadContext);
 
+            if (backend == "native" || backend == "auto")
+                lowerJsonBuiltinsForNative(prog, in);
+
             SemanticAnalyzer().analyze(prog);
 
             if (!emitIR) {

@@ -5,7 +5,7 @@
 - [Migration from Rust](migration-from-rust.md) — conceptual mapping for Rust users
 - [Cheat sheet](cheatsheet.md) — CLI, builtins and stdlib at a glance
 - [Guides](guides/index.md) — task-oriented walkthroughs (graphics, audio, game loop, UI)
-- [Release notes](releases/v2.0.1.md) — latest patch (2.0.1)
+- [Release notes](releases/v2.0.2.md) — latest patch (2.0.2)
 - [2.0.0 notes](releases/v2.0.0.md) — generics, backend diagnostics, defined behavior
 
 ## Getting started

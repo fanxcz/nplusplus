@@ -602,9 +602,10 @@ namespace npp::native {
                     }
                     return f64T();
                 }
-                // json_* are LLVM-only: the runtime parser is a 350-line C++
-                // recursive implementation; a full native emitter port would be
-                // ~1500 lines. Reject with an actionable error message.
+                // Direct json_* builtins are lowered to pure-N++ std.json
+                // helpers before analysis when the native backend is selected.
+                // Keep this rejection as a safety net for callers that invoke
+                // the subset check without the driver lowering pass.
                 if (c->callee == "json_valid" || c->callee == "json_get" ||
                     c->callee == "json_type" || c->callee == "json_array_len" ||
                     c->callee == "json_array_get") {

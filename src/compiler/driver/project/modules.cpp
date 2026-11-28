@@ -147,6 +147,29 @@ namespace npp {
         }
 
 
+        fs::path resolveStdlibModule(const std::string& module, const fs::path& context) {
+            std::vector<fs::path> candidates;
+            const std::string file = module + ".npp";
+            if (!context.empty())
+                candidates.push_back(context.parent_path() / "stdlib" / file);
+            if (const char* stdDir = std::getenv("NPP_STD_DIR"))
+                candidates.push_back(fs::path(stdDir) / file);
+#ifdef NPP_SOURCE_ROOT
+            candidates.push_back(fs::path(NPP_SOURCE_ROOT) / "stdlib" / file);
+#endif
+            if (!gExecutable.empty()) {
+                const auto bin = fs::weakly_canonical(gExecutable).parent_path();
+                candidates.push_back(bin / "stdlib" / file);
+                candidates.push_back(bin / "../stdlib" / file);
+                candidates.push_back(bin / "../share/npp/stdlib" / file);
+                candidates.push_back(bin / "../../stdlib" / file);
+            }
+            for (const auto& candidate : candidates)
+                if (fs::exists(candidate))
+                    return candidate;
+            return {};
+        }
+
         fs::path resolveInput(const std::string& arg) {
 
             if (!arg.empty()) {
