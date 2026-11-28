@@ -46,7 +46,7 @@ if (WIN32 AND NPP_USE_CLANG)
 endforeach()
 endif()
 
-project(npp VERSION 2.0.3 LANGUAGES CXX C)
+project(npp VERSION 2.0.4 LANGUAGES CXX C)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -589,6 +589,12 @@ if (NPP_BUILD_TESTS)
             -DNPP_BIN=$<TARGET_FILE:npp>
             -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
             -P ${CMAKE_SOURCE_DIR}/tests/native_smoke.cmake)
+    add_test(NAME npp_native_parity
+        COMMAND ${CMAKE_COMMAND}
+            -DNPP_BIN=$<TARGET_FILE:npp>
+            -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -DPARITY_DIR=${CMAKE_BINARY_DIR}/native-parity
+            -P ${CMAKE_SOURCE_DIR}/tests/native_parity.cmake)
   endif()
 
   # Self-hosting: the N++-written lexer's test suite and self-lexing smoke.
