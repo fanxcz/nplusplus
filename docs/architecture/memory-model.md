@@ -2,7 +2,7 @@
 
 ## Safety status (normative)
 
-N++ 2.0.3 is a **statically typed systems language with limited lifetime checks**.
+N++ 2.0.4 is a **statically typed systems language with limited lifetime checks**.
 It is **not memory-safe** and does not provide Rust-equivalent ownership or
 borrowing guarantees. The phrase "statically checked" in the README refers to
 types, mutability, exhaustiveness, and the narrow pointer/allocation checks

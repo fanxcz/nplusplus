@@ -74,6 +74,7 @@ check_native(json "true\nN++\narray\n2\nsecond\ntrue\nnumber")
 check_native(json_builtins "true\nN++\narray\n2\nsecond")
 check_native(crypto "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
 check_native(crypto_builtins "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+check_native(option_result "true\n42\n7\ntrue\n9\nfalse\n11")
 
 # input.npp reads one line from stdin; pipe a fixed name in.
 if(WIN32)

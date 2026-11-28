@@ -5,6 +5,17 @@ All notable changes to N++ are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.4] - 2026-11-28
+
+### Added
+
+- Native parity audit (`tests/native_parity.cmake`, CTest target
+  `npp_native_parity`) that checks every `stdlib/*.npp` module with
+  `npp check --backend native` and writes `native-parity-report.txt`.
+- Native smoke fixture `option_result.npp` covering `std.option` and
+  `std.result`. These modules were always pure N++; they are now verified on
+  the native backend.
+
 ## [2.0.3] - 2026-11-28
 
 ### Added
