@@ -39,13 +39,12 @@ namespace npp {
 
         } // namespace
 
-        void lowerJsonBuiltinsForNative(Program& program, const fs::path& context) {
-            if (!usesJsonBuiltin(program))
-                return;
-
-            const fs::path module = resolveStdlibModule("json", context);
+        void appendHelperModule(Program& program,
+                                const std::string& moduleName,
+                                const fs::path& context) {
+            const fs::path module = resolveStdlibModule(moduleName, context);
             if (module.empty())
-                throw std::runtime_error("standard module not found: std.json");
+                throw std::runtime_error("standard module not found: std." + moduleName);
 
             Program helpers =
                 Parser(Lexer(readFile(module)).tokenize(), module.generic_string()).parseProgram();
@@ -59,13 +58,41 @@ namespace npp {
                     present.insert(program.functions.back().name);
                 }
             }
+        }
 
+        void lowerJsonBuiltinsForNative(Program& program, const fs::path& context) {
+            if (!usesJsonBuiltin(program))
+                return;
+            appendHelperModule(program, "json", context);
             for (auto& function : program.functions) {
                 if (!function.body)
                     continue;
                 generics::walkCalls(*function.body, [](CallExpr& call) {
                     if (const char* replacement = jsonHelperName(call.callee))
                         call.callee = replacement;
+                });
+            }
+        }
+
+        void lowerCryptoBuiltinsForNative(Program& program, const fs::path& context) {
+            bool used = false;
+            for (auto& function : program.functions) {
+                if (!function.body)
+                    continue;
+                generics::walkCalls(*function.body, [&](CallExpr& call) {
+                    if (call.callee == "sha256")
+                        used = true;
+                });
+            }
+            if (!used)
+                return;
+            appendHelperModule(program, "crypto", context);
+            for (auto& function : program.functions) {
+                if (!function.body)
+                    continue;
+                generics::walkCalls(*function.body, [](CallExpr& call) {
+                    if (call.callee == "sha256")
+                        call.callee = "crypto_sha256";
                 });
             }
         }

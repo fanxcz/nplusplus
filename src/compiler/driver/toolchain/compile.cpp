@@ -49,8 +49,10 @@ namespace npp {
 
             auto prog = loadProgram(in, loadContext);
 
-            if (backend == "native" || backend == "auto")
+            if (backend == "native" || backend == "auto") {
                 lowerJsonBuiltinsForNative(prog, in);
+                lowerCryptoBuiltinsForNative(prog, in);
+            }
 
             SemanticAnalyzer().analyze(prog);
 

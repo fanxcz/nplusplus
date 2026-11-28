@@ -161,6 +161,7 @@ namespace npp {
         // Rewrite json_* builtin calls into pure-N++ std.json helpers so that
         // the builtin native backend can compile them without an emitter port.
         void lowerJsonBuiltinsForNative(Program& program, const fs::path& context);
+        void lowerCryptoBuiltinsForNative(Program& program, const fs::path& context);
         fs::path templateSource(const std::string& templ);
         fs::path runtimeSource();
         fs::path runtimeLibraryDir();

@@ -1,6 +1,6 @@
 # `std.crypto`
 
-The current `stdlib/crypto.npp` module exposes `hash_sha256(text: string) -> string`. It wraps a built-in SHA-256 implementation and returns the digest as a 64-character lowercase hexadecimal string.
+The current `stdlib/crypto.npp` module exposes `hash_sha256(text: string) -> string` and returns the digest as a 64-character lowercase hexadecimal string. The implementation is written in pure N++ (`crypto_sha256`) using integer and string builtins, so it works on the LLVM path and on the builtin x86-64 native backend. Direct `sha256(...)` builtin calls are lowered to `crypto_sha256` when the native backend is selected.
 
 ## Example
 

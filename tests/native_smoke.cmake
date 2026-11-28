@@ -72,6 +72,8 @@ check_native(enums "12.56636\n9\n0\n1\n3\n2\n1\n1\n1\n0\n2")
 check_native(fixed_width "-56\n-100\n200\n66\n4\n100\n18446744073709551615\n1844674407370955161\n4294967295\n0\n-600\n56\n50\nu gt\ns lt\n-1\n-3\n1.5\n1.75\n3\n3\n0.300000011920929\nf32 gt\n-1.5")
 check_native(json "true\nN++\narray\n2\nsecond\ntrue\nnumber")
 check_native(json_builtins "true\nN++\narray\n2\nsecond")
+check_native(crypto "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+check_native(crypto_builtins "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
 
 # input.npp reads one line from stdin; pipe a fixed name in.
 if(WIN32)
