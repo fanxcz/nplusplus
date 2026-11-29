@@ -209,6 +209,7 @@ set(NPP_SOURCES
     ${NPP_LEXER_SOURCES}
     ${NPP_PARSER_SOURCES}
     ${NPP_SEMANTIC_SOURCES}
+    src/compiler/interp/interp.cpp
     ${NPP_CODEGEN_SOURCES}
     ${NPP_NATIVE_SOURCES}
     ${NPP_DRIVER_SOURCES}

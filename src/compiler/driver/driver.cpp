@@ -1,4 +1,5 @@
 #include "driver/driver_internal.hpp"
+#include "interp/interp.hpp"
 
 namespace npp {
 
@@ -354,6 +355,8 @@ namespace npp {
 
                 bool release = false;
 
+                bool useInterp = false;
+
                 std::string backend = "auto";
 
                 for (int i = argi; i < argc; ++i) {
@@ -365,6 +368,12 @@ namespace npp {
 
                     else if (a == "--release")
                         release = true;
+
+                    else if (a == "--interp")
+                        useInterp = true;
+
+                    else if (a == "--compile")
+                        useInterp = false;
 
                     else if (a == "-o" && i + 1 < argc)
                         explicitOutput = argv[++i];
@@ -384,6 +393,15 @@ namespace npp {
                     else
                         throw std::runtime_error("unknown option: " + a);
                 }
+
+                if (useInterp && cmd == "run") {
+                    ModuleLoadContext interpContext;
+                    auto interpProgram = loadProgram(in, interpContext);
+                    SemanticAnalyzer().analyze(interpProgram);
+                    (void)interp::Interp(interpProgram).run();
+                    return 0;
+                }
+
                 const std::string resolvedTriple = targetTriple(target);
                 bool windowsTarget = false;
 #ifdef _WIN32
