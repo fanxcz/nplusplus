@@ -1,5 +1,7 @@
 # N++ Documentation
 
+The static site is built from these files by `scripts/build_site.py` and deployed to GitHub Pages.
+
 - [Language reference](language-spec.md) — formal syntax and semantics
 - [Manual](manual.md) — guided tour of the language and toolchain
 - [Migration from Rust](migration-from-rust.md) — conceptual mapping for Rust users
