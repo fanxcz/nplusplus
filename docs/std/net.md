@@ -23,4 +23,4 @@ fn main() {
 }
 ```
 
-Because an empty response body and a failed request both produce an empty string, callers cannot distinguish these cases through this API. It still depends on `curl` being available on the host, so use it for experiments rather than robust production HTTP handling.
+Because an empty response body and a failed request both produce an empty string, callers cannot distinguish these cases through this API. It still depends on `curl` being available on the host, so use it for experiments rather than production HTTP handling.
