@@ -118,7 +118,7 @@ jobs:
           try {
             $env:PATH = (@($env:SystemRoot, (Join-Path $env:SystemRoot 'System32')) -join ';')
             $env:NPP_CXX = $null
-            $output = & .\build\npp.exe run tests\native_programs\print_types.npp --backend native 2>&1
+            $output = & .\build\npp.exe run tests\native_programs\print_types.npp --backend native --compile 2>&1
             if ($LASTEXITCODE -ne 0 -or (($output -join "`n") -notmatch 'literal line')) {
               throw "toolchain-free native run failed: $($output -join "`n")"
             }
@@ -135,7 +135,7 @@ jobs:
           oldPath="$PATH"
           unset NPP_CXX || true
           PATH="/usr/bin:/bin"
-          ./build/npp run tests/native_programs/print_types.npp --backend native
+          ./build/npp run tests/native_programs/print_types.npp --backend native --compile
           PATH="$oldPath"
 
       - name: Native backend gracefully declines on macOS

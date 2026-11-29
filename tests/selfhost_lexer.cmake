@@ -18,7 +18,7 @@ set(SELFCASES
 foreach(CASE ${SELFCASES})
   get_filename_component(NAME "${CASE}" NAME)
   execute_process(
-    COMMAND "${NPP_BIN}" run "${CASE}" --backend llvm
+    COMMAND "${NPP_BIN}" run "${CASE}" --backend llvm --compile
     WORKING_DIRECTORY "${NPP_SOURCE_DIR}"
     RESULT_VARIABLE rc
     OUTPUT_VARIABLE out

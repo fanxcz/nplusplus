@@ -31,7 +31,7 @@ fn main() {
 file(WRITE "${SMOKE_DIR}/marker.txt" "NPP_RUN_CWD_OK")
 
 execute_process(
-  COMMAND "${NPP_BIN}" run src/main.npp
+  COMMAND "${NPP_BIN}" run src/main.npp --compile
   WORKING_DIRECTORY "${SMOKE_DIR}"
   RESULT_VARIABLE rc
   OUTPUT_VARIABLE out
