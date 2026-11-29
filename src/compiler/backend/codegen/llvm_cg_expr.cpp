@@ -1,5 +1,7 @@
 #include "codegen/llvm_cg.hpp"
 
+#include <cstdint>
+#include <cstring>
 #include <stdexcept>
 
 namespace npp {
@@ -178,14 +180,18 @@ namespace npp {
         }
 
         if (auto* x = dynamic_cast<const FloatExpr*>(e)) {
-            // Decimal literals such as 1.000000015e-01 are rejected by newer
-            // LLVM verifiers for `float` because they do not round-trip exactly.
-            // Hexadecimal constants are exact in LLVM IR for both widths.
+            // LLVM hex constants are exact and stable across toolchain versions.
+            // Decimal literals such as 1.000000015e-01 are rejected by clang 21
+            // for `float`, and C-style hex floats (0x1.8p+0) are not IR syntax.
+            // The IR form is 0x plus the 64-bit pattern of a double that is
+            // exactly representable in the destination type.
+            const double value = x->literalType.kind == TypeKind::F32
+                                     ? static_cast<double>(static_cast<float>(x->value))
+                                     : x->value;
+            std::uint64_t bits = 0;
+            std::memcpy(&bits, &value, sizeof(bits));
             std::ostringstream o;
-            o << std::hexfloat
-              << (x->literalType.kind == TypeKind::F32
-                      ? static_cast<double>(static_cast<float>(x->value))
-                      : x->value);
+            o << "0x" << std::hex << std::uppercase << std::setw(16) << std::setfill('0') << bits;
             return o.str();
         }
         if (auto* x = dynamic_cast<const BoolExpr*>(e))
