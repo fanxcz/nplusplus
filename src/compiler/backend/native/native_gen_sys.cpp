@@ -429,7 +429,7 @@ namespace npp::native {
             out_.def("__nx_file_read_checked");
             out_.pushRbp();
             out_.movRbpRsp();
-            out_.subRsp(192);
+            out_.subRsp(256);
             out_.andRspMinus16();
             out_.movRcxToRbp(-8);  // path
             out_.movRdxToRbp(-16); // out ptr
@@ -524,15 +524,17 @@ namespace npp::native {
                 out_.testRaxRax();
                 out_.jcc(J_S, failret); // fd < 0
                 // fstat(fd, statbuf) = syscall 5; st_size at statbuf+48.
-                // statbuf at [rbp-112] (144 bytes), size lands at [rbp-64].
+                // The kernel writes all 144 bytes, so keep the whole struct
+                // below rbp or it clobbers the saved frame pointer and return
+                // address. With the buffer at rbp-208, st_size is at rbp-160.
                 out_.movRdiFromRbp(-24);
-                out_.leaRsiFromRbp(-112);
+                out_.leaRsiFromRbp(-208);
                 out_.movEaxImm32(5);
                 out_.syscall();
                 out_.testRaxRax();
                 out_.jcc(J_NE, fail);
-                out_.movRaxFromRbp(-64); // st_size
-                out_.movRbpFromRax(-32); // size
+                out_.movRaxFromRbp(-160); // st_size
+                out_.movRbpFromRax(-32);  // size
                 // buf = alloc(size + 1)
                 out_.movRaxFromRbp(-32);
                 out_.addRaxImm32(1);

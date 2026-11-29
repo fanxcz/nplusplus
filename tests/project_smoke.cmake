@@ -239,7 +239,7 @@ file(MAKE_DIRECTORY "${RUN_SMOKE_DIR}")
 set(RUN_SOURCE "${RUN_SMOKE_DIR}/hello world.npp")
 file(WRITE "${RUN_SOURCE}" "fn main() { print(\"NPP_RUN_OK\") }\n")
 execute_process(
-  COMMAND "${NPP_BIN}" run "${RUN_SOURCE}"
+  COMMAND "${NPP_BIN}" run "${RUN_SOURCE}" --compile
   WORKING_DIRECTORY "${RUN_SMOKE_DIR}"
   RESULT_VARIABLE rc
   OUTPUT_VARIABLE out

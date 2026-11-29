@@ -9,6 +9,7 @@ cmake_minimum_required(VERSION 3.20)
 # Override via command line: -DNPP_C_COMPILER=clang -DNPP_CXX_COMPILER=clang++
 # Or set in CMakePresets.json / CMakeUserPresets.json
 option(NPP_USE_CLANG "Use Clang compiler (auto-detected on non-Windows)" ON)
+option(NPP_ENABLE_JIT "Build optional Cranelift JIT adapter" OFF)
 
 # Allow manual override of compiler paths
 set(NPP_C_COMPILER   "" CACHE STRING "Path to C compiler (clang/gcc/clang-cl)")
@@ -94,6 +95,15 @@ if (NOT SDL2_FOUND)
   find_package(SDL2_image QUIET)
   find_package(SDL2_mixer QUIET)
   find_package(SDL2_ttf QUIET)
+endif()
+
+# SDL2main only exists on Windows. Homebrew and some CMake config packages still
+# put it into the legacy *_LIBRARIES variables on other platforms, where it
+# breaks linking with "library SDL2main not found".
+if (NOT WIN32)
+  foreach(sdl_libs SDL2_LIBRARIES SDL2_IMAGE_LIBRARIES SDL2_MIXER_LIBRARIES SDL2_TTF_LIBRARIES)
+    list(FILTER ${sdl_libs} EXCLUDE REGEX "SDL2main")
+  endforeach()
 endif()
 
 if (NOT SDL2_FOUND)
@@ -209,6 +219,9 @@ set(NPP_SOURCES
     ${NPP_LEXER_SOURCES}
     ${NPP_PARSER_SOURCES}
     ${NPP_SEMANTIC_SOURCES}
+    src/compiler/interp/interp.cpp
+    src/compiler/jit/jit.cpp
+    src/compiler/vm/vm.cpp
     ${NPP_CODEGEN_SOURCES}
     ${NPP_NATIVE_SOURCES}
     ${NPP_DRIVER_SOURCES}
@@ -247,7 +260,41 @@ if (NPP_BUILD_LIBFUZZER)
   endforeach()
 endif()
 
+add_library(npp_embed STATIC
+    ${NPP_LEXER_SOURCES}
+    ${NPP_PARSER_SOURCES}
+    ${NPP_SEMANTIC_SOURCES}
+    src/compiler/interp/interp.cpp
+    src/embed/embed.cpp)
+target_include_directories(npp_embed PUBLIC
+    src src/compiler src/compiler/frontend src/embed)
+target_compile_features(npp_embed PUBLIC cxx_std_20)
+
 add_executable(npp ${NPP_SOURCES})
+
+if (NPP_ENABLE_JIT)
+  find_program(CARGO cargo REQUIRED)
+  if (WIN32)
+    set(NPP_JIT_LIB "${CMAKE_BINARY_DIR}/jit-target/release/npp_jit.lib")
+  else()
+    set(NPP_JIT_LIB "${CMAKE_BINARY_DIR}/jit-target/release/libnpp_jit.a")
+  endif()
+  add_custom_command(
+    OUTPUT "${NPP_JIT_LIB}"
+    COMMAND "${CARGO}" build --release
+      --manifest-path "${CMAKE_SOURCE_DIR}/jit/Cargo.toml"
+      --target-dir "${CMAKE_BINARY_DIR}/jit-target"
+    COMMENT "Building Cranelift JIT adapter"
+    VERBATIM)
+  add_custom_target(npp_jit_adapter DEPENDS "${NPP_JIT_LIB}")
+  add_dependencies(npp npp_jit_adapter)
+  target_link_libraries(npp PRIVATE "${NPP_JIT_LIB}")
+  if (WIN32)
+    target_link_libraries(npp PRIVATE ntdll)
+  endif()
+  target_compile_definitions(npp PRIVATE NPP_ENABLE_JIT=1)
+endif()
+
 if (WIN32)
   # Embed the N++ icon so file associations/shortcuts can use npp.exe,0.
   target_sources(npp PRIVATE assets/npp.rc)
@@ -281,8 +328,12 @@ if (NPP_LINK_FLAG)
   target_link_options(npp PRIVATE ${NPP_LINK_FLAG})
 endif()
 
-# Link SDL2 if found
+# Link SDL2 if found. The *_LIBRARY_DIRS values matter on Homebrew, where the
+# dylibs live outside the linker's default search path.
 if (SDL2_FOUND)
+  target_link_directories(npp PRIVATE
+    ${SDL2_LIBRARY_DIRS} ${SDL2_IMAGE_LIBRARY_DIRS}
+    ${SDL2_MIXER_LIBRARY_DIRS} ${SDL2_TTF_LIBRARY_DIRS})
   target_link_libraries(npp PRIVATE ${SDL2_LIBRARIES})
   target_include_directories(npp PRIVATE ${SDL2_INCLUDE_DIRS})
   if (SDL2_IMAGE_FOUND)
@@ -302,6 +353,8 @@ endif()
 include(GNUInstallDirs)
 target_compile_definitions(npp PRIVATE NPP_INSTALL_RUNTIME_DIR="${CMAKE_INSTALL_FULL_DATADIR}/npp/runtime")
 install(TARGETS npp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS npp_embed ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(FILES src/embed/npp_embed.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 # The runtime is one translation unit assembled from topic files, so the
 # whole directory (runtime.cpp/runtime.c plus every *.inc part) must ship.
 install(DIRECTORY src/runtime/
@@ -328,7 +381,18 @@ if (NPP_BUILD_TESTS)
       ${NPP_CODEGEN_SOURCES}
       ${NPP_NATIVE_SOURCES}
       ${NPP_DRIVER_SOURCES}
+      src/compiler/interp/interp.cpp
+      src/compiler/jit/jit.cpp
+      src/compiler/vm/vm.cpp
   )
+  if (NPP_ENABLE_JIT)
+    add_dependencies(npp_tests npp_jit_adapter)
+    target_link_libraries(npp_tests PRIVATE "${NPP_JIT_LIB}")
+    if (WIN32)
+      target_link_libraries(npp_tests PRIVATE ntdll)
+    endif()
+    target_compile_definitions(npp_tests PRIVATE NPP_ENABLE_JIT=1)
+  endif()
   target_include_directories(npp_tests PRIVATE
       src/compiler
       src/compiler/frontend
@@ -344,6 +408,9 @@ if (NPP_BUILD_TESTS)
     target_link_libraries(npp_tests PRIVATE advapi32)
   endif()
   if (SDL2_FOUND)
+    target_link_directories(npp_tests PRIVATE
+      ${SDL2_LIBRARY_DIRS} ${SDL2_IMAGE_LIBRARY_DIRS}
+      ${SDL2_MIXER_LIBRARY_DIRS} ${SDL2_TTF_LIBRARY_DIRS})
     target_link_libraries(npp_tests PRIVATE ${SDL2_LIBRARIES})
   endif()
 
@@ -437,6 +504,10 @@ if (NPP_BUILD_TESTS)
   target_compile_options(npp_frontend_fuzz_smoke PRIVATE ${NPP_COMPILE_OPTIONS})
   add_test(NAME npp_frontend_fuzz_smoke COMMAND npp_frontend_fuzz_smoke)
   set_tests_properties(npp_frontend_fuzz_smoke PROPERTIES TIMEOUT 30)
+
+  add_executable(npp_embed_test tests/embed_smoke.cpp)
+  target_link_libraries(npp_embed_test PRIVATE npp_embed)
+  add_test(NAME npp_embed_test COMMAND npp_embed_test)
 
   add_test(NAME npp_tests COMMAND npp_tests)
   add_test(NAME npp_version_smoke COMMAND $<TARGET_FILE:npp> --version)
@@ -599,12 +670,24 @@ if (NPP_BUILD_TESTS)
 
   # Self-hosting: the N++-written lexer's test suite and self-lexing smoke.
   # The .ll pipeline needs a clang-compatible driver, so plain g++ is skipped.
-  find_program(NPP_SELFHOST_CXX NAMES clang++ clang++-18 clang++-17)
+  find_program(NPP_SELFHOST_CXX NAMES clang++ clang++-18 clang++-17
+    HINTS "C:/Program Files/LLVM/bin" "C:/Program Files (x86)/LLVM/bin" "C:/tools/llvm/bin")
   if (NPP_SELFHOST_CXX)
     # The Paint project uses the LLVM backend, which needs a clang-compatible
     # driver. Reuse the driver found for the self-hosting tests.
     set_tests_properties(npp_paint_smoke PROPERTIES
         ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}")
+    if (SDL2_FOUND)
+      add_test(NAME npp_sdl_runtime_smoke
+          COMMAND ${CMAKE_COMMAND}
+              -DNPP_BIN=$<TARGET_FILE:npp>
+              -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -DSDL_DIR=${CMAKE_BINARY_DIR}
+              -P ${CMAKE_SOURCE_DIR}/tests/sdl_runtime_smoke.cmake)
+      set_tests_properties(npp_sdl_runtime_smoke PROPERTIES
+          ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}"
+          TIMEOUT 60)
+    endif()
     # The fixture reads a relative file, so the native backend must link the
     # runtime through the same clang-compatible driver as the self-host tests.
     add_test(NAME npp_run_working_directory_smoke
@@ -823,7 +906,8 @@ if (NPP_BUILD_TESTS)
 
   # The built-in emitters currently target x86-64 Linux and Windows.
   if (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    find_program(NPP_PARITY_CXX NAMES clang++ clang++-18 g++ c++)
+    find_program(NPP_PARITY_CXX NAMES clang++ clang++-18 g++ c++
+      HINTS "C:/Program Files/LLVM/bin" "C:/Program Files (x86)/LLVM/bin" "C:/tools/llvm/bin")
     if (NPP_SELFHOST_CXX)
       # Prefer the clang-compatible driver already used by the self-hosting
       # tests. A plain g++ cannot consume textual LLVM IR.
@@ -836,7 +920,8 @@ if (NPP_BUILD_TESTS)
               -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
               -P ${CMAKE_SOURCE_DIR}/tests/backend_parity.cmake)
       set_tests_properties(npp_backend_parity PROPERTIES
-          ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}")
+          ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
+          TIMEOUT 600)
       add_test(NAME npp_differential_smoke
           COMMAND ${CMAKE_COMMAND}
               -DNPP_BIN=$<TARGET_FILE:npp>
@@ -844,9 +929,81 @@ if (NPP_BUILD_TESTS)
               -P ${CMAKE_SOURCE_DIR}/tests/differential/run.cmake)
       set_tests_properties(npp_differential_smoke PROPERTIES
           ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
+          TIMEOUT 600)
+      add_test(NAME npp_examples_run_smoke
+          COMMAND ${CMAKE_COMMAND}
+              -DNPP_BIN=$<TARGET_FILE:npp>
+              -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -P ${CMAKE_SOURCE_DIR}/tests/examples_run_smoke.cmake)
+      set_tests_properties(npp_examples_run_smoke PROPERTIES
+          ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
           TIMEOUT 180)
+      add_test(NAME npp_examples_matrix
+          COMMAND ${CMAKE_COMMAND}
+              -DNPP_BIN=$<TARGET_FILE:npp>
+              -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -DMATRIX_DIR=${CMAKE_BINARY_DIR}/examples-matrix
+              -P ${CMAKE_SOURCE_DIR}/tests/examples_matrix.cmake)
+      set_tests_properties(npp_examples_matrix PROPERTIES
+          ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX};SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy"
+          TIMEOUT 900)
     endif()
   endif()
+
+  add_test(NAME npp_golden
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -DGOLDEN_DIR=${CMAKE_BINARY_DIR}/golden
+          -P ${CMAKE_SOURCE_DIR}/tests/golden/run.cmake)
+  set_tests_properties(npp_golden PROPERTIES
+      ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
+      TIMEOUT 300)
+
+  add_test(NAME npp_interp_golden
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/interp_golden.cmake)
+  set_tests_properties(npp_interp_golden PROPERTIES TIMEOUT 120)
+
+  add_test(NAME npp_vm_golden
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/vm_golden.cmake)
+  set_tests_properties(npp_vm_golden PROPERTIES TIMEOUT 120)
+
+  add_test(NAME npp_all_npp_matrix
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -DMATRIX_DIR=${CMAKE_BINARY_DIR}/all-npp
+          "-DJIT_ENABLED=${NPP_ENABLE_JIT}"
+          -P ${CMAKE_SOURCE_DIR}/tests/all_npp_matrix.cmake)
+  set_tests_properties(npp_all_npp_matrix PROPERTIES
+      ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX};SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy"
+      TIMEOUT 1800)
+
+  if (NPP_ENABLE_JIT)
+    add_test(NAME npp_jit_golden
+        COMMAND ${CMAKE_COMMAND}
+            -DNPP_BIN=$<TARGET_FILE:npp>
+            -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -P ${CMAKE_SOURCE_DIR}/tests/jit_golden.cmake)
+    set_tests_properties(npp_jit_golden PROPERTIES TIMEOUT 120)
+  endif()
+
+  set(JIT_FUZZ_ARG "")
+  if (NPP_ENABLE_JIT)
+    set(JIT_FUZZ_ARG "--jit")
+  endif()
+  add_test(NAME npp_mode_fuzz
+      COMMAND ${Python3_EXECUTABLE}
+          ${CMAKE_SOURCE_DIR}/tests/mode_fuzz.py
+          --npp $<TARGET_FILE:npp>
+          ${JIT_FUZZ_ARG})
+  set_tests_properties(npp_mode_fuzz PROPERTIES TIMEOUT 300)
 
   add_test(NAME npp_negative_tests
       COMMAND ${CMAKE_COMMAND}

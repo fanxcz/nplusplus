@@ -1,8 +1,17 @@
 # N++ Documentation
 
+The static site is built from these files by `scripts/build_site.py` and deployed to GitHub Pages.
+
 - [Language reference](language-spec.md) — formal syntax and semantics
 - [Manual](manual.md) — guided tour of the language and toolchain
 - [Migration from Rust](migration-from-rust.md) — conceptual mapping for Rust users
+- [Defined behavior](semantics.md) — contract shared by compiler and interpreter
+- [Interpreter design](interpreter-design.md) — values, memory, errors, embedding
+- [JIT design](jit-design.md) — optional Cranelift path, tiering, deopt
+- [Example modes](mode-matrix.md) — which example runs in which mode
+- [Type specialization](type-specialization.md) — where specialization already happens
+- [Assembler design](assembler-design.md) — optional asm path and syntax blocker
+- [Embedding](embedding.md) — C API, sandbox, limits, hot reload
 - [Cheat sheet](cheatsheet.md) — CLI, builtins and stdlib at a glance
 - [Guides](guides/index.md) — task-oriented walkthroughs (graphics, audio, game loop, UI)
 - [Release notes](releases/v2.0.4.md) — latest patch (2.0.4)

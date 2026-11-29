@@ -15,6 +15,72 @@ namespace npp::native {
         // f2xm1), sqrt uses SSE2 sqrtsd, and floor/ceil use the
         // cvttsd2si truncation trick.
 
+        // __nx_to_i64_round: xmm0 = f64. Matches the LLVM runtime's llround
+        // semantics (nearest integer, halfway away from zero) including NaN ->
+        // 0 and saturation at the signed 64-bit limits.
+        void Generator::genToI64Round() {
+            const auto f64c = [this](double v) {
+                std::string s(8, '\0');
+                std::memcpy(s.data(), &v, 8);
+                return "str" + std::to_string(internString(s));
+            };
+            const std::string half = f64c(0.5);
+            const std::string limit = f64c(9223372036854775808.0);
+            const std::string negLimit = f64c(-9223372036854775808.0);
+
+            out_.def("__nx_to_i64_round");
+            out_.pushRbp();
+            out_.movRbpRsp();
+            out_.subRsp(32);
+            out_.andRspMinus16();
+            out_.movsdXmm0ToRbp(-8);
+
+            out_.ucomisdXmm0Xmm0(); // NaN -> 0
+            const std::string nan = out_.label("toi64.nan");
+            out_.jcc(J_PE, nan);
+
+            out_.movsdXmm2FromRip(limit);
+            out_.ucomisdXmm0Xmm2();
+            const std::string saturatedMax = out_.label("toi64.max");
+            out_.jcc(J_AE, saturatedMax);
+            out_.movsdXmm2FromRip(negLimit);
+            out_.ucomisdXmm0Xmm2();
+            const std::string saturatedMin = out_.label("toi64.min");
+            out_.jcc(J_BE, saturatedMin);
+
+            const std::string negative = out_.label("toi64.neg");
+            const std::string convert = out_.label("toi64.convert");
+            out_.movqRaxXmm0();
+            out_.shrRaxImm8(63);
+            out_.testRaxRax();
+            out_.jcc(J_NE, negative);
+            out_.movsdXmm0FromRbp(-8);
+            out_.movsdXmm2FromRip(half);
+            out_.addsdXmm0Xmm2();
+            out_.jmp(convert);
+            out_.def(negative);
+            out_.movsdXmm0FromRbp(-8);
+            out_.movsdXmm2FromRip(half);
+            out_.subsdXmm0Xmm2();
+            out_.def(convert);
+            out_.cvttsd2siRaxXmm0();
+            const std::string done = out_.label("toi64.done");
+            out_.jmp(done);
+
+            out_.def(nan);
+            out_.xorRax();
+            out_.jmp(done);
+            out_.def(saturatedMax);
+            out_.movRaxImm64(0x7FFFFFFFFFFFFFFFULL);
+            out_.jmp(done);
+            out_.def(saturatedMin);
+            out_.movRaxImm64(0x8000000000000000ULL);
+            out_.def(done);
+            out_.movRspRbp();
+            out_.popRbp();
+            out_.ret();
+        }
+
         void Generator::genMathUnaryX87(const char* name, int op) {
             out_.def(name);
             out_.pushRbp();

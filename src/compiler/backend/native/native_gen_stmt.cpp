@@ -469,8 +469,7 @@ namespace npp::native {
                 out_.popRax();
                 // Unsigned integer kinds compare with the unsigned condition
                 // codes; every other native integer compares signed.
-                const bool unsOperands =
-                    isUnsignedIntKind(exprType(b->lhs.get()).kind);
+                const bool unsOperands = isUnsignedIntKind(exprType(b->lhs.get()).kind);
                 switch (b->op) {
                 case TokenKind::Plus:
                     out_.addRaxRcx();
@@ -764,7 +763,7 @@ namespace npp::native {
                 }
                 if (c->callee == "to_i64") {
                     genExpr(c->args[0].get());
-                    out_.cvttsd2siRaxXmm0();
+                    out_.call("__nx_to_i64_round");
                     return;
                 }
                 // f64 math builtins: unary helpers take xmm0 in/out;
@@ -1166,8 +1165,7 @@ namespace npp::native {
                 out_.movRaxFromRcx();
                 // Slices/enums share their immutable header block; only true
                 // aggregates (arrays/structs) need a deep copy per element.
-                if (ek == Kind::Ptr && et.kind != TypeKind::Slice &&
-                    et.kind != TypeKind::Enum)
+                if (ek == Kind::Ptr && et.kind != TypeKind::Slice && et.kind != TypeKind::Enum)
                     genDupValue(et); // value semantics for aggregate elements
                 out_.movRbpFromRax(slotOff(slots_.at(f->name)));
             }
@@ -1185,12 +1183,10 @@ namespace npp::native {
             out_.def(end);
         }
 
-        std::int64_t Generator::enumTag(const std::string& enumName,
-                                        const std::string& variant) {
+        std::int64_t Generator::enumTag(const std::string& enumName, const std::string& variant) {
             const auto it = enums_.find(enumName);
             if (it == enums_.end())
-                throw std::runtime_error("builtin native backend: unknown enum '" + enumName +
-                                         "'");
+                throw std::runtime_error("builtin native backend: unknown enum '" + enumName + "'");
             for (std::size_t i = 0; i < it->second->variants.size(); ++i)
                 if (it->second->variants[i].name == variant)
                     return static_cast<std::int64_t>(i);
@@ -1220,8 +1216,7 @@ namespace npp::native {
 
                 const bool unconditional = arm.wildcard || !arm.pattern;
                 if (!unconditional) {
-                    const auto* ev =
-                        static_cast<const EnumVariantExpr*>(arm.pattern.get());
+                    const auto* ev = static_cast<const EnumVariantExpr*>(arm.pattern.get());
                     const std::int64_t tag = enumTag(ev->enumName, ev->variant);
                     out_.movRaxFromRbp(valOff);
                     out_.movRcxRax();
@@ -1236,8 +1231,7 @@ namespace npp::native {
                 bool hasBind = !arm.binding.empty();
                 if (hasBind) {
                     bindType = exprType(m->value.get());
-                    if (const auto* ev =
-                            dynamic_cast<const EnumVariantExpr*>(arm.pattern.get())) {
+                    if (const auto* ev = dynamic_cast<const EnumVariantExpr*>(arm.pattern.get())) {
                         const auto eit = enums_.find(ev->enumName);
                         if (eit != enums_.end())
                             for (const auto& v : eit->second->variants)
@@ -1309,8 +1303,7 @@ namespace npp::native {
                 // Match the LLVM backend: fpext to double, then f64 print.
                 out_.cvtss2sdXmm0Xmm0();
                 out_.call("__nx_print_f64");
-            }
-            else if (exprType(arg).kind == TypeKind::U64)
+            } else if (exprType(arg).kind == TypeKind::U64)
                 out_.call("__nx_print_u64");
             else
                 out_.call("__nx_print_i64");
@@ -1442,8 +1435,7 @@ namespace npp::native {
                 return Type::void_();
             }
             if (dynamic_cast<const EnumVariantExpr*>(e))
-                return Type::enumerated(
-                    static_cast<const EnumVariantExpr*>(e)->enumName);
+                return Type::enumerated(static_cast<const EnumVariantExpr*>(e)->enumName);
             if (const auto* m = dynamic_cast<const MemberExpr*>(e)) {
                 const Type ot = exprType(m->object.get());
                 if (ot.kind != TypeKind::Struct)
@@ -1480,13 +1472,29 @@ namespace npp::native {
             int width = 0;
             bool uns = false;
             switch (k) {
-            case TypeKind::I8: width = 8; break;
-            case TypeKind::I16: width = 16; break;
-            case TypeKind::I32: width = 32; break;
-            case TypeKind::U8: width = 8; uns = true; break;
-            case TypeKind::U16: width = 16; uns = true; break;
-            case TypeKind::U32: width = 32; uns = true; break;
-            default: return;
+            case TypeKind::I8:
+                width = 8;
+                break;
+            case TypeKind::I16:
+                width = 16;
+                break;
+            case TypeKind::I32:
+                width = 32;
+                break;
+            case TypeKind::U8:
+                width = 8;
+                uns = true;
+                break;
+            case TypeKind::U16:
+                width = 16;
+                uns = true;
+                break;
+            case TypeKind::U32:
+                width = 32;
+                uns = true;
+                break;
+            default:
+                return;
             }
             const std::uint8_t n = static_cast<std::uint8_t>(64 - width);
             out_.shlRaxImm8(n);

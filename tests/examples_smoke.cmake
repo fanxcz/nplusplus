@@ -51,7 +51,7 @@ endforeach()
 set(TEMPLATE_ROOT "${CMAKE_BINARY_DIR}/template-check-smoke")
 file(REMOVE_RECURSE "${TEMPLATE_ROOT}")
 file(MAKE_DIRECTORY "${TEMPLATE_ROOT}")
-foreach(TEMPLATE_NAME IN ITEMS cli app game 3d paint server library)
+foreach(TEMPLATE_NAME IN ITEMS cli app game 3d paint server library embed)
   set(PROJECT_DIR "${TEMPLATE_ROOT}/${TEMPLATE_NAME}-project")
   execute_process(
     COMMAND "${NPP_BIN}" new "${PROJECT_DIR}" --template "${TEMPLATE_NAME}"

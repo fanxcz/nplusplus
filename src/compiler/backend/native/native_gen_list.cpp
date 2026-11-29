@@ -187,7 +187,9 @@ namespace npp::native {
 
         // __nx_lc_get: rax = h, rcx = type, rdx = index -> rax = element or 0.
         void Generator::genLcGet() {
+            const std::string empty = "str" + std::to_string(internString(""));
             const std::string bad = out_.label("lcx.bad");
+            const std::string badString = out_.label("lcx.badstr");
             const std::string done = out_.label("lcx.done");
             // Slots: -8 h, -16 type, -24 index, -32 len
             out_.def("__nx_lc_get");
@@ -220,7 +222,13 @@ namespace npp::native {
             out_.movRaxFromRcx();
             out_.jmp(done);
             out_.def(bad);
+            out_.movRcxFromRbp(-16);
+            out_.cmpRcxImm8(2);
+            out_.jcc(J_E, badString);
             out_.xorEax();
+            out_.jmp(done);
+            out_.def(badString);
+            out_.leaRaxRip(empty);
             out_.def(done);
             out_.movRspRbp();
             out_.popRbp();

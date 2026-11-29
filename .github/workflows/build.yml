@@ -83,9 +83,14 @@ jobs:
           diff -u /tmp/npp-native-arith.want /tmp/npp-native-arith.txt
           ./build/npp build tests/native_programs/calls.npp -o /tmp/npp-native-calls --backend native
           /tmp/npp-native-calls
+          # Structs, enums and match are supported now, so check their output.
+          ./build/npp build tests/regression_programs/types.npp -o /tmp/npp-native-types --backend native
+          /tmp/npp-native-types > /tmp/npp-native-types.txt
+          printf '75\n10\ngreen\n99\n' > /tmp/npp-native-types.want
+          diff -u /tmp/npp-native-types.want /tmp/npp-native-types.txt
           # Subset violations must fail with an actionable reason, not a crash.
-          if ./build/npp build tests/regression_programs/types.npp -o /tmp/npp-native-reject --backend native 2>/tmp/reject.err; then
-            echo 'native backend unexpectedly accepted types.npp' >&2
+          if ./build/npp build tests/regression_programs/generics.npp -o /tmp/npp-native-reject --backend native 2>/tmp/reject.err; then
+            echo 'native backend unexpectedly accepted generics.npp' >&2
             exit 1
           fi
           grep -q 'outside the builtin native v0 subset' /tmp/reject.err
@@ -118,7 +123,7 @@ jobs:
           try {
             $env:PATH = (@($env:SystemRoot, (Join-Path $env:SystemRoot 'System32')) -join ';')
             $env:NPP_CXX = $null
-            $output = & .\build\npp.exe run tests\native_programs\print_types.npp --backend native 2>&1
+            $output = & .\build\npp.exe run tests\native_programs\print_types.npp --backend native --compile 2>&1
             if ($LASTEXITCODE -ne 0 -or (($output -join "`n") -notmatch 'literal line')) {
               throw "toolchain-free native run failed: $($output -join "`n")"
             }
@@ -135,7 +140,7 @@ jobs:
           oldPath="$PATH"
           unset NPP_CXX || true
           PATH="/usr/bin:/bin"
-          ./build/npp run tests/native_programs/print_types.npp --backend native
+          ./build/npp run tests/native_programs/print_types.npp --backend native --compile
           PATH="$oldPath"
 
       - name: Native backend gracefully declines on macOS
