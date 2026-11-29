@@ -931,6 +931,17 @@ if (NPP_BUILD_TESTS)
           -P ${CMAKE_SOURCE_DIR}/tests/vm_golden.cmake)
   set_tests_properties(npp_vm_golden PROPERTIES TIMEOUT 120)
 
+  add_test(NAME npp_all_npp_matrix
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -DMATRIX_DIR=${CMAKE_BINARY_DIR}/all-npp
+          "-DJIT_ENABLED=${NPP_ENABLE_JIT}"
+          -P ${CMAKE_SOURCE_DIR}/tests/all_npp_matrix.cmake)
+  set_tests_properties(npp_all_npp_matrix PROPERTIES
+      ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX};SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy"
+      TIMEOUT 1800)
+
   if (NPP_ENABLE_JIT)
     add_test(NAME npp_jit_golden
         COMMAND ${CMAKE_COMMAND}
