@@ -318,6 +318,7 @@ namespace npp::native {
             // xmm0 in/out; atan2/pow take raw f64 bits on the stack like
             // user-function parameters.
             void genMathUnaryX87(const char* name, int op);
+            void genToI64Round();
             void genMathSqrt();
             void genMathRound(bool isFloor);
             void genMathAtan2();

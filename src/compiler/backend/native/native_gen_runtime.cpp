@@ -1473,7 +1473,12 @@ namespace npp::native {
             out_.movRaxR10();
             out_.negRax();
             out_.movR10Rax();
+            const std::string expDigits = out_.label("f64.expdigits");
+            out_.jmp(expDigits);
             out_.def(expPos);
+            out_.storeByteRdiImm8(0x2B); // '+' (%g style: e+15, not e15)
+            out_.incRdi();
+            out_.def(expDigits);
             // print r10 as decimal, at least two digits (%g style).
             out_.cmpR10Imm8(100);
             const std::string exp3 = out_.label("f64.exp3");
