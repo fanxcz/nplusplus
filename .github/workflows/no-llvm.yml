@@ -22,9 +22,17 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build g++
 
+      - name: Install Ninja (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ninja -y
+
+      - name: Set up MSVC (Windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Configure (Windows)
         if: runner.os == 'Windows'
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=ON
+        run: cmake -S . -B build -G Ninja -DNPP_USE_CLANG=OFF -DNPP_BUILD_TESTS=ON
 
       - name: Configure (Linux)
         if: runner.os == 'Linux'

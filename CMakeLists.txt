@@ -97,6 +97,15 @@ if (NOT SDL2_FOUND)
   find_package(SDL2_ttf QUIET)
 endif()
 
+# SDL2main only exists on Windows. Homebrew and some CMake config packages still
+# put it into the legacy *_LIBRARIES variables on other platforms, where it
+# breaks linking with "library SDL2main not found".
+if (NOT WIN32)
+  foreach(sdl_libs SDL2_LIBRARIES SDL2_IMAGE_LIBRARIES SDL2_MIXER_LIBRARIES SDL2_TTF_LIBRARIES)
+    list(FILTER ${sdl_libs} EXCLUDE REGEX "SDL2main")
+  endforeach()
+endif()
+
 if (NOT SDL2_FOUND)
   message(WARNING "SDL2 not found! Graphics runtime will not work.")
   message(WARNING "Install SDL2 development libraries:")
