@@ -38,11 +38,17 @@
         const char* mixNames[] = {"SDL2_mixer.dll", "SDL2_mixer-2.0.dll"};
 
 #elif defined(__APPLE__)
-        const char* imgNames[] = {"libSDL2_image-2.0.0.dylib", "libSDL2_image.dylib"};
+        const char* imgNames[] = {"libSDL2_image-2.0.0.dylib", "libSDL2_image.dylib",
+                                  "/opt/homebrew/lib/libSDL2_image-2.0.0.dylib",
+                                  "/usr/local/lib/libSDL2_image-2.0.0.dylib"};
 
-        const char* ttfNames[] = {"libSDL2_ttf-2.0.0.dylib", "libSDL2_ttf.dylib"};
+        const char* ttfNames[] = {"libSDL2_ttf-2.0.0.dylib", "libSDL2_ttf.dylib",
+                                  "/opt/homebrew/lib/libSDL2_ttf-2.0.0.dylib",
+                                  "/usr/local/lib/libSDL2_ttf-2.0.0.dylib"};
 
-        const char* mixNames[] = {"libSDL2_mixer-2.0.0.dylib", "libSDL2_mixer.dylib"};
+        const char* mixNames[] = {"libSDL2_mixer-2.0.0.dylib", "libSDL2_mixer.dylib",
+                                  "/opt/homebrew/lib/libSDL2_mixer-2.0.0.dylib",
+                                  "/usr/local/lib/libSDL2_mixer-2.0.0.dylib"};
 
 #else
         const char* imgNames[] = {
@@ -104,7 +110,12 @@
         const char* names[] = {"SDL2.dll", "SDL2-2.0.dll"};
 
 #elif defined(__APPLE__)
-        const char* names[] = {"libSDL2-2.0.0.dylib", "libSDL2.dylib"};
+        // Homebrew keeps dylibs outside the default dlopen search path.
+        const char* names[] = {"libSDL2-2.0.0.dylib", "libSDL2.dylib",
+                               "/opt/homebrew/lib/libSDL2-2.0.0.dylib",
+                               "/opt/homebrew/lib/libSDL2.dylib",
+                               "/usr/local/lib/libSDL2-2.0.0.dylib",
+                               "/usr/local/lib/libSDL2.dylib"};
 
 #else
         const char* names[] = {"libSDL2-2.0.so.0", "libSDL2.so", "libSDL2-2.0.so"};
