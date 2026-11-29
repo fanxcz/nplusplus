@@ -9,11 +9,13 @@
 
 namespace npp::interp {
 
+    using Env = std::unordered_map<std::string, std::shared_ptr<Value>>;
+
     class Interp {
         Program& prog_;
         std::unordered_map<std::string, Function*> funcs_;
-        std::vector<std::unordered_map<std::string, Value>> frames_;
-        std::vector<std::pair<Expr*, std::unordered_map<std::string, Value>>> defers_;
+        std::vector<Env> frames_;
+        std::vector<std::pair<Expr*, Env>> defers_;
         Value return_;
         bool returned_ = false;
 
@@ -27,6 +29,7 @@ namespace npp::interp {
         void execBlock(Block* b);
         Value call(const std::string& name, std::vector<Value>& args);
         Value& lookup(const std::string& name);
+        std::shared_ptr<Value> slot(const std::string& name);
         void runDefers();
     };
 

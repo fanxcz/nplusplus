@@ -20,6 +20,24 @@ namespace npp::interp {
             return buf;
         }
 
+        Value copy_value(const Value& v) {
+            if (v.kind == Value::Kind::Struct && v.items) {
+                Values fields;
+                fields.reserve(v.items->size());
+                for (const auto& item : *v.items)
+                    fields.push_back(copy_value(item));
+                return Value::structure(v.name, std::move(fields));
+            }
+            if (v.kind == Value::Kind::Array && v.items) {
+                Values items;
+                items.reserve(v.items->size());
+                for (const auto& item : *v.items)
+                    items.push_back(copy_value(item));
+                return Value::array(std::move(items));
+            }
+            return v;
+        }
+
         bool truthy(const Value& v) {
             if (v.kind == Value::Kind::Bool)
                 return v.b;
@@ -36,6 +54,10 @@ namespace npp::interp {
     }
 
     Value& Interp::lookup(const std::string& name) {
+        return *slot(name);
+    }
+
+    std::shared_ptr<Value> Interp::slot(const std::string& name) {
         for (auto it = frames_.rbegin(); it != frames_.rend(); ++it) {
             auto found = it->find(name);
             if (found != it->end())
@@ -63,7 +85,7 @@ namespace npp::interp {
         if (auto* u = dynamic_cast<UnaryExpr*>(e)) {
             if (u->op == TokenKind::Ampersand) {
                 if (auto* var = dynamic_cast<VarExpr*>(u->rhs.get()))
-                    return Value::pointer(std::make_shared<Value>(lookup(var->name)));
+                    return Value::pointer(slot(var->name));
                 fail("NX5000", "address-of needs a variable", u->span);
             }
             Value rhs = eval(u->rhs.get());
@@ -94,24 +116,38 @@ namespace npp::interp {
                 const double a = l.kind == Value::Kind::F64 ? l.f : static_cast<double>(l.i);
                 const double c = r.kind == Value::Kind::F64 ? r.f : static_cast<double>(r.i);
                 switch (b->op) {
-                case TokenKind::Plus: return Value::f64(a + c);
-                case TokenKind::Minus: return Value::f64(a - c);
-                case TokenKind::Star: return Value::f64(a * c);
-                case TokenKind::Slash: return Value::f64(a / c);
-                case TokenKind::Less: return Value::boolean(a < c);
-                case TokenKind::Greater: return Value::boolean(a > c);
-                case TokenKind::LessEqual: return Value::boolean(a <= c);
-                case TokenKind::GreaterEqual: return Value::boolean(a >= c);
-                case TokenKind::EqualEqual: return Value::boolean(a == c);
-                case TokenKind::BangEqual: return Value::boolean(a != c);
-                default: break;
+                case TokenKind::Plus:
+                    return Value::f64(a + c);
+                case TokenKind::Minus:
+                    return Value::f64(a - c);
+                case TokenKind::Star:
+                    return Value::f64(a * c);
+                case TokenKind::Slash:
+                    return Value::f64(a / c);
+                case TokenKind::Less:
+                    return Value::boolean(a < c);
+                case TokenKind::Greater:
+                    return Value::boolean(a > c);
+                case TokenKind::LessEqual:
+                    return Value::boolean(a <= c);
+                case TokenKind::GreaterEqual:
+                    return Value::boolean(a >= c);
+                case TokenKind::EqualEqual:
+                    return Value::boolean(a == c);
+                case TokenKind::BangEqual:
+                    return Value::boolean(a != c);
+                default:
+                    break;
                 }
             }
             if (l.kind == Value::Kind::I64 && r.kind == Value::Kind::I64) {
                 switch (b->op) {
-                case TokenKind::Plus: return Value::i64(l.i + r.i);
-                case TokenKind::Minus: return Value::i64(l.i - r.i);
-                case TokenKind::Star: return Value::i64(l.i * r.i);
+                case TokenKind::Plus:
+                    return Value::i64(l.i + r.i);
+                case TokenKind::Minus:
+                    return Value::i64(l.i - r.i);
+                case TokenKind::Star:
+                    return Value::i64(l.i * r.i);
                 case TokenKind::Slash:
                     if (r.i == 0)
                         fail("NX5001", "division by zero", b->span);
@@ -120,13 +156,20 @@ namespace npp::interp {
                     if (r.i == 0)
                         fail("NX5001", "division by zero", b->span);
                     return Value::i64(l.i % r.i);
-                case TokenKind::Less: return Value::boolean(l.i < r.i);
-                case TokenKind::Greater: return Value::boolean(l.i > r.i);
-                case TokenKind::LessEqual: return Value::boolean(l.i <= r.i);
-                case TokenKind::GreaterEqual: return Value::boolean(l.i >= r.i);
-                case TokenKind::EqualEqual: return Value::boolean(l.i == r.i);
-                case TokenKind::BangEqual: return Value::boolean(l.i != r.i);
-                default: break;
+                case TokenKind::Less:
+                    return Value::boolean(l.i < r.i);
+                case TokenKind::Greater:
+                    return Value::boolean(l.i > r.i);
+                case TokenKind::LessEqual:
+                    return Value::boolean(l.i <= r.i);
+                case TokenKind::GreaterEqual:
+                    return Value::boolean(l.i >= r.i);
+                case TokenKind::EqualEqual:
+                    return Value::boolean(l.i == r.i);
+                case TokenKind::BangEqual:
+                    return Value::boolean(l.i != r.i);
+                default:
+                    break;
                 }
             }
             if (l.kind == Value::Kind::Bool && r.kind == Value::Kind::Bool) {
@@ -276,7 +319,7 @@ namespace npp::interp {
 
         frames_.emplace_back();
         for (std::size_t i = 0; i < args.size(); ++i)
-            frames_.back()[f->params[i].name] = args[i];
+            frames_.back()[f->params[i].name] = std::make_shared<Value>(copy_value(args[i]));
         const bool outerReturn = returned_;
         const Value outerValue = return_;
         returned_ = false;
@@ -299,7 +342,7 @@ namespace npp::interp {
         if (!s || returned_)
             return;
         if (auto* l = dynamic_cast<LetStmt*>(s)) {
-            frames_.back()[l->name] = eval(l->init.get());
+            frames_.back()[l->name] = std::make_shared<Value>(copy_value(eval(l->init.get())));
             return;
         }
         if (auto* a = dynamic_cast<AssignStmt*>(s)) {
@@ -376,7 +419,7 @@ namespace npp::interp {
                 const std::int64_t from = eval(loop->start.get()).i;
                 const std::int64_t to = eval(loop->rangeEnd.get()).i;
                 for (std::int64_t v = from; v < to && !returned_; ++v) {
-                    frames_.back()[loop->name] = Value::i64(v);
+                    frames_.back()[loop->name] = std::make_shared<Value>(Value::i64(v));
                     execBlock(loop->body.get());
                 }
                 return;
@@ -384,10 +427,11 @@ namespace npp::interp {
             Value items = eval(loop->collection.get());
             if (items.kind != Value::Kind::Array && items.kind != Value::Kind::Slice)
                 fail("NX5000", "for-in needs an array or slice", loop->span);
-            const std::size_t size = items.kind == Value::Kind::Slice ? items.count : items.items->size();
+            const std::size_t size =
+                items.kind == Value::Kind::Slice ? items.count : items.items->size();
             const std::size_t base = items.kind == Value::Kind::Slice ? items.offset : 0;
             for (std::size_t i = 0; i < size && !returned_; ++i) {
-                frames_.back()[loop->name] = (*items.items)[base + i];
+                frames_.back()[loop->name] = std::make_shared<Value>((*items.items)[base + i]);
                 execBlock(loop->body.get());
             }
             return;
@@ -399,20 +443,17 @@ namespace npp::interp {
                 if (arm.wildcard || (!arm.pattern && !arm.binding.empty())) {
                     hit = true;
                     if (!arm.binding.empty())
-                        frames_.back()[arm.binding] = subject;
+                        frames_.back()[arm.binding] = std::make_shared<Value>(subject);
                 } else if (auto* ev = dynamic_cast<EnumVariantExpr*>(arm.pattern.get())) {
                     hit = subject.kind == Value::Kind::Enum && subject.name == ev->enumName &&
                           subject.s == ev->variant;
-                    if (hit && ev->payload && subject.payload) {
-                        auto* binding = dynamic_cast<VarExpr*>(ev->payload.get());
-                        if (binding)
-                            frames_.back()[binding->name] = *subject.payload;
-                    }
                 } else if (arm.pattern) {
                     hit = truthy(eval(arm.pattern.get())) == truthy(subject);
                 }
                 if (!hit)
                     continue;
+                if (!arm.binding.empty() && subject.payload)
+                    frames_.back()[arm.binding] = std::make_shared<Value>(*subject.payload);
                 if (arm.guard && !truthy(eval(arm.guard.get())))
                     continue;
                 execBlock(arm.body.get());

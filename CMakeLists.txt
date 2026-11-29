@@ -890,6 +890,13 @@ if (NPP_BUILD_TESTS)
       ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
       TIMEOUT 300)
 
+  add_test(NAME npp_interp_golden
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/interp_golden.cmake)
+  set_tests_properties(npp_interp_golden PROPERTIES TIMEOUT 120)
+
   add_test(NAME npp_negative_tests
       COMMAND ${CMAKE_COMMAND}
           -DNPP_BIN=$<TARGET_FILE:npp>

@@ -70,8 +70,8 @@ namespace npp::interp {
             x.items = std::make_shared<Values>(std::move(fields));
             return x;
         }
-        static Value enumeration(std::string type, std::string tag,
-                                 std::shared_ptr<Value> value = nullptr) {
+        static Value
+        enumeration(std::string type, std::string tag, std::shared_ptr<Value> value = nullptr) {
             Value x;
             x.kind = Kind::Enum;
             x.name = std::move(type);
