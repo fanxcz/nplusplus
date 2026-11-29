@@ -12,6 +12,13 @@ else()
 endif()
 set(PASS_COUNT 0)
 
+# The builtin native backend emits x86-64 only, so it is unavailable on macOS.
+if(APPLE)
+  set(SKIP_NATIVE TRUE)
+else()
+  set(SKIP_NATIVE FALSE)
+endif()
+
 foreach(name IN LISTS GOLDEN_CASES)
   set(src "${NPP_SOURCE_DIR}/tests/golden/${name}.npp")
   if(NOT EXISTS "${src}")
@@ -31,6 +38,9 @@ foreach(name IN LISTS GOLDEN_CASES)
 
   string(REPLACE ";" "\n" expected "${GOLDEN_${name}_OUT}")
   foreach(backend IN LISTS GOLDEN_${name}_BACKENDS)
+    if(SKIP_NATIVE AND backend STREQUAL "native")
+      continue()
+    endif()
     set(exe "${GOLDEN_DIR}/${name}-${backend}${EXE}")
     execute_process(
       COMMAND "${NPP_BIN}" build "${src}" -o "${exe}" --backend "${backend}"
