@@ -879,6 +879,16 @@ if (NPP_BUILD_TESTS)
     endif()
   endif()
 
+  add_test(NAME npp_golden
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -DGOLDEN_DIR=${CMAKE_BINARY_DIR}/golden
+          -P ${CMAKE_SOURCE_DIR}/tests/golden/run.cmake)
+  set_tests_properties(npp_golden PROPERTIES
+      ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
+      TIMEOUT 300)
+
   add_test(NAME npp_negative_tests
       COMMAND ${CMAKE_COMMAND}
           -DNPP_BIN=$<TARGET_FILE:npp>
