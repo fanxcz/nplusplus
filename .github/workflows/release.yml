@@ -48,8 +48,8 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DNPP_BUILD_TESTS=OFF
 
-      - name: Build compiler
-        run: cmake --build build --target npp
+      - name: Build compiler and embedding library
+        run: cmake --build build --target npp npp_embed
 
       - name: Verify version
         shell: pwsh
