@@ -328,8 +328,12 @@ if (NPP_LINK_FLAG)
   target_link_options(npp PRIVATE ${NPP_LINK_FLAG})
 endif()
 
-# Link SDL2 if found
+# Link SDL2 if found. The *_LIBRARY_DIRS values matter on Homebrew, where the
+# dylibs live outside the linker's default search path.
 if (SDL2_FOUND)
+  target_link_directories(npp PRIVATE
+    ${SDL2_LIBRARY_DIRS} ${SDL2_IMAGE_LIBRARY_DIRS}
+    ${SDL2_MIXER_LIBRARY_DIRS} ${SDL2_TTF_LIBRARY_DIRS})
   target_link_libraries(npp PRIVATE ${SDL2_LIBRARIES})
   target_include_directories(npp PRIVATE ${SDL2_INCLUDE_DIRS})
   if (SDL2_IMAGE_FOUND)
@@ -404,6 +408,9 @@ if (NPP_BUILD_TESTS)
     target_link_libraries(npp_tests PRIVATE advapi32)
   endif()
   if (SDL2_FOUND)
+    target_link_directories(npp_tests PRIVATE
+      ${SDL2_LIBRARY_DIRS} ${SDL2_IMAGE_LIBRARY_DIRS}
+      ${SDL2_MIXER_LIBRARY_DIRS} ${SDL2_TTF_LIBRARY_DIRS})
     target_link_libraries(npp_tests PRIVATE ${SDL2_LIBRARIES})
   endif()
 
