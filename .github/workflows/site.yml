@@ -12,7 +12,9 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Cancelling a running deploy makes actions/deploy-pages fail while it tries
+  # to cancel an already finished deployment. Queue the next build instead.
+  cancel-in-progress: false
 
 jobs:
   build:
