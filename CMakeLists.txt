@@ -368,7 +368,18 @@ if (NPP_BUILD_TESTS)
       ${NPP_CODEGEN_SOURCES}
       ${NPP_NATIVE_SOURCES}
       ${NPP_DRIVER_SOURCES}
+      src/compiler/interp/interp.cpp
+      src/compiler/jit/jit.cpp
+      src/compiler/vm/vm.cpp
   )
+  if (NPP_ENABLE_JIT)
+    add_dependencies(npp_tests npp_jit_adapter)
+    target_link_libraries(npp_tests PRIVATE "${NPP_JIT_LIB}")
+    if (WIN32)
+      target_link_libraries(npp_tests PRIVATE ntdll)
+    endif()
+    target_compile_definitions(npp_tests PRIVATE NPP_ENABLE_JIT=1)
+  endif()
   target_include_directories(npp_tests PRIVATE
       src/compiler
       src/compiler/frontend
