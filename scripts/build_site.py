@@ -19,6 +19,8 @@ BASE = os.environ.get("NPP_SITE_BASE", "").rstrip("/")
 SITE_TITLE = "N++"
 
 LINK_MAP = {}
+PATH_MAP = {}
+CURRENT_SRC = None
 PAGES = []
 
 GROUPS = [
@@ -204,13 +206,25 @@ def link(match: re.Match) -> str:
         target, frag = target.split("#", 1)
         fragment = "#" + slug(frag)
     if target.endswith(".md"):
+        key = ""
+        if CURRENT_SRC is not None:
+            try:
+                resolved = (CURRENT_SRC.parent / target).resolve()
+                if resolved.is_relative_to(ROOT / "docs"):
+                    key = resolved.relative_to(ROOT / "docs").with_suffix("").as_posix()
+                elif resolved.is_relative_to(ROOT):
+                    key = resolved.relative_to(ROOT).with_suffix("").as_posix()
+            except (OSError, ValueError):
+                key = ""
         stem = Path(target).stem
-        if stem == "README":
-            target = "index.html"
+        if key in PATH_MAP or (key == "README" and "README" in PATH_MAP):
+            dest = PATH_MAP.get(key, key)
+            target = "index.html" if dest == "README" else f"docs/{dest}.html"
         elif stem in LINK_MAP:
             target = f"docs/{LINK_MAP[stem]}.html"
         else:
-            target = "https://github.com/fanxcz/nplusplus/blob/main/" + target
+            fallback = target if target.startswith(("http://", "https://")) else target
+            target = "https://github.com/fanxcz/nplusplus/blob/main/" + fallback
     if target.startswith(("http://", "https://", "mailto:", "/")):
         url = target
     else:
@@ -402,11 +416,13 @@ def main() -> None:
         dest = "-".join(rel.parts)
         pages.append((src, dest, src.stem or dest))
         LINK_MAP.setdefault(src.stem, dest)
+        PATH_MAP[rel.with_suffix("").as_posix()] = dest
     for name in ("CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md"):
         src = ROOT / name
         if src.exists():
             pages.append((src, src.stem, src.stem))
             LINK_MAP.setdefault(src.stem, src.stem)
+            PATH_MAP[src.stem] = src.stem
 
     for src, dest, stem in pages:
         text = src.read_text(encoding="utf-8")
@@ -419,7 +435,9 @@ def main() -> None:
                       "href": make_href(f"docs/{dest}.html"), "summary": plain[:180],
                       "group": group_for(dest)})
 
+    global CURRENT_SRC
     for src, dest, stem in pages:
+        CURRENT_SRC = src
         text = src.read_text(encoding="utf-8")
         title_match = re.search(r"^#\s+(.+)$", text, re.MULTILINE)
         title = title_match.group(1).strip() if title_match else stem
@@ -428,7 +446,8 @@ def main() -> None:
             page(title, body, toc, summary, f"{dest}.html"), encoding="utf-8"
         )
 
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    CURRENT_SRC = ROOT / "README.md"
+    readme = CURRENT_SRC.read_text(encoding="utf-8")
     body, toc, summary = markdown(readme)
     (OUT / "index.html").write_text(page("N++", body, toc, summary, "index.html", landing=True), encoding="utf-8")
     PAGES.insert(0, {"title": "N++ home", "path": "README.md", "href": make_href("index.html"),
@@ -453,8 +472,10 @@ def main() -> None:
         source = OUT / "docs" / f"{stem}.html"
         if source.exists() and alias != stem:
             shutil.copyfile(source, OUT / "docs" / f"{alias}.html")
+    CURRENT_SRC = ROOT / "docs" / "README.md"
+    readme_index = CURRENT_SRC.read_text(encoding="utf-8")
     (OUT / "docs" / "index.html").write_text(
-        page("Documentation index", markdown((ROOT / "docs" / "README.md").read_text(encoding="utf-8"))[0],
+        page("Documentation index", markdown(readme_index)[0],
              [], "Documentation index", "README.html"), encoding="utf-8"
     )
     (OUT / "search-index.json").write_text(
