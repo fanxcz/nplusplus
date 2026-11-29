@@ -13,6 +13,7 @@ set(EXAMPLES
     enums_match
     arrays
     structs
+    lists_demo
 )
 
 set(SCRATCH "${CMAKE_BINARY_DIR}/examples-run-smoke")
