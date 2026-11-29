@@ -355,7 +355,7 @@ namespace npp {
 
                 bool release = false;
 
-                bool useInterp = false;
+                bool useInterp = cmd == "run";
 
                 std::string backend = "auto";
 
