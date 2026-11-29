@@ -9,6 +9,7 @@ cmake_minimum_required(VERSION 3.20)
 # Override via command line: -DNPP_C_COMPILER=clang -DNPP_CXX_COMPILER=clang++
 # Or set in CMakePresets.json / CMakeUserPresets.json
 option(NPP_USE_CLANG "Use Clang compiler (auto-detected on non-Windows)" ON)
+option(NPP_ENABLE_JIT "Build optional Cranelift JIT adapter" OFF)
 
 # Allow manual override of compiler paths
 set(NPP_C_COMPILER   "" CACHE STRING "Path to C compiler (clang/gcc/clang-cl)")
@@ -210,6 +211,7 @@ set(NPP_SOURCES
     ${NPP_PARSER_SOURCES}
     ${NPP_SEMANTIC_SOURCES}
     src/compiler/interp/interp.cpp
+    src/compiler/jit/jit.cpp
     src/compiler/vm/vm.cpp
     ${NPP_CODEGEN_SOURCES}
     ${NPP_NATIVE_SOURCES}
@@ -250,6 +252,30 @@ if (NPP_BUILD_LIBFUZZER)
 endif()
 
 add_executable(npp ${NPP_SOURCES})
+
+if (NPP_ENABLE_JIT)
+  find_program(CARGO cargo REQUIRED)
+  if (WIN32)
+    set(NPP_JIT_LIB "${CMAKE_BINARY_DIR}/jit-target/release/npp_jit.lib")
+  else()
+    set(NPP_JIT_LIB "${CMAKE_BINARY_DIR}/jit-target/release/libnpp_jit.a")
+  endif()
+  add_custom_command(
+    OUTPUT "${NPP_JIT_LIB}"
+    COMMAND "${CARGO}" build --release
+      --manifest-path "${CMAKE_SOURCE_DIR}/jit/Cargo.toml"
+      --target-dir "${CMAKE_BINARY_DIR}/jit-target"
+    COMMENT "Building Cranelift JIT adapter"
+    VERBATIM)
+  add_custom_target(npp_jit_adapter DEPENDS "${NPP_JIT_LIB}")
+  add_dependencies(npp npp_jit_adapter)
+  target_link_libraries(npp PRIVATE "${NPP_JIT_LIB}")
+  if (WIN32)
+    target_link_libraries(npp PRIVATE ntdll)
+  endif()
+  target_compile_definitions(npp PRIVATE NPP_ENABLE_JIT=1)
+endif()
+
 if (WIN32)
   # Embed the N++ icon so file associations/shortcuts can use npp.exe,0.
   target_sources(npp PRIVATE assets/npp.rc)
@@ -904,6 +930,15 @@ if (NPP_BUILD_TESTS)
           -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
           -P ${CMAKE_SOURCE_DIR}/tests/vm_golden.cmake)
   set_tests_properties(npp_vm_golden PROPERTIES TIMEOUT 120)
+
+  if (NPP_ENABLE_JIT)
+    add_test(NAME npp_jit_golden
+        COMMAND ${CMAKE_COMMAND}
+            -DNPP_BIN=$<TARGET_FILE:npp>
+            -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -P ${CMAKE_SOURCE_DIR}/tests/jit_golden.cmake)
+    set_tests_properties(npp_jit_golden PROPERTIES TIMEOUT 120)
+  endif()
 
   add_test(NAME npp_negative_tests
       COMMAND ${CMAKE_COMMAND}
