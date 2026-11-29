@@ -335,7 +335,6 @@ def sidebar(active: str) -> str:
         entries = [p for p in PAGES if p["group"] == name]
         if not entries:
             continue
-        parts.append(f"<h2>{html.escape(name)}</h2>")
         parts.append(f"<details {'open' if name in ('Handbook', 'Getting started', 'Releases') else ''}>")
         parts.append(f"<summary>{html.escape(name)}</summary>")
         for page in entries:
