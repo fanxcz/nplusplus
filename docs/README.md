@@ -14,8 +14,32 @@ The static site is built from these files by `scripts/build_site.py` and deploye
 - [Embedding](embedding.md) — C API, sandbox, limits, hot reload
 - [Cheat sheet](cheatsheet.md) — CLI, builtins and stdlib at a glance
 - [Guides](guides/index.md) — task-oriented walkthroughs (graphics, audio, game loop, UI)
-- [Release notes](releases/v2.0.4.md) — latest patch (2.0.4)
+- [Handbook](handbook/index.md) — long-form guide to modes, migration, embedding and troubleshooting
+- [Release notes](releases/v2.1.0.md) — latest release (2.1.0)
+- [2.0.4 notes](releases/v2.0.4.md) — native parity report
 - [2.0.0 notes](releases/v2.0.0.md) — generics, backend diagnostics, defined behavior
+
+## Handbook
+
+| Page | Contents |
+|---|---|
+| [Index](handbook/index.md) | Reading order and what each chapter covers |
+| [Why N++](handbook/why-npp.md) | Design goals, positioning, when to use each mode |
+| [Migration from Lua](handbook/migration-from-lua.md) | Porting game scripts, type and table mapping |
+| [Your first game](handbook/your-first-game.md) | Complete small game from project to binary |
+| [Embedding guide](handbook/embedding-guide.md) | C API, host functions, budgets, hot reload |
+| [Interpreter guide](handbook/interpreter-guide.md) | Tree-walking mode, golden contract, debugging |
+| [VM guide](handbook/vm-guide.md) | Default `npp run`, bytecode, instruction budget |
+| [JIT guide](handbook/jit-guide.md) | Optional Cranelift path and supported subset |
+| [Backends](handbook/backends.md) | Choosing LLVM, native, VM, tree or JIT |
+| [Performance](handbook/performance.md) | Benchmarking and optimisation workflow |
+| [Memory and safety](handbook/memory-and-safety.md) | Value semantics, slices, pointers, checked operations |
+| [Errors and diagnostics](handbook/errors-and-diagnostics.md) | Error codes, debugging, reproducible reports |
+| [Testing](handbook/testing.md) | CTest targets, golden, parity, fuzz |
+| [Tooling](handbook/tooling.md) | CLI commands, LSP, editor and CI integration |
+| [Stdlib cookbook](handbook/stdlib-cookbook.md) | Practical recipes with real modules |
+| [Deployment](handbook/deployment.md) | Installers, checksums, shipping scripts |
+| [FAQ](handbook/faq.md) · [Glossary](handbook/glossary.md) | Quick answers and terms |
 
 ## Getting started
 
