@@ -9,6 +9,7 @@
 - [Example modes](mode-matrix.md) — which example runs in which mode
 - [Type specialization](type-specialization.md) — where specialization already happens
 - [Assembler design](assembler-design.md) — optional asm path and syntax blocker
+- [Embedding](embedding.md) — C API, sandbox, limits, hot reload
 - [Cheat sheet](cheatsheet.md) — CLI, builtins and stdlib at a glance
 - [Guides](guides/index.md) — task-oriented walkthroughs (graphics, audio, game loop, UI)
 - [Release notes](releases/v2.0.4.md) — latest patch (2.0.4)

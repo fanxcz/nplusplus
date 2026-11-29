@@ -251,6 +251,16 @@ if (NPP_BUILD_LIBFUZZER)
   endforeach()
 endif()
 
+add_library(npp_embed STATIC
+    ${NPP_LEXER_SOURCES}
+    ${NPP_PARSER_SOURCES}
+    ${NPP_SEMANTIC_SOURCES}
+    src/compiler/interp/interp.cpp
+    src/embed/embed.cpp)
+target_include_directories(npp_embed PUBLIC
+    src src/compiler src/compiler/frontend src/embed)
+target_compile_features(npp_embed PUBLIC cxx_std_20)
+
 add_executable(npp ${NPP_SOURCES})
 
 if (NPP_ENABLE_JIT)
@@ -330,6 +340,8 @@ endif()
 include(GNUInstallDirs)
 target_compile_definitions(npp PRIVATE NPP_INSTALL_RUNTIME_DIR="${CMAKE_INSTALL_FULL_DATADIR}/npp/runtime")
 install(TARGETS npp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS npp_embed ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(FILES src/embed/npp_embed.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 # The runtime is one translation unit assembled from topic files, so the
 # whole directory (runtime.cpp/runtime.c plus every *.inc part) must ship.
 install(DIRECTORY src/runtime/
@@ -465,6 +477,10 @@ if (NPP_BUILD_TESTS)
   target_compile_options(npp_frontend_fuzz_smoke PRIVATE ${NPP_COMPILE_OPTIONS})
   add_test(NAME npp_frontend_fuzz_smoke COMMAND npp_frontend_fuzz_smoke)
   set_tests_properties(npp_frontend_fuzz_smoke PROPERTIES TIMEOUT 30)
+
+  add_executable(npp_embed_test tests/embed_smoke.cpp)
+  target_link_libraries(npp_embed_test PRIVATE npp_embed)
+  add_test(NAME npp_embed_test COMMAND npp_embed_test)
 
   add_test(NAME npp_tests COMMAND npp_tests)
   add_test(NAME npp_version_smoke COMMAND $<TARGET_FILE:npp> --version)

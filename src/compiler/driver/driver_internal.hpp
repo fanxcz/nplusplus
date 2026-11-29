@@ -163,6 +163,7 @@ namespace npp {
         void lowerJsonBuiltinsForNative(Program& program, const fs::path& context);
         void lowerCryptoBuiltinsForNative(Program& program, const fs::path& context);
         fs::path templateSource(const std::string& templ);
+        fs::path templateDirectory(const std::string& templ);
         fs::path runtimeSource();
         fs::path runtimeLibraryDir();
         void deployRuntimeLibraries(const fs::path& output);

@@ -3,6 +3,23 @@
 namespace npp {
     namespace driver {
 
+        fs::path templateDirectory(const std::string& templ) {
+            const std::string name = "templates/" + templ;
+            const fs::path root = sourceDataRoot();
+            if (!root.empty() && fs::is_directory(root / "examples" / name))
+                return root / "examples" / name;
+            if (!gExecutable.empty()) {
+                const fs::path bin = fs::weakly_canonical(gExecutable).parent_path();
+                const fs::path paths[] = {bin / "project-templates" / templ,
+                                          bin / "share/npp/project-templates" / templ,
+                                          bin / "../examples/templates" / templ};
+                for (const auto& p : paths)
+                    if (fs::is_directory(p))
+                        return p;
+            }
+            return {};
+        }
+
         void writeProjectManifest(const fs::path& dir,
                                   const std::string& name,
                                   const std::string& templ) {
@@ -101,7 +118,17 @@ namespace npp {
 
             fs::create_directories(dir / "scenes");
 
-            const fs::path templatePath = templateSource(templ);
+            const fs::path templateDir = templateDirectory(templ);
+            if (!templateDir.empty()) {
+                for (const auto& entry : fs::directory_iterator(templateDir)) {
+                    const fs::path target = dir / entry.path().filename();
+                    if (!fs::exists(target))
+                        fs::copy(entry.path(), target, fs::copy_options::recursive);
+                }
+            }
+
+            const fs::path templatePath = templateDir.empty() ? templateSource(templ)
+                                                               : templateDir / "script.npp";
 
             const std::string source = templatePath.empty()
                                            ? "fn main() { print(\"Hello from N++!\") }\n"
