@@ -847,6 +847,14 @@ if (NPP_BUILD_TESTS)
       set_tests_properties(npp_differential_smoke PROPERTIES
           ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
           TIMEOUT 180)
+      add_test(NAME npp_examples_run_smoke
+          COMMAND ${CMAKE_COMMAND}
+              -DNPP_BIN=$<TARGET_FILE:npp>
+              -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -P ${CMAKE_SOURCE_DIR}/tests/examples_run_smoke.cmake)
+      set_tests_properties(npp_examples_run_smoke PROPERTIES
+          ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
+          TIMEOUT 180)
     endif()
   endif()
 
