@@ -25,7 +25,7 @@ defines the cases that must agree.
 
 | Chapter | What it explains |
 |---|---|
-| [Interpreter guide](interpreter-guide.md) | `npp run --interp=tree`, debugging with the shared AST |
+| [Interpreter guide](interpreter-guide.md) | `npp run <file> --interp=tree`, debugging with the shared AST |
 | [VM guide](vm-guide.md) | `npp run` on the stack VM, instruction budgets |
 | [Backends](backends.md) | Choosing between LLVM, native, VM, tree and JIT |
 | [JIT guide](jit-guide.md) | Optional Cranelift build and its small supported subset |

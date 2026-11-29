@@ -51,7 +51,7 @@ For a compile error, run `npp check --backend native` if you plan to use the bui
 
 The documented runtime code range is `NX5000` to `NX5005`: general failure, division by zero, out-of-bounds array or slice access, use of a freed block, instruction budget exceeded and arena exhaustion. The executor used by the CLI and the embed API currently emits `NX5000`, `NX5001`, `NX5002` and `NX5004`; `NX5003` and `NX5005` come from the design contract, not from a path the public header exposes. A failure message includes the source span when the executor has one.
 
-The CLI run does not set an instruction budget by default. The embedding API does: `npp_embed_set_budget(vm, steps)` counts evaluated expressions and statements and raises `NX5004` when the count is exceeded. The public header has no arena-limit setting, and there is no CLI flag for either limit, so a runaway loop under `npp run --interp=tree` must be stopped by the user.
+The CLI run does not set an instruction budget by default. The embedding API does: `npp_embed_set_budget(vm, steps)` counts evaluated expressions and statements and raises `NX5004` when the count is exceeded. The public header has no arena-limit setting, and there is no CLI flag for either limit, so a runaway loop under `npp run <file> --interp=tree` must be stopped by the user.
 
 The design uses a bump-allocated arena with no garbage collector. Values are copied where the language requires value semantics, and strings and frames live until the run ends. That keeps frame times predictable, but it is not ownership checking and it does not make raw pointers or FFI safe.
 
