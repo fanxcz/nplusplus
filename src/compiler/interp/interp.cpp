@@ -69,6 +69,8 @@ namespace npp::interp {
     Value Interp::eval(Expr* e) {
         if (!e)
             return Value::void_();
+        if (budget_ && ++steps_ > budget_)
+            fail("NX5004", "instruction budget exceeded", e->span);
 
         if (auto* v = dynamic_cast<IntExpr*>(e))
             return Value::i64(v->negative ? -static_cast<std::int64_t>(v->value)
@@ -310,6 +312,10 @@ namespace npp::interp {
             return Value::str(args[0].s.substr(begin, end - begin));
         }
 
+        auto native = natives_.find(name);
+        if (native != natives_.end())
+            return native->second(args);
+
         auto found = funcs_.find(name);
         if (found == funcs_.end())
             fail("NX5000", "unknown function: " + name, {});
@@ -341,6 +347,8 @@ namespace npp::interp {
     void Interp::exec(Stmt* s) {
         if (!s || returned_)
             return;
+        if (budget_ && ++steps_ > budget_)
+            fail("NX5004", "instruction budget exceeded", s->span);
         if (auto* l = dynamic_cast<LetStmt*>(s)) {
             frames_.back()[l->name] = std::make_shared<Value>(copy_value(eval(l->init.get())));
             return;
@@ -486,6 +494,32 @@ namespace npp::interp {
             (void)eval(expr);
             frames_.pop_back();
         }
+    }
+
+    Value Interp::call_named(const std::string& name, std::vector<Value>& args) {
+        return call(name, args);
+    }
+
+    void Interp::set_budget(std::size_t budget) {
+        budget_ = budget;
+        steps_ = 0;
+    }
+
+    std::size_t Interp::steps() const {
+        return steps_;
+    }
+
+    void Interp::register_native(const std::string& name, NativeFn fn) {
+        natives_[name] = std::move(fn);
+    }
+
+    Env Interp::globals() const {
+        return frames_.empty() ? Env{} : frames_.front();
+    }
+
+    void Interp::restore(const Env& saved) {
+        if (!frames_.empty())
+            frames_.front() = saved;
     }
 
     Value Interp::run() {

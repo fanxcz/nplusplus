@@ -2,6 +2,7 @@
 #include "ast/ast.hpp"
 #include "interp/value.hpp"
 
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -18,10 +19,21 @@ namespace npp::interp {
         std::vector<std::pair<Expr*, Env>> defers_;
         Value return_;
         bool returned_ = false;
+        std::size_t steps_ = 0;
+        std::size_t budget_ = 0;
+        std::unordered_map<std::string, std::function<Value(std::vector<Value>&)>> natives_;
 
     public:
+        using NativeFn = std::function<Value(std::vector<Value>&)>;
+
         explicit Interp(Program& program);
         Value run();
+        Value call_named(const std::string& name, std::vector<Value>& args);
+        void set_budget(std::size_t budget);
+        std::size_t steps() const;
+        void register_native(const std::string& name, NativeFn fn);
+        Env globals() const;
+        void restore(const Env& saved);
 
     private:
         Value eval(Expr* e);

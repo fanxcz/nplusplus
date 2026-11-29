@@ -15,6 +15,7 @@ For the project's primary desktop-application workflow, begin with **App**. It p
 | [Paint](paint.md) | `npp new MyPaint --template paint` | Raster canvas and BMP tools |
 | [Server](server.md) | `npp new MyServer --template server` | HTTP GET client demo, not a server |
 | [Library](library.md) | `npp new MyLibrary --template library` | Single-file `add` function example |
+| [Embed](embed.md) | `npp new MyHost --template embed` | C++ host with a script, native callback and instruction budget |
 
 An experimental scene-editor source exists at `examples/templates/editor.npp`, but `editor` is **not** accepted by `npp new --template`. See [Editor source](editor.md) for a manual way to try it.
 
