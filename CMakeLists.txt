@@ -867,6 +867,15 @@ if (NPP_BUILD_TESTS)
       set_tests_properties(npp_examples_run_smoke PROPERTIES
           ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
           TIMEOUT 180)
+      add_test(NAME npp_examples_matrix
+          COMMAND ${CMAKE_COMMAND}
+              -DNPP_BIN=$<TARGET_FILE:npp>
+              -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -DMATRIX_DIR=${CMAKE_BINARY_DIR}/examples-matrix
+              -P ${CMAKE_SOURCE_DIR}/tests/examples_matrix.cmake)
+      set_tests_properties(npp_examples_matrix PROPERTIES
+          ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX};SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy"
+          TIMEOUT 900)
     endif()
   endif()
 
