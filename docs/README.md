@@ -4,6 +4,7 @@
 - [Manual](manual.md) — guided tour of the language and toolchain
 - [Migration from Rust](migration-from-rust.md) — conceptual mapping for Rust users
 - [Defined behavior](semantics.md) — contract shared by compiler and interpreter
+- [Interpreter design](interpreter-design.md) — values, memory, errors, embedding
 - [Cheat sheet](cheatsheet.md) — CLI, builtins and stdlib at a glance
 - [Guides](guides/index.md) — task-oriented walkthroughs (graphics, audio, game loop, UI)
 - [Release notes](releases/v2.0.4.md) — latest patch (2.0.4)
