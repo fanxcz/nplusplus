@@ -599,7 +599,8 @@ if (NPP_BUILD_TESTS)
 
   # Self-hosting: the N++-written lexer's test suite and self-lexing smoke.
   # The .ll pipeline needs a clang-compatible driver, so plain g++ is skipped.
-  find_program(NPP_SELFHOST_CXX NAMES clang++ clang++-18 clang++-17)
+  find_program(NPP_SELFHOST_CXX NAMES clang++ clang++-18 clang++-17
+    HINTS "C:/Program Files/LLVM/bin" "C:/Program Files (x86)/LLVM/bin" "C:/tools/llvm/bin")
   if (NPP_SELFHOST_CXX)
     # The Paint project uses the LLVM backend, which needs a clang-compatible
     # driver. Reuse the driver found for the self-hosting tests.
@@ -823,7 +824,8 @@ if (NPP_BUILD_TESTS)
 
   # The built-in emitters currently target x86-64 Linux and Windows.
   if (WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    find_program(NPP_PARITY_CXX NAMES clang++ clang++-18 g++ c++)
+    find_program(NPP_PARITY_CXX NAMES clang++ clang++-18 g++ c++
+      HINTS "C:/Program Files/LLVM/bin" "C:/Program Files (x86)/LLVM/bin" "C:/tools/llvm/bin")
     if (NPP_SELFHOST_CXX)
       # Prefer the clang-compatible driver already used by the self-hosting
       # tests. A plain g++ cannot consume textual LLVM IR.
