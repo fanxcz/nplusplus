@@ -1,4 +1,5 @@
 #include "vm/vm.hpp"
+#include "jit/jit.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -499,7 +500,19 @@ namespace npp::vm {
             c.emit_op(Op::Ret);
             c.slots.pop_back();
 
-            c.out.funcs[f.name] = FuncInfo{entry, static_cast<std::uint32_t>(f.params.size()), idx};
+            bool jitAdd = false;
+            if (f.params.size() == 2 && f.body && f.body->statements.size() == 1) {
+                if (auto* ret = dynamic_cast<ReturnStmt*>(f.body->statements[0].get())) {
+                    if (auto* bin = dynamic_cast<BinaryExpr*>(ret->expr.get())) {
+                        auto* a = dynamic_cast<VarExpr*>(bin->lhs.get());
+                        auto* b = dynamic_cast<VarExpr*>(bin->rhs.get());
+                        jitAdd = bin->op == TokenKind::Plus && a && b &&
+                                 a->name == f.params[0].name && b->name == f.params[1].name;
+                    }
+                }
+            }
+            c.out.funcs[f.name] =
+                FuncInfo{entry, static_cast<std::uint32_t>(f.params.size()), idx, jitAdd};
         }
         return std::move(c.out);
     }
@@ -636,6 +649,13 @@ namespace npp::vm {
                     stack.pop_back();
                 }
                 std::reverse(args.begin(), args.end());
+                if (jit::available() && target->second.jitAdd && args.size() == 2 &&
+                    args[0].kind == Value::Kind::I64 && args[1].kind == Value::Kind::I64) {
+                    if (auto fn = jit::add()) {
+                        stack.push_back(Value::i64(fn(args[0].i, args[1].i)));
+                        break;
+                    }
+                }
                 Frame frame;
                 frame.pc = pc;
                 for (std::uint32_t k = 0; k < target->second.locals; ++k)

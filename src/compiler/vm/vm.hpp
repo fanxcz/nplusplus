@@ -71,6 +71,7 @@ namespace npp::vm {
         std::uint32_t entry = 0;
         std::uint32_t arity = 0;
         std::uint32_t locals = 0;
+        bool jitAdd = false;
     };
 
     struct Bytecode {

@@ -1,5 +1,6 @@
 #include "driver/driver_internal.hpp"
 #include "interp/interp.hpp"
+#include "jit/jit.hpp"
 #include "vm/vm.hpp"
 
 namespace npp {
@@ -358,6 +359,7 @@ namespace npp {
 
                 bool useInterp = false;
                 bool useVM = cmd == "run";
+                bool useJIT = false;
 
                 std::string backend = "auto";
 
@@ -377,6 +379,12 @@ namespace npp {
                     }
 
                     else if (a == "--vm") {
+                        useVM = true;
+                        useInterp = false;
+                    }
+
+                    else if (a == "--jit") {
+                        useJIT = true;
                         useVM = true;
                         useInterp = false;
                     }
@@ -404,6 +412,10 @@ namespace npp {
                     else
                         throw std::runtime_error("unknown option: " + a);
                 }
+
+                if (useJIT && !jit::available())
+                    throw std::runtime_error(
+                        "[backend-unsupported] JIT is not built (configure with -DNPP_ENABLE_JIT=ON)");
 
                 if ((useInterp || useVM) && cmd == "run") {
                     ModuleLoadContext interpContext;
