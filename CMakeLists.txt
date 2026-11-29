@@ -210,6 +210,7 @@ set(NPP_SOURCES
     ${NPP_PARSER_SOURCES}
     ${NPP_SEMANTIC_SOURCES}
     src/compiler/interp/interp.cpp
+    src/compiler/vm/vm.cpp
     ${NPP_CODEGEN_SOURCES}
     ${NPP_NATIVE_SOURCES}
     ${NPP_DRIVER_SOURCES}
@@ -896,6 +897,13 @@ if (NPP_BUILD_TESTS)
           -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
           -P ${CMAKE_SOURCE_DIR}/tests/interp_golden.cmake)
   set_tests_properties(npp_interp_golden PROPERTIES TIMEOUT 120)
+
+  add_test(NAME npp_vm_golden
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/vm_golden.cmake)
+  set_tests_properties(npp_vm_golden PROPERTIES TIMEOUT 120)
 
   add_test(NAME npp_negative_tests
       COMMAND ${CMAKE_COMMAND}

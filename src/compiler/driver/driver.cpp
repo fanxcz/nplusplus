@@ -1,5 +1,6 @@
 #include "driver/driver_internal.hpp"
 #include "interp/interp.hpp"
+#include "vm/vm.hpp"
 
 namespace npp {
 
@@ -355,7 +356,8 @@ namespace npp {
 
                 bool release = false;
 
-                bool useInterp = cmd == "run";
+                bool useInterp = false;
+                bool useVM = cmd == "run";
 
                 std::string backend = "auto";
 
@@ -369,11 +371,20 @@ namespace npp {
                     else if (a == "--release")
                         release = true;
 
-                    else if (a == "--interp")
+                    else if (a == "--interp" || a == "--interp=tree") {
                         useInterp = true;
+                        useVM = false;
+                    }
 
-                    else if (a == "--compile")
+                    else if (a == "--vm") {
+                        useVM = true;
                         useInterp = false;
+                    }
+
+                    else if (a == "--compile") {
+                        useInterp = false;
+                        useVM = false;
+                    }
 
                     else if (a == "-o" && i + 1 < argc)
                         explicitOutput = argv[++i];
@@ -394,11 +405,14 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
 
-                if (useInterp && cmd == "run") {
+                if ((useInterp || useVM) && cmd == "run") {
                     ModuleLoadContext interpContext;
                     auto interpProgram = loadProgram(in, interpContext);
                     SemanticAnalyzer().analyze(interpProgram);
-                    (void)interp::Interp(interpProgram).run();
+                    if (useVM)
+                        (void)vm::run(vm::compile(interpProgram));
+                    else
+                        (void)interp::Interp(interpProgram).run();
                     return 0;
                 }
 
