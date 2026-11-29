@@ -78,8 +78,7 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library" &&
-                    templ != "embed")
+                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path projectPath = fs::absolute(argv[2]);
@@ -105,8 +104,7 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library" &&
-                    templ != "embed")
+                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path root = fs::current_path();
@@ -416,8 +414,8 @@ namespace npp {
                 }
 
                 if (useJIT && !jit::available())
-                    throw std::runtime_error(
-                        "[backend-unsupported] JIT is not built (configure with -DNPP_ENABLE_JIT=ON)");
+                    throw std::runtime_error("[backend-unsupported] JIT is not built (configure "
+                                             "with -DNPP_ENABLE_JIT=ON)");
 
                 if ((useInterp || useVM) && cmd == "run") {
                     ModuleLoadContext interpContext;

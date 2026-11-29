@@ -16,9 +16,10 @@ int main() {
     npp_embed_register(vm, "log", log_text, nullptr);
     npp_embed_set_budget(vm, 100000);
 
-    if (npp_embed_load(vm, "extern \"C\" fn log(text: string) -> i64;\n"
-                           "fn score(base: i64, bonus: i64) -> i64 { return base + bonus }\n"
-                           "fn main() { log(\"script loaded\") }\n") != 0) {
+    if (npp_embed_load(vm,
+                       "extern \"C\" fn log(text: string) -> i64;\n"
+                       "fn score(base: i64, bonus: i64) -> i64 { return base + bonus }\n"
+                       "fn main() { log(\"script loaded\") }\n") != 0) {
         std::printf("load failed: %s\n", npp_embed_error(vm));
         npp_embed_free(vm);
         return 1;

@@ -9,13 +9,7 @@ extern "C" {
 
 typedef struct NppEmbed NppEmbed;
 
-typedef enum {
-    NPP_VOID = 0,
-    NPP_I64 = 1,
-    NPP_F64 = 2,
-    NPP_BOOL = 3,
-    NPP_STR = 4
-} NppValueKind;
+typedef enum { NPP_VOID = 0, NPP_I64 = 1, NPP_F64 = 2, NPP_BOOL = 3, NPP_STR = 4 } NppValueKind;
 
 typedef struct {
     int kind;
