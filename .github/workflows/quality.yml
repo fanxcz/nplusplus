@@ -87,7 +87,7 @@ jobs:
       - name: Run new quality tests and existing deterministic frontend smoke test
         run: >-
           ctest --test-dir build --output-on-failure
-          -R 'npp_(negative_tests|differential_smoke|backend_parity|examples_run_smoke|fuzz_lexer_smoke|fuzz_parser_smoke|frontend_fuzz_smoke)'
+          -R 'npp_(negative_tests|differential_smoke|backend_parity|examples_run_smoke|all_npp_matrix|fuzz_lexer_smoke|fuzz_parser_smoke|frontend_fuzz_smoke)'
 
   secret-scanning:
     name: Gitleaks secret scan

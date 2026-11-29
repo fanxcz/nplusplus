@@ -6,6 +6,7 @@
 - [Defined behavior](semantics.md) — contract shared by compiler and interpreter
 - [Interpreter design](interpreter-design.md) — values, memory, errors, embedding
 - [JIT design](jit-design.md) — optional Cranelift path, tiering, deopt
+- [Example modes](mode-matrix.md) — which example runs in which mode
 - [Cheat sheet](cheatsheet.md) — CLI, builtins and stdlib at a glance
 - [Guides](guides/index.md) — task-oriented walkthroughs (graphics, audio, game loop, UI)
 - [Release notes](releases/v2.0.4.md) — latest patch (2.0.4)
