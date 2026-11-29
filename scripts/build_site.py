@@ -2,12 +2,15 @@
 """Build a small static site from README.md and docs/. No third-party packages."""
 
 import html
+import os
 import re
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site"
+# Project Pages are served from /<repo>/, not from the domain root.
+BASE = os.environ.get("NPP_SITE_BASE", "").rstrip("/")
 
 LINK_MAP = {}
 
@@ -45,9 +48,9 @@ def link(match: re.Match) -> str:
     if target.endswith(".md"):
         stem = Path(target).stem
         if stem == "README":
-            target = "/index.html"
+            target = f"{BASE}/index.html"
         elif stem in LINK_MAP:
-            target = f"/docs/{LINK_MAP[stem]}.html"
+            target = f"{BASE}/docs/{LINK_MAP[stem]}.html"
         else:
             target = "https://github.com/fanxcz/nplusplus/blob/main/" + target
     elif target.startswith("http"):
@@ -109,13 +112,13 @@ def markdown(text: str) -> str:
 
 def page(title: str, body: str) -> str:
     nav = (
-        '<a href="/index.html">N++</a>'
-        '<a href="/docs/quickstart.html">Начало</a>'
-        '<a href="/docs/semantics.html">Семантика</a>'
-        '<a href="/docs/embedding.html">Встраивание</a>'
-        '<a href="/docs/language.html">Язык</a>'
-        '<a href="/docs/commands.html">CLI</a>'
-        '<a href="/docs/modes.html">Режимы</a>'
+        f'<a href="{BASE}/index.html">N++</a>'
+        f'<a href="{BASE}/docs/quickstart.html">Начало</a>'
+        f'<a href="{BASE}/docs/semantics.html">Семантика</a>'
+        f'<a href="{BASE}/docs/embedding.html">Встраивание</a>'
+        f'<a href="{BASE}/docs/language.html">Язык</a>'
+        f'<a href="{BASE}/docs/commands.html">CLI</a>'
+        f'<a href="{BASE}/docs/modes.html">Режимы</a>'
     )
     return (
         "<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\">"
