@@ -40,14 +40,16 @@ namespace npp {
         if (auto* ix = dynamic_cast<const IndexExpr*>(e)) {
             auto t = typeOf(ix->object.get());
             if ((t.kind != TypeKind::Array && t.kind != TypeKind::Slice &&
-                 t.kind != TypeKind::MutableSlice) || !t.element)
+                 t.kind != TypeKind::MutableSlice) ||
+                !t.element)
                 throw std::runtime_error("index on non-array or slice");
             return *t.element;
         }
         if (auto* slice = dynamic_cast<const SliceExpr*>(e)) {
             auto t = typeOf(slice->object.get());
             if ((t.kind != TypeKind::Array && t.kind != TypeKind::Slice &&
-                 t.kind != TypeKind::MutableSlice) || !t.element)
+                 t.kind != TypeKind::MutableSlice) ||
+                !t.element)
                 throw std::runtime_error("slice on non-array or slice");
             return Type::slice(*t.element);
         }
@@ -133,7 +135,7 @@ namespace npp {
         if (auto* ix = dynamic_cast<const IndexExpr*>(e)) {
             auto ot = typeOf(ix->object.get());
             if (!ot.element || (ot.kind != TypeKind::Array && ot.kind != TypeKind::Slice &&
-                 ot.kind != TypeKind::MutableSlice))
+                                ot.kind != TypeKind::MutableSlice))
                 throw std::runtime_error("index address requires array or slice");
             auto idx = expr(ix->index.get());
             std::string base;
@@ -176,9 +178,11 @@ namespace npp {
         }
 
         if (auto* x = dynamic_cast<const FloatExpr*>(e)) {
+            // Decimal literals such as 1.000000015e-01 are rejected by newer
+            // LLVM verifiers for `float` because they do not round-trip exactly.
+            // Hexadecimal constants are exact in LLVM IR for both widths.
             std::ostringstream o;
-            o.setf(std::ios::scientific);
-            o << std::setprecision(x->literalType.kind == TypeKind::F32 ? 9 : 17)
+            o << std::hexfloat
               << (x->literalType.kind == TypeKind::F32
                       ? static_cast<double>(static_cast<float>(x->value))
                       : x->value);
@@ -265,7 +269,10 @@ namespace npp {
             const auto& en = getEnum(x->enumName);
             const EnumVariant* variant = nullptr;
             for (const auto& v : en.variants)
-                if (v.name == x->variant) { variant = &v; break; }
+                if (v.name == x->variant) {
+                    variant = &v;
+                    break;
+                }
             std::string payloadI64 = "0";
             if (variant && variant->payload && x->payload) {
                 const auto payloadType = *variant->payload;
@@ -275,13 +282,15 @@ namespace npp {
                 else if (isIntegerType(payloadType.kind)) {
                     auto c = next();
                     const auto extension = isSignedIntegerType(payloadType.kind) ? "sext" : "zext";
-                    emit(c + " = " + extension + " " + llvmType(payloadType) + " " + val + " to i64");
+                    emit(c + " = " + extension + " " + llvmType(payloadType) + " " + val +
+                         " to i64");
                     payloadI64 = c;
                 } else if (payloadType.kind == TypeKind::Bool) {
                     auto c = next();
                     emit(c + " = zext i1 " + val + " to i64");
                     payloadI64 = c;
-                } else if (payloadType.kind == TypeKind::String || payloadType.kind == TypeKind::Pointer) {
+                } else if (payloadType.kind == TypeKind::String ||
+                           payloadType.kind == TypeKind::Pointer) {
                     auto c = next();
                     emit(c + " = ptrtoint ptr " + val + " to i64");
                     payloadI64 = c;
@@ -338,8 +347,8 @@ namespace npp {
             if (objectType.kind == TypeKind::Array) {
                 const auto arrayAddress = addressOf(slice->object.get());
                 dataPointer = next();
-                emit(dataPointer + " = getelementptr inbounds " + llvmType(objectType) +
-                     ", ptr " + arrayAddress + ", i64 0, i64 0");
+                emit(dataPointer + " = getelementptr inbounds " + llvmType(objectType) + ", ptr " +
+                     arrayAddress + ", i64 0, i64 0");
                 sourceLength = std::to_string(objectType.arraySize);
             } else {
                 const auto sourceValue = expr(slice->object.get());
@@ -351,8 +360,8 @@ namespace npp {
 
             const auto start = expr(slice->start.get());
             const auto end = expr(slice->end.get());
-            emit("call void @npp_slice_bounds_check(i64 " + start + ", i64 " + end +
-                 ", i64 " + sourceLength + ")");
+            emit("call void @npp_slice_bounds_check(i64 " + start + ", i64 " + end + ", i64 " +
+                 sourceLength + ")");
 
             const auto offsetPointer = next();
             emit(offsetPointer + " = getelementptr inbounds " + llvmType(*objectType.element) +
@@ -362,8 +371,8 @@ namespace npp {
 
             std::string value = "undef";
             auto withPointer = next();
-            emit(withPointer + " = insertvalue { ptr, i64 } " + value + ", ptr " +
-                 offsetPointer + ", 0");
+            emit(withPointer + " = insertvalue { ptr, i64 } " + value + ", ptr " + offsetPointer +
+                 ", 0");
             auto withLength = next();
             emit(withLength + " = insertvalue { ptr, i64 } " + withPointer + ", i64 " +
                  sliceLength + ", 1");
@@ -440,8 +449,8 @@ namespace npp {
                 emit("br label %" + endBlock);
                 startBlock(endBlock);
                 auto result = next();
-                emit(result + " = phi i1 [ " + std::string(isAnd ? "false" : "true") +
-                     ", %" + lhsBlock + " ], [ " + right + ", %" + rhsEndBlock + " ]");
+                emit(result + " = phi i1 [ " + std::string(isAnd ? "false" : "true") + ", %" +
+                     lhsBlock + " ], [ " + right + ", %" + rhsEndBlock + " ]");
                 return result;
             }
 
@@ -469,10 +478,10 @@ namespace npp {
             const bool integer = isIntegerType(t.kind);
             const bool floating = isFloatType(t.kind);
             const std::string irType = llvmType(t);
-            const bool needsDivisionCheck = integer &&
-                (b->op == TokenKind::Slash || b->op == TokenKind::Percent);
-            const bool needsShiftMask = integer &&
-                (b->op == TokenKind::ShiftLeft || b->op == TokenKind::ShiftRight);
+            const bool needsDivisionCheck =
+                integer && (b->op == TokenKind::Slash || b->op == TokenKind::Percent);
+            const bool needsShiftMask =
+                integer && (b->op == TokenKind::ShiftLeft || b->op == TokenKind::ShiftRight);
             std::string wideL, wideR, checkedR, divisorValue, shiftAmount;
             if (needsDivisionCheck) {
                 wideL = next();
@@ -486,17 +495,38 @@ namespace npp {
 
             if (floating) {
                 switch (b->op) {
-                case TokenKind::Plus: emit(r + " = fadd " + irType + " " + l + ", " + rv); break;
-                case TokenKind::Minus: emit(r + " = fsub " + irType + " " + l + ", " + rv); break;
-                case TokenKind::Star: emit(r + " = fmul " + irType + " " + l + ", " + rv); break;
-                case TokenKind::Slash: emit(r + " = fdiv " + irType + " " + l + ", " + rv); break;
-                case TokenKind::EqualEqual: emit(r + " = fcmp oeq " + irType + " " + l + ", " + rv); break;
-                case TokenKind::BangEqual: emit(r + " = fcmp one " + irType + " " + l + ", " + rv); break;
-                case TokenKind::Less: emit(r + " = fcmp olt " + irType + " " + l + ", " + rv); break;
-                case TokenKind::LessEqual: emit(r + " = fcmp ole " + irType + " " + l + ", " + rv); break;
-                case TokenKind::Greater: emit(r + " = fcmp ogt " + irType + " " + l + ", " + rv); break;
-                case TokenKind::GreaterEqual: emit(r + " = fcmp oge " + irType + " " + l + ", " + rv); break;
-                default: throw std::runtime_error("unsupported float operator");
+                case TokenKind::Plus:
+                    emit(r + " = fadd " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::Minus:
+                    emit(r + " = fsub " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::Star:
+                    emit(r + " = fmul " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::Slash:
+                    emit(r + " = fdiv " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::EqualEqual:
+                    emit(r + " = fcmp oeq " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::BangEqual:
+                    emit(r + " = fcmp one " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::Less:
+                    emit(r + " = fcmp olt " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::LessEqual:
+                    emit(r + " = fcmp ole " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::Greater:
+                    emit(r + " = fcmp ogt " + irType + " " + l + ", " + rv);
+                    break;
+                case TokenKind::GreaterEqual:
+                    emit(r + " = fcmp oge " + irType + " " + l + ", " + rv);
+                    break;
+                default:
+                    throw std::runtime_error("unsupported float operator");
                 }
                 return r;
             }
@@ -528,36 +558,71 @@ namespace npp {
                     emit(wideL + " = " + extend + " " + irType + " " + l + " to i64");
                     emit(wideR + " = " + extend + " " + irType + " " + rv + " to i64");
                 }
-                emit(checkedR + " = call i64 @npp_division_check_typed(i64 " + wideL +
-                     ", i64 " + wideR + ", i64 " + std::to_string(bits) +
-                     ", i1 " + (isSigned ? "true" : "false") + ")");
+                emit(checkedR + " = call i64 @npp_division_check_typed(i64 " + wideL + ", i64 " +
+                     wideR + ", i64 " + std::to_string(bits) + ", i1 " +
+                     (isSigned ? "true" : "false") + ")");
                 if (bits == 64)
                     emit(divisorValue + " = add i64 " + checkedR + ", 0");
                 else
                     emit(divisorValue + " = trunc i64 " + checkedR + " to " + irType);
             } else if (needsShiftMask) {
-                emit(shiftAmount + " = and " + irType + " " + rv + ", " +
-                     std::to_string(bits - 1));
+                emit(shiftAmount + " = and " + irType + " " + rv + ", " + std::to_string(bits - 1));
             }
 
             switch (b->op) {
-            case TokenKind::Plus: emit(r + " = add " + irType + " " + l + ", " + rv); break;
-            case TokenKind::Minus: emit(r + " = sub " + irType + " " + l + ", " + rv); break;
-            case TokenKind::Star: emit(r + " = mul " + irType + " " + l + ", " + rv); break;
-            case TokenKind::Slash: emit(r + " = " + (isSigned ? "sdiv " : "udiv ") + irType + " " + l + ", " + divisorValue); break;
-            case TokenKind::Percent: emit(r + " = " + (isSigned ? "srem " : "urem ") + irType + " " + l + ", " + divisorValue); break;
-            case TokenKind::Ampersand: emit(r + " = and " + irType + " " + l + ", " + rv); break;
-            case TokenKind::Pipe: emit(r + " = or " + irType + " " + l + ", " + rv); break;
-            case TokenKind::Caret: emit(r + " = xor " + irType + " " + l + ", " + rv); break;
-            case TokenKind::ShiftLeft: emit(r + " = shl " + irType + " " + l + ", " + shiftAmount); break;
-            case TokenKind::ShiftRight: emit(r + " = " + (isSigned ? "ashr " : "lshr ") + irType + " " + l + ", " + shiftAmount); break;
-            case TokenKind::EqualEqual: emit(r + " = icmp eq " + irType + " " + l + ", " + rv); break;
-            case TokenKind::BangEqual: emit(r + " = icmp ne " + irType + " " + l + ", " + rv); break;
-            case TokenKind::Less: emit(r + " = icmp " + compare + "lt " + irType + " " + l + ", " + rv); break;
-            case TokenKind::LessEqual: emit(r + " = icmp " + compare + "le " + irType + " " + l + ", " + rv); break;
-            case TokenKind::Greater: emit(r + " = icmp " + compare + "gt " + irType + " " + l + ", " + rv); break;
-            case TokenKind::GreaterEqual: emit(r + " = icmp " + compare + "ge " + irType + " " + l + ", " + rv); break;
-            default: throw std::runtime_error("unsupported integer operator");
+            case TokenKind::Plus:
+                emit(r + " = add " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::Minus:
+                emit(r + " = sub " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::Star:
+                emit(r + " = mul " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::Slash:
+                emit(r + " = " + (isSigned ? "sdiv " : "udiv ") + irType + " " + l + ", " +
+                     divisorValue);
+                break;
+            case TokenKind::Percent:
+                emit(r + " = " + (isSigned ? "srem " : "urem ") + irType + " " + l + ", " +
+                     divisorValue);
+                break;
+            case TokenKind::Ampersand:
+                emit(r + " = and " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::Pipe:
+                emit(r + " = or " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::Caret:
+                emit(r + " = xor " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::ShiftLeft:
+                emit(r + " = shl " + irType + " " + l + ", " + shiftAmount);
+                break;
+            case TokenKind::ShiftRight:
+                emit(r + " = " + (isSigned ? "ashr " : "lshr ") + irType + " " + l + ", " +
+                     shiftAmount);
+                break;
+            case TokenKind::EqualEqual:
+                emit(r + " = icmp eq " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::BangEqual:
+                emit(r + " = icmp ne " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::Less:
+                emit(r + " = icmp " + compare + "lt " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::LessEqual:
+                emit(r + " = icmp " + compare + "le " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::Greater:
+                emit(r + " = icmp " + compare + "gt " + irType + " " + l + ", " + rv);
+                break;
+            case TokenKind::GreaterEqual:
+                emit(r + " = icmp " + compare + "ge " + irType + " " + l + ", " + rv);
+                break;
+            default:
+                throw std::runtime_error("unsupported integer operator");
             }
             return r;
         }
@@ -607,8 +672,7 @@ namespace npp {
                         emit(value + " = fpext float " + av + " to double");
                     }
                     emit("call void @npp_print_f64(double " + value + ")");
-                }
-                else if (t.kind == TypeKind::Bool)
+                } else if (t.kind == TypeKind::Bool)
                     emit("call void @npp_print_bool(i1 " + av + ")");
                 else if (t.kind == TypeKind::String)
                     emit("call void @npp_print_str(ptr " + av + ")");
@@ -719,9 +783,9 @@ namespace npp {
         return call.str();
     }
 
-        // Emit pending calls in reverse registration order. A depth of zero means
-        // all active scopes; a loop records its entry depth so break/continue only
-        // clean up scopes they actually leave.
+    // Emit pending calls in reverse registration order. A depth of zero means
+    // all active scopes; a loop records its entry depth so break/continue only
+    // clean up scopes they actually leave.
     void CG::emitDefersFrom(std::size_t keepDepth) {
         for (std::size_t depth = deferredCalls.size(); depth > keepDepth; --depth) {
             const auto& calls = deferredCalls[depth - 1];
@@ -730,10 +794,12 @@ namespace npp {
         }
     }
 
-        // Emit `lhs <op> rhs` when both operands have already been evaluated.
-        // Used by compound assignment, where the left operand is a loaded value
-        // rather than an expression tree.
-    std::string CG::compoundValue(TokenKind op, const Type& type, const std::string& lhs,
+    // Emit `lhs <op> rhs` when both operands have already been evaluated.
+    // Used by compound assignment, where the left operand is a loaded value
+    // rather than an expression tree.
+    std::string CG::compoundValue(TokenKind op,
+                                  const Type& type,
+                                  const std::string& lhs,
                                   const std::string& rhs) {
         if (type.kind == TypeKind::String) {
             if (op != TokenKind::Plus)
@@ -746,11 +812,20 @@ namespace npp {
         if (isFloatType(type.kind)) {
             auto r = next();
             switch (op) {
-            case TokenKind::Plus: emit(r + " = fadd " + irType + " " + lhs + ", " + rhs); return r;
-            case TokenKind::Minus: emit(r + " = fsub " + irType + " " + lhs + ", " + rhs); return r;
-            case TokenKind::Star: emit(r + " = fmul " + irType + " " + lhs + ", " + rhs); return r;
-            case TokenKind::Slash: emit(r + " = fdiv " + irType + " " + lhs + ", " + rhs); return r;
-            default: throw std::runtime_error("unsupported compound assignment for float");
+            case TokenKind::Plus:
+                emit(r + " = fadd " + irType + " " + lhs + ", " + rhs);
+                return r;
+            case TokenKind::Minus:
+                emit(r + " = fsub " + irType + " " + lhs + ", " + rhs);
+                return r;
+            case TokenKind::Star:
+                emit(r + " = fmul " + irType + " " + lhs + ", " + rhs);
+                return r;
+            case TokenKind::Slash:
+                emit(r + " = fdiv " + irType + " " + lhs + ", " + rhs);
+                return r;
+            default:
+                throw std::runtime_error("unsupported compound assignment for float");
             }
         }
         if (!isIntegerType(type.kind))
@@ -762,7 +837,10 @@ namespace npp {
         const bool needsShiftMask = op == TokenKind::ShiftLeft || op == TokenKind::ShiftRight;
         std::string wideL, wideR, checkedR, divisorValue, shiftAmount;
         if (needsDivisionCheck) {
-            wideL = next(); wideR = next(); checkedR = next(); divisorValue = next();
+            wideL = next();
+            wideR = next();
+            checkedR = next();
+            divisorValue = next();
             const std::string extend = isSigned ? "sext" : "zext";
             if (bits == 64) {
                 emit(wideL + " = add i64 " + lhs + ", 0");
@@ -771,30 +849,55 @@ namespace npp {
                 emit(wideL + " = " + extend + " " + irType + " " + lhs + " to i64");
                 emit(wideR + " = " + extend + " " + irType + " " + rhs + " to i64");
             }
-            emit(checkedR + " = call i64 @npp_division_check_typed(i64 " + wideL +
-                 ", i64 " + wideR + ", i64 " + std::to_string(bits) +
-                 ", i1 " + (isSigned ? "true" : "false") + ")");
-            if (bits == 64) emit(divisorValue + " = add i64 " + checkedR + ", 0");
-            else emit(divisorValue + " = trunc i64 " + checkedR + " to " + irType);
+            emit(checkedR + " = call i64 @npp_division_check_typed(i64 " + wideL + ", i64 " +
+                 wideR + ", i64 " + std::to_string(bits) + ", i1 " + (isSigned ? "true" : "false") +
+                 ")");
+            if (bits == 64)
+                emit(divisorValue + " = add i64 " + checkedR + ", 0");
+            else
+                emit(divisorValue + " = trunc i64 " + checkedR + " to " + irType);
         } else if (needsShiftMask) {
             shiftAmount = next();
             emit(shiftAmount + " = and " + irType + " " + rhs + ", " + std::to_string(bits - 1));
         }
         auto r = next();
         switch (op) {
-        case TokenKind::Plus: emit(r + " = add " + irType + " " + lhs + ", " + rhs); return r;
-        case TokenKind::Minus: emit(r + " = sub " + irType + " " + lhs + ", " + rhs); return r;
-        case TokenKind::Star: emit(r + " = mul " + irType + " " + lhs + ", " + rhs); return r;
-        case TokenKind::Slash: emit(r + " = " + (isSigned ? "sdiv " : "udiv ") + irType + " " + lhs + ", " + divisorValue); return r;
-        case TokenKind::Percent: emit(r + " = " + (isSigned ? "srem " : "urem ") + irType + " " + lhs + ", " + divisorValue); return r;
-        case TokenKind::Ampersand: emit(r + " = and " + irType + " " + lhs + ", " + rhs); return r;
-        case TokenKind::Pipe: emit(r + " = or " + irType + " " + lhs + ", " + rhs); return r;
-        case TokenKind::Caret: emit(r + " = xor " + irType + " " + lhs + ", " + rhs); return r;
-        case TokenKind::ShiftLeft: emit(r + " = shl " + irType + " " + lhs + ", " + shiftAmount); return r;
-        case TokenKind::ShiftRight: emit(r + " = " + (isSigned ? "ashr " : "lshr ") + irType + " " + lhs + ", " + shiftAmount); return r;
-        default: throw std::runtime_error("unsupported compound assignment operator");
+        case TokenKind::Plus:
+            emit(r + " = add " + irType + " " + lhs + ", " + rhs);
+            return r;
+        case TokenKind::Minus:
+            emit(r + " = sub " + irType + " " + lhs + ", " + rhs);
+            return r;
+        case TokenKind::Star:
+            emit(r + " = mul " + irType + " " + lhs + ", " + rhs);
+            return r;
+        case TokenKind::Slash:
+            emit(r + " = " + (isSigned ? "sdiv " : "udiv ") + irType + " " + lhs + ", " +
+                 divisorValue);
+            return r;
+        case TokenKind::Percent:
+            emit(r + " = " + (isSigned ? "srem " : "urem ") + irType + " " + lhs + ", " +
+                 divisorValue);
+            return r;
+        case TokenKind::Ampersand:
+            emit(r + " = and " + irType + " " + lhs + ", " + rhs);
+            return r;
+        case TokenKind::Pipe:
+            emit(r + " = or " + irType + " " + lhs + ", " + rhs);
+            return r;
+        case TokenKind::Caret:
+            emit(r + " = xor " + irType + " " + lhs + ", " + rhs);
+            return r;
+        case TokenKind::ShiftLeft:
+            emit(r + " = shl " + irType + " " + lhs + ", " + shiftAmount);
+            return r;
+        case TokenKind::ShiftRight:
+            emit(r + " = " + (isSigned ? "ashr " : "lshr ") + irType + " " + lhs + ", " +
+                 shiftAmount);
+            return r;
+        default:
+            throw std::runtime_error("unsupported compound assignment operator");
         }
     }
-
 
 } // namespace npp
