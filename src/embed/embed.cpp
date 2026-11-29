@@ -26,11 +26,16 @@ namespace {
 
     npp::interp::Value from_c(NppValue v) {
         switch (v.kind) {
-        case NPP_I64: return npp::interp::Value::i64(v.i);
-        case NPP_F64: return npp::interp::Value::f64(v.f);
-        case NPP_BOOL: return npp::interp::Value::boolean(v.i != 0);
-        case NPP_STR: return npp::interp::Value::str(v.s ? v.s : "");
-        default: return npp::interp::Value::void_();
+        case NPP_I64:
+            return npp::interp::Value::i64(v.i);
+        case NPP_F64:
+            return npp::interp::Value::f64(v.f);
+        case NPP_BOOL:
+            return npp::interp::Value::boolean(v.i != 0);
+        case NPP_STR:
+            return npp::interp::Value::str(v.s ? v.s : "");
+        default:
+            return npp::interp::Value::void_();
         }
     }
 

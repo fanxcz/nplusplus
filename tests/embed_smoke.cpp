@@ -12,10 +12,9 @@ static NppValue native_mul(NppValue* args, int argc, void*) {
 
 int main() {
     NppEmbed* vm = npp_embed_new();
-    const char* src =
-        "extern \"C\" fn mul(a: i64, b: i64) -> i64;\n"
-        "fn add(a: i64, b: i64) -> i64 { return a + b }\n"
-        "fn use_mul(a: i64, b: i64) -> i64 { return mul(a, b) }\n";
+    const char* src = "extern \"C\" fn mul(a: i64, b: i64) -> i64;\n"
+                      "fn add(a: i64, b: i64) -> i64 { return a + b }\n"
+                      "fn use_mul(a: i64, b: i64) -> i64 { return mul(a, b) }\n";
 
     if (npp_embed_load(vm, src) != 0) {
         std::printf("load failed: %s\n", npp_embed_error(vm));

@@ -127,8 +127,8 @@ namespace npp {
                 }
             }
 
-            const fs::path templatePath = templateDir.empty() ? templateSource(templ)
-                                                               : templateDir / "script.npp";
+            const fs::path templatePath =
+                templateDir.empty() ? templateSource(templ) : templateDir / "script.npp";
 
             const std::string source = templatePath.empty()
                                            ? "fn main() { print(\"Hello from N++!\") }\n"
