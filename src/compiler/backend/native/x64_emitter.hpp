@@ -1442,8 +1442,12 @@ namespace npp::native {
                 b(0x11);
                 sseMemModrm(0x45, 0x85, off);
             }
-            void movssXmm0FromRbp(std::int64_t off) { sseSsLoadXmm0(off); }
-            void movssXmm0ToRbp(std::int64_t off) { sseSsStoreXmm0(off); }
+            void movssXmm0FromRbp(std::int64_t off) {
+                sseSsLoadXmm0(off);
+            }
+            void movssXmm0ToRbp(std::int64_t off) {
+                sseSsStoreXmm0(off);
+            }
             void movssXmm0FromRsp() { // movss xmm0, [rsp]
                 b(0xF3);
                 b(0x0F);
@@ -1476,10 +1480,18 @@ namespace npp::native {
                 b(op);
                 b(0xC1);
             }
-            void addssXmm0Xmm1() { ssArithXmm0Xmm1(0x58); }
-            void subssXmm0Xmm1() { ssArithXmm0Xmm1(0x5C); }
-            void mulssXmm0Xmm1() { ssArithXmm0Xmm1(0x59); }
-            void divssXmm0Xmm1() { ssArithXmm0Xmm1(0x5E); }
+            void addssXmm0Xmm1() {
+                ssArithXmm0Xmm1(0x58);
+            }
+            void subssXmm0Xmm1() {
+                ssArithXmm0Xmm1(0x5C);
+            }
+            void mulssXmm0Xmm1() {
+                ssArithXmm0Xmm1(0x59);
+            }
+            void divssXmm0Xmm1() {
+                ssArithXmm0Xmm1(0x5E);
+            }
             void ucomissXmm0Xmm1() { // ucomiss xmm0, xmm1
                 b(0x0F);
                 b(0x2E);
@@ -1737,6 +1749,11 @@ namespace npp::native {
                 b(0x89);
                 b(0xD0);
             }
+            void movRaxR11() { // mov rax, r11
+                b(0x4C);
+                b(0x89);
+                b(0xD8);
+            }
             void movR10Rax() { // mov r10, rax
                 b(0x49);
                 b(0x89);
@@ -1803,6 +1820,11 @@ namespace npp::native {
                 b(0x4C);
                 b(0x29);
                 b(0xD8);
+            }
+            void subRaxRdx() { // sub rax, rdx
+                b(0x48);
+                b(0x29);
+                b(0xD0);
             }
             void storeDlRdi() { // mov [rdi], dl
                 b(0x88);
