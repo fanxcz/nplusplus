@@ -27,6 +27,7 @@ SKIP_LINT = (
     Path("selfhost") / "tests",
     Path("tests/fuzz/corpus"),
     Path("tests/negative"),
+    Path("tests/golden"),
 )
 # Fuzz corpus files are parser/lexer test inputs, not shipped source programs.
 # Several intentionally contain incomplete or invalid syntax.
