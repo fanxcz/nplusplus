@@ -606,6 +606,17 @@ if (NPP_BUILD_TESTS)
     # driver. Reuse the driver found for the self-hosting tests.
     set_tests_properties(npp_paint_smoke PROPERTIES
         ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}")
+    if (SDL2_FOUND)
+      add_test(NAME npp_sdl_runtime_smoke
+          COMMAND ${CMAKE_COMMAND}
+              -DNPP_BIN=$<TARGET_FILE:npp>
+              -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -DSDL_DIR=${CMAKE_BINARY_DIR}
+              -P ${CMAKE_SOURCE_DIR}/tests/sdl_runtime_smoke.cmake)
+      set_tests_properties(npp_sdl_runtime_smoke PROPERTIES
+          ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}"
+          TIMEOUT 60)
+    endif()
     # The fixture reads a relative file, so the native backend must link the
     # runtime through the same clang-compatible driver as the self-host tests.
     add_test(NAME npp_run_working_directory_smoke
