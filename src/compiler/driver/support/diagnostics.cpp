@@ -13,6 +13,19 @@ namespace npp {
                 raw.erase(0, std::char_traits<char>::length(backendMarker));
                 effectiveCode = "NX3001";
             }
+            constexpr const char* runtimeMarker = "[runtime ";
+            if (raw.rfind(runtimeMarker, 0) == 0) {
+                const std::size_t close = raw.find(']');
+                if (close != std::string::npos) {
+                    effectiveCode =
+                        raw.substr(std::char_traits<char>::length(runtimeMarker),
+                                   close - std::char_traits<char>::length(runtimeMarker));
+                    raw.erase(0, close + 1);
+                    const std::size_t space = raw.find_first_not_of(' ');
+                    if (space != std::string::npos)
+                        raw.erase(0, space);
+                }
+            }
             if (raw.rfind("N++ found ", 0) == 0 &&
                 (raw.find(" syntax error") != std::string::npos ||
                  raw.find(" semantic error") != std::string::npos)) {
@@ -119,7 +132,7 @@ namespace npp {
                     return out.str();
                 }
             }
-            return "error[NX0000]: " + raw;
+            return "error[" + effectiveCode + "]: " + raw;
         }
 
     } // namespace driver

@@ -163,6 +163,7 @@ namespace npp {
         void lowerJsonBuiltinsForNative(Program& program, const fs::path& context);
         void lowerCryptoBuiltinsForNative(Program& program, const fs::path& context);
         fs::path templateSource(const std::string& templ);
+        fs::path templateDirectory(const std::string& templ);
         fs::path runtimeSource();
         fs::path runtimeLibraryDir();
         void deployRuntimeLibraries(const fs::path& output);
@@ -253,7 +254,7 @@ namespace npp {
                                           const std::vector<std::string>& history,
                                           const std::vector<std::string>& completionCandidates,
                                           std::string& inputLine);
-        int commandRepl();
+        int commandRepl(bool useInterp = false);
 
     } // namespace driver
 } // namespace npp

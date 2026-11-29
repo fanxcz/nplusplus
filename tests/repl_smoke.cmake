@@ -87,6 +87,23 @@ if(NOT rc EQUAL 0 OR NOT out MATCHES "42")
   message(FATAL_ERROR "The npp repl command failed: ${err}\n${out}")
 endif()
 
+set(input_file "${CMAKE_CURRENT_BINARY_DIR}/npp-repl-interp-input.txt")
+file(WRITE "${input_file}" "let mut x = 20\nx = x + 2\nx\n:quit\n")
+execute_process(
+  COMMAND "${CMAKE_COMMAND}" -E env "NPP_HISTORY_FILE=${CMAKE_CURRENT_BINARY_DIR}/npp-repl-interp-history.txt"
+          "${NPP_BIN}" repl --interp
+  INPUT_FILE "${input_file}"
+  RESULT_VARIABLE rc
+  OUTPUT_VARIABLE out
+  ERROR_VARIABLE err
+  TIMEOUT 90
+)
+file(REMOVE "${input_file}")
+
+if(NOT rc EQUAL 0 OR NOT out MATCHES "22")
+  message(FATAL_ERROR "Interpreter REPL failed: ${err}\n${out}")
+endif()
+
 
 set(input_file "${CMAKE_CURRENT_BINARY_DIR}/npp-repl-brace-input.txt")
 set(brace_history "${CMAKE_CURRENT_BINARY_DIR}/npp-repl-brace-history.txt")

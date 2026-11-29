@@ -1,9 +1,10 @@
 #include "driver/driver_internal.hpp"
+#include "interp/interp.hpp"
 
 namespace npp {
     namespace driver {
 
-        int commandRepl() {
+        int commandRepl(bool useInterp) {
             std::cout << "N++ " << kVersion << " interactive shell\n"
                       << "Enter an expression to evaluate it. Use let x = 10 to keep a value.\n"
                       << "Commands: :help, :vars, :history, :history-clear, :clear, :quit\n\n";
@@ -398,10 +399,46 @@ namespace npp {
                 return FastLineResult::Unsupported;
             };
 
+            const auto executeInterp = [&](const std::vector<std::string>& sourceDeclarations,
+                                           const std::vector<std::string>& sourceStatements,
+                                           const std::string& currentLine,
+                                           ReplMode mode) -> bool {
+                std::ofstream source(sourcePath, std::ios::binary | std::ios::trunc);
+                if (!source) {
+                    std::cerr << "npp: cannot write temporary REPL source\n";
+                    return false;
+                }
+                for (const auto& declaration : sourceDeclarations)
+                    source << declaration << '\n';
+                source << "\nfn main() {\n";
+                for (const auto& statement : sourceStatements)
+                    replWriteIndented(source, statement);
+                if (mode == ReplMode::Expression)
+                    source << "    print(" << currentLine << ")\n";
+                else if (mode == ReplMode::Statement)
+                    replWriteIndented(source, currentLine);
+                source << "}\n";
+                source.close();
+
+                try {
+                    ModuleLoadContext ctx;
+                    auto program = loadProgram(sourcePath, ctx);
+                    SemanticAnalyzer().analyze(program);
+                    (void)interp::Interp(program).run();
+                    return true;
+                } catch (const std::exception& error) {
+                    std::cerr << formatDiagnostic(error) << '\n';
+                    return false;
+                }
+            };
+
             const auto execute = [&](const std::vector<std::string>& sourceDeclarations,
                                      const std::vector<std::string>& sourceStatements,
                                      const std::string& currentLine,
                                      ReplMode mode) -> bool {
+                if (useInterp)
+                    return executeInterp(sourceDeclarations, sourceStatements, currentLine, mode);
+
                 std::ofstream source(sourcePath, std::ios::binary | std::ios::trunc);
                 if (!source) {
                     std::cerr << "npp: cannot write temporary REPL source\n";

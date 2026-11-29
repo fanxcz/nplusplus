@@ -13,7 +13,9 @@ else()
   set(EXE_SUFFIX "")
 endif()
 
-foreach(program IN ITEMS arith loops short_circuit bitwise)
+include("${CMAKE_CURRENT_LIST_DIR}/../parity_programs.cmake")
+
+foreach(program IN LISTS PARITY_PROGRAMS)
   set(source "${FIXTURE_DIR}/${program}.npp")
   if(NOT EXISTS "${source}")
     message(FATAL_ERROR "Differential fixture is missing: ${source}")

@@ -1,0 +1,880 @@
+#include "vm/vm.hpp"
+#include "jit/jit.hpp"
+
+#include <algorithm>
+#include <cstdio>
+#include <iostream>
+#include <set>
+#include <stdexcept>
+#include <utility>
+
+namespace npp::vm {
+    namespace {
+
+        using interp::Value;
+
+        void collect_locals(Block* b, std::set<std::string>& names) {
+            if (!b)
+                return;
+            for (auto& s : b->statements) {
+                if (auto* l = dynamic_cast<LetStmt*>(s.get()))
+                    names.insert(l->name);
+                else if (auto* br = dynamic_cast<IfStmt*>(s.get())) {
+                    collect_locals(br->thenBlock.get(), names);
+                    collect_locals(br->elseBlock.get(), names);
+                } else if (auto* loop = dynamic_cast<WhileStmt*>(s.get()))
+                    collect_locals(loop->body.get(), names);
+                else if (auto* match = dynamic_cast<MatchStmt*>(s.get())) {
+                    for (auto& arm : match->arms) {
+                        if (!arm.binding.empty())
+                            names.insert(arm.binding);
+                        collect_locals(arm.body.get(), names);
+                    }
+                } else if (auto* nested = dynamic_cast<Block*>(s.get()))
+                    collect_locals(nested, names);
+            }
+        }
+
+        struct Compiler {
+            Bytecode out;
+            ::npp::Program* ast = nullptr;
+            std::vector<std::unordered_map<std::string, std::uint32_t>> slots;
+            std::vector<std::vector<Ins>> deferredCalls;
+
+            std::uint32_t field_index(const std::string& type, const std::string& field) {
+                for (const auto& decl : ast->structs)
+                    if (decl.name == type)
+                        for (std::uint32_t i = 0; i < decl.fields.size(); ++i)
+                            if (decl.fields[i].name == field)
+                                return i;
+                throw std::runtime_error("VM: unknown field " + type + "." + field);
+            }
+
+            std::uint32_t here() const {
+                return static_cast<std::uint32_t>(out.code.size());
+            }
+            void emit(Ins ins) {
+                out.code.push_back(std::move(ins));
+            }
+            void emit_op(Op op) {
+                Ins i;
+                i.op = op;
+                emit(i);
+            }
+            void patch(std::uint32_t at, std::uint32_t target) {
+                out.code[at].arg = target;
+            }
+            std::uint32_t slot(const std::string& name) {
+                auto& map = slots.back();
+                auto found = map.find(name);
+                if (found == map.end())
+                    throw std::runtime_error("VM: unknown local " + name);
+                return found->second;
+            }
+
+            void expr(Expr* e) {
+                if (!e)
+                    return;
+                if (auto* v = dynamic_cast<IntExpr*>(e)) {
+                    Ins i;
+                    i.op = Op::PushI;
+                    i.i = v->negative ? -static_cast<std::int64_t>(v->value)
+                                      : static_cast<std::int64_t>(v->value);
+                    emit(i);
+                    return;
+                }
+                if (auto* v = dynamic_cast<FloatExpr*>(e)) {
+                    Ins i;
+                    i.op = Op::PushF;
+                    i.f = v->value;
+                    emit(i);
+                    return;
+                }
+                if (auto* v = dynamic_cast<BoolExpr*>(e)) {
+                    Ins i;
+                    i.op = Op::PushB;
+                    i.i = v->value ? 1 : 0;
+                    emit(i);
+                    return;
+                }
+                if (auto* v = dynamic_cast<StringExpr*>(e)) {
+                    Ins i;
+                    i.op = Op::PushS;
+                    i.s = v->value;
+                    emit(i);
+                    return;
+                }
+                if (auto* v = dynamic_cast<VarExpr*>(e)) {
+                    Ins i;
+                    i.op = Op::Load;
+                    i.arg = slot(v->name);
+                    emit(i);
+                    return;
+                }
+                if (auto* u = dynamic_cast<UnaryExpr*>(e)) {
+                    if (u->op == TokenKind::Ampersand) {
+                        if (auto* var = dynamic_cast<VarExpr*>(u->rhs.get())) {
+                            Ins i;
+                            i.op = Op::Addr;
+                            i.arg = slot(var->name);
+                            emit(i);
+                            return;
+                        }
+                        throw std::runtime_error("VM: address-of needs a variable");
+                    }
+                    if (u->op == TokenKind::Star) {
+                        expr(u->rhs.get());
+                        emit_op(Op::Deref);
+                        return;
+                    }
+                    if (u->op == TokenKind::Bang) {
+                        expr(u->rhs.get());
+                        emit_op(Op::Not);
+                        return;
+                    }
+                    if (u->op == TokenKind::Minus) {
+                        Ins zero;
+                        if (dynamic_cast<FloatExpr*>(u->rhs.get())) {
+                            zero.op = Op::PushF;
+                            zero.f = 0;
+                        } else {
+                            zero.op = Op::PushI;
+                        }
+                        emit(zero);
+                        expr(u->rhs.get());
+                        emit_op(dynamic_cast<FloatExpr*>(u->rhs.get()) ? Op::SubF : Op::SubI);
+                        return;
+                    }
+                    throw std::runtime_error("VM: unsupported unary operator");
+                }
+                if (auto* b = dynamic_cast<BinaryExpr*>(e)) {
+                    expr(b->lhs.get());
+                    expr(b->rhs.get());
+                    const bool floating = dynamic_cast<FloatExpr*>(b->lhs.get()) ||
+                                          dynamic_cast<FloatExpr*>(b->rhs.get());
+                    const bool text = dynamic_cast<StringExpr*>(b->lhs.get()) ||
+                                      dynamic_cast<StringExpr*>(b->rhs.get());
+                    switch (b->op) {
+                    case TokenKind::Plus:
+                        emit_op(text ? Op::AddS : floating ? Op::AddF : Op::AddI);
+                        return;
+                    case TokenKind::Minus:
+                        emit_op(floating ? Op::SubF : Op::SubI);
+                        return;
+                    case TokenKind::Star:
+                        emit_op(floating ? Op::MulF : Op::MulI);
+                        return;
+                    case TokenKind::Slash:
+                        emit_op(floating ? Op::DivF : Op::DivI);
+                        return;
+                    case TokenKind::EqualEqual:
+                        emit_op(Op::EqI);
+                        return;
+                    case TokenKind::Less:
+                        emit_op(Op::LtI);
+                        return;
+                    default:
+                        throw std::runtime_error("VM: unsupported binary operator");
+                    }
+                }
+                if (auto* a = dynamic_cast<ArrayExpr*>(e)) {
+                    for (auto& item : a->elements)
+                        expr(item.get());
+                    Ins make;
+                    make.op = Op::MakeArray;
+                    make.arg = static_cast<std::uint32_t>(a->elements.size());
+                    emit(make);
+                    return;
+                }
+                if (auto* sl = dynamic_cast<SliceExpr*>(e)) {
+                    expr(sl->object.get());
+                    expr(sl->start.get());
+                    expr(sl->end.get());
+                    emit_op(Op::Slice);
+                    return;
+                }
+                if (auto* ix = dynamic_cast<IndexExpr*>(e)) {
+                    expr(ix->object.get());
+                    expr(ix->index.get());
+                    emit_op(Op::Index);
+                    return;
+                }
+                if (auto* si = dynamic_cast<StructInitExpr*>(e)) {
+                    for (auto& field : si->fields)
+                        expr(field.second.get());
+                    Ins make;
+                    make.op = Op::MakeStruct;
+                    make.s = si->typeName;
+                    make.arg = static_cast<std::uint32_t>(si->fields.size());
+                    emit(make);
+                    return;
+                }
+                if (auto* me = dynamic_cast<MemberExpr*>(e)) {
+                    expr(me->object.get());
+                    Ins i;
+                    i.op = Op::Member;
+                    i.s = me->member;
+                    emit(i);
+                    return;
+                }
+                if (auto* ev = dynamic_cast<EnumVariantExpr*>(e)) {
+                    if (ev->payload)
+                        expr(ev->payload.get());
+                    Ins i;
+                    i.op = Op::MakeEnum;
+                    i.s = ev->enumName + "::" + ev->variant;
+                    i.arg = ev->payload ? 1 : 0;
+                    emit(i);
+                    return;
+                }
+
+                if (auto* c = dynamic_cast<CallExpr*>(e)) {
+                    if (c->callee == "print" && c->args.size() == 1) {
+                        expr(c->args[0].get());
+                        emit_op(Op::Print);
+                        return;
+                    }
+                    if (c->callee == "str_i64" && c->args.size() == 1) {
+                        expr(c->args[0].get());
+                        emit_op(Op::StrI64);
+                        return;
+                    }
+                    if (c->callee == "str_bool" && c->args.size() == 1) {
+                        expr(c->args[0].get());
+                        emit_op(Op::StrBool);
+                        return;
+                    }
+                    if (c->callee == "str_f64" && c->args.size() == 1) {
+                        expr(c->args[0].get());
+                        emit_op(Op::StrF64);
+                        return;
+                    }
+                    if ((c->callee == "len" || c->callee == "string.len") && c->args.size() == 1) {
+                        expr(c->args[0].get());
+                        emit_op(Op::LenStr);
+                        return;
+                    }
+                    if (c->callee == "string.chars" && c->args.size() == 1) {
+                        expr(c->args[0].get());
+                        emit_op(Op::CharsStr);
+                        return;
+                    }
+                    if (c->callee == "string.slice" && c->args.size() == 3) {
+                        for (auto& a : c->args)
+                            expr(a.get());
+                        emit_op(Op::SliceStr);
+                        return;
+                    }
+                    if (c->callee == "string.byte_at" && c->args.size() == 2) {
+                        for (auto& a : c->args)
+                            expr(a.get());
+                        emit_op(Op::ByteAt);
+                        return;
+                    }
+                    for (auto& a : c->args)
+                        expr(a.get());
+                    Ins call;
+                    call.op = Op::Call;
+                    call.s = c->callee;
+                    call.arg = static_cast<std::uint32_t>(c->args.size());
+                    emit(call);
+                    return;
+                }
+                throw std::runtime_error("VM: unsupported expression");
+            }
+
+            void stmt(Stmt* s) {
+                if (!s)
+                    return;
+                if (auto* l = dynamic_cast<LetStmt*>(s)) {
+                    expr(l->init.get());
+                    Ins store;
+                    store.op = Op::Store;
+                    store.arg = slot(l->name);
+                    emit(store);
+                    return;
+                }
+                if (auto* a = dynamic_cast<AssignStmt*>(s)) {
+                    expr(a->value.get());
+                    Ins store;
+                    store.op = Op::Store;
+                    store.arg = slot(a->name);
+                    emit(store);
+                    return;
+                }
+                if (auto* m = dynamic_cast<MemberAssignStmt*>(s)) {
+                    expr(m->object.get());
+                    expr(m->value.get());
+                    Ins i;
+                    i.op = Op::MemberStore;
+                    i.s = m->member;
+                    emit(i);
+                    return;
+                }
+                if (auto* ix = dynamic_cast<IndexAssignStmt*>(s)) {
+                    expr(ix->object.get());
+                    expr(ix->index.get());
+                    expr(ix->value.get());
+                    emit_op(Op::IndexStore);
+                    return;
+                }
+                if (auto* d = dynamic_cast<DerefAssignStmt*>(s)) {
+                    expr(d->target.get());
+                    expr(d->value.get());
+                    emit_op(Op::DerefStore);
+                    return;
+                }
+                if (auto* d = dynamic_cast<DeferStmt*>(s)) {
+                    if (auto* c = dynamic_cast<CallExpr*>(d->call.get())) {
+                        std::vector<Ins> body = std::move(out.code);
+                        out.code.clear();
+                        for (auto& a : c->args)
+                            expr(a.get());
+                        Ins call;
+                        call.op = Op::Call;
+                        call.s = c->callee;
+                        call.arg = static_cast<std::uint32_t>(c->args.size());
+                        emit(call);
+                        out.code.push_back(Ins{Op::Pop});
+                        deferredCalls.push_back(std::move(out.code));
+                        out.code = std::move(body);
+                        return;
+                    }
+                    throw std::runtime_error("VM: defer needs a call");
+                }
+                if (auto* x = dynamic_cast<ExprStmt*>(s)) {
+                    expr(x->expr.get());
+                    return;
+                }
+                if (auto* r = dynamic_cast<ReturnStmt*>(s)) {
+                    expr(r->expr.get());
+                    emit_op(Op::Ret);
+                    return;
+                }
+                if (auto* branch = dynamic_cast<IfStmt*>(s)) {
+                    expr(branch->cond.get());
+                    Ins jz;
+                    jz.op = Op::Jz;
+                    emit(jz);
+                    const std::uint32_t jump = here() - 1;
+                    block(branch->thenBlock.get());
+                    if (branch->elseBlock) {
+                        Ins jmp;
+                        jmp.op = Op::Jmp;
+                        emit(jmp);
+                        const std::uint32_t toEnd = here() - 1;
+                        patch(jump, here());
+                        block(branch->elseBlock.get());
+                        patch(toEnd, here());
+                    } else {
+                        patch(jump, here());
+                    }
+                    return;
+                }
+                if (auto* match = dynamic_cast<MatchStmt*>(s)) {
+                    std::vector<std::uint32_t> exits;
+                    for (auto& arm : match->arms) {
+                        expr(match->value.get());
+                        emit_op(Op::Dup);
+                        Ins tag;
+                        tag.op = Op::EnumTag;
+                        if (auto* ev = dynamic_cast<EnumVariantExpr*>(arm.pattern.get()))
+                            tag.s = ev->enumName + "::" + ev->variant;
+                        else
+                            tag.s = "true";
+                        emit(tag);
+                        Ins jz;
+                        jz.op = Op::Jz;
+                        emit(jz);
+                        const std::uint32_t skip = here() - 1;
+                        if (!arm.binding.empty()) {
+                            emit_op(Op::Payload);
+                            Ins store;
+                            store.op = Op::Store;
+                            store.arg = slot(arm.binding);
+                            emit(store);
+                        }
+                        block(arm.body.get());
+                        Ins jmp;
+                        jmp.op = Op::Jmp;
+                        emit(jmp);
+                        exits.push_back(here() - 1);
+                        patch(skip, here());
+                    }
+                    for (auto at : exits)
+                        patch(at, here());
+                    return;
+                }
+                if (auto* loop = dynamic_cast<WhileStmt*>(s)) {
+                    const std::uint32_t start = here();
+                    expr(loop->cond.get());
+                    Ins jz;
+                    jz.op = Op::Jz;
+                    emit(jz);
+                    const std::uint32_t exit = here() - 1;
+                    block(loop->body.get());
+                    Ins jmp;
+                    jmp.op = Op::Jmp;
+                    jmp.arg = start;
+                    emit(jmp);
+                    patch(exit, here());
+                    return;
+                }
+                if (dynamic_cast<Block*>(s)) {
+                    block(static_cast<Block*>(s));
+                    return;
+                }
+                throw std::runtime_error("VM: unsupported statement");
+            }
+
+            void block(Block* b) {
+                if (!b)
+                    return;
+                for (auto& s : b->statements)
+                    stmt(s.get());
+            }
+        };
+
+        struct Frame {
+            std::uint32_t pc = 0;
+            std::uint32_t ret = 0;
+            std::vector<std::shared_ptr<Value>> locals;
+        };
+
+        Value copy_value(const Value& v) {
+            if (v.kind == Value::Kind::Struct && v.items) {
+                std::vector<Value> fields;
+                for (const auto& item : *v.items)
+                    fields.push_back(copy_value(item));
+                return Value::structure(v.name, std::move(fields));
+            }
+            if (v.kind == Value::Kind::Array && v.items) {
+                std::vector<Value> items;
+                for (const auto& item : *v.items)
+                    items.push_back(copy_value(item));
+                return Value::array(std::move(items));
+            }
+            return v;
+        }
+
+        std::string fmt_f64(double v) {
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), "%.15g", v);
+            return buf;
+        }
+
+        bool truthy(const Value& v) {
+            return v.kind == Value::Kind::Bool  ? v.b
+                   : v.kind == Value::Kind::I64 ? v.i != 0
+                                                : false;
+        }
+
+    } // namespace
+
+    Bytecode compile(::npp::Program& program) {
+        Compiler c;
+        c.ast = &program;
+        for (const auto& s : program.structs) {
+            std::vector<std::string> fields;
+            for (const auto& f : s.fields)
+                fields.push_back(f.name);
+            c.out.structs.emplace_back(s.name, std::move(fields));
+        }
+        for (auto& f : program.functions) {
+            const std::uint32_t entry = c.here();
+            std::set<std::string> names;
+            for (auto& p : f.params)
+                names.insert(p.name);
+            collect_locals(f.body.get(), names);
+
+            std::unordered_map<std::string, std::uint32_t> map;
+            std::uint32_t idx = 0;
+            for (auto& name : names)
+                map[name] = idx++;
+            c.slots.push_back(std::move(map));
+            c.deferredCalls.clear();
+            c.block(f.body.get());
+            for (auto it = c.deferredCalls.rbegin(); it != c.deferredCalls.rend(); ++it)
+                for (const auto& ins : *it)
+                    c.emit(ins);
+            c.emit_op(Op::Ret);
+            c.slots.pop_back();
+
+            bool jitAdd = false;
+            if (f.params.size() == 2 && f.body && f.body->statements.size() == 1) {
+                if (auto* ret = dynamic_cast<ReturnStmt*>(f.body->statements[0].get())) {
+                    if (auto* bin = dynamic_cast<BinaryExpr*>(ret->expr.get())) {
+                        auto* a = dynamic_cast<VarExpr*>(bin->lhs.get());
+                        auto* b = dynamic_cast<VarExpr*>(bin->rhs.get());
+                        jitAdd = bin->op == TokenKind::Plus && a && b &&
+                                 a->name == f.params[0].name && b->name == f.params[1].name;
+                    }
+                }
+            }
+            c.out.funcs[f.name] =
+                FuncInfo{entry, static_cast<std::uint32_t>(f.params.size()), idx, jitAdd};
+        }
+        return std::move(c.out);
+    }
+
+    Value run(const Bytecode& code) {
+        std::vector<Value> stack;
+        std::vector<Frame> frames;
+        std::unordered_map<std::uint32_t, const FuncInfo*> callCache;
+        std::uint32_t pc = 0;
+        auto found = code.funcs.find("main");
+        if (found == code.funcs.end())
+            throw std::runtime_error("VM: no main");
+        pc = found->second.entry;
+        Frame mainFrame;
+        mainFrame.pc = pc;
+        for (std::uint32_t i = 0; i < found->second.locals; ++i)
+            mainFrame.locals.push_back(std::make_shared<Value>(Value::void_()));
+        frames.push_back(std::move(mainFrame));
+
+        while (true) {
+            const Ins& in = code.code[pc++];
+            switch (in.op) {
+            case Op::PushI:
+                stack.push_back(Value::i64(in.i));
+                break;
+            case Op::PushF:
+                stack.push_back(Value::f64(in.f));
+                break;
+            case Op::PushB:
+                stack.push_back(Value::boolean(in.i != 0));
+                break;
+            case Op::PushS:
+                stack.push_back(Value::str(in.s));
+                break;
+            case Op::Load:
+                stack.push_back(*frames.back().locals[in.arg]);
+                break;
+            case Op::Store:
+                *frames.back().locals[in.arg] = copy_value(stack.back());
+                stack.pop_back();
+                break;
+            case Op::Pop:
+                stack.pop_back();
+                break;
+            case Op::AddI: {
+                const auto b = stack.back().i;
+                stack.pop_back();
+                stack.back().i += b;
+                break;
+            }
+            case Op::SubI: {
+                const auto b = stack.back().i;
+                stack.pop_back();
+                stack.back().i -= b;
+                break;
+            }
+            case Op::MulI: {
+                const auto b = stack.back().i;
+                stack.pop_back();
+                stack.back().i *= b;
+                break;
+            }
+            case Op::DivI: {
+                const auto b = stack.back().i;
+                stack.pop_back();
+                if (b == 0)
+                    throw std::runtime_error("[runtime NX5001] division by zero");
+                stack.back().i /= b;
+                break;
+            }
+            case Op::AddF: {
+                const auto b = stack.back().f;
+                stack.pop_back();
+                stack.back().f += b;
+                break;
+            }
+            case Op::SubF: {
+                const auto b = stack.back().f;
+                stack.pop_back();
+                stack.back().f -= b;
+                break;
+            }
+            case Op::MulF: {
+                const auto b = stack.back().f;
+                stack.pop_back();
+                stack.back().f *= b;
+                break;
+            }
+            case Op::DivF: {
+                const auto b = stack.back().f;
+                stack.pop_back();
+                stack.back().f /= b;
+                break;
+            }
+            case Op::AddS: {
+                const std::string b = std::move(stack.back().s);
+                stack.pop_back();
+                stack.back().s += b;
+                break;
+            }
+            case Op::EqI: {
+                const auto b = stack.back();
+                stack.pop_back();
+                const auto& a = stack.back();
+                stack.back() = Value::boolean(a.i == b.i);
+                break;
+            }
+            case Op::LtI: {
+                const auto b = stack.back();
+                stack.pop_back();
+                const auto& a = stack.back();
+                stack.back() = Value::boolean(a.i < b.i);
+                break;
+            }
+            case Op::Not:
+                stack.back() = Value::boolean(!truthy(stack.back()));
+                break;
+            case Op::Jmp:
+                pc = in.arg;
+                break;
+            case Op::Jz: {
+                const bool cond = truthy(stack.back());
+                stack.pop_back();
+                if (!cond)
+                    pc = in.arg;
+                break;
+            }
+            case Op::Call: {
+                const std::uint32_t site = pc - 1;
+                const FuncInfo* target = nullptr;
+                auto cached = callCache.find(site);
+                if (cached != callCache.end())
+                    target = cached->second;
+                else {
+                    auto found = code.funcs.find(in.s);
+                    if (found != code.funcs.end()) {
+                        target = &found->second;
+                        callCache[site] = target;
+                    }
+                }
+                if (!target)
+                    throw std::runtime_error("[runtime NX5000] unknown function: " + in.s);
+                std::vector<Value> args;
+                for (std::uint32_t k = 0; k < in.arg; ++k) {
+                    args.push_back(stack.back());
+                    stack.pop_back();
+                }
+                std::reverse(args.begin(), args.end());
+                if (jit::available() && target->jitAdd && args.size() == 2 &&
+                    args[0].kind == Value::Kind::I64 && args[1].kind == Value::Kind::I64) {
+                    if (auto fn = jit::add()) {
+                        stack.push_back(Value::i64(fn(args[0].i, args[1].i)));
+                        break;
+                    }
+                }
+                Frame frame;
+                frame.pc = pc;
+                for (std::uint32_t k = 0; k < target->locals; ++k)
+                    frame.locals.push_back(std::make_shared<Value>(
+                        k < args.size() ? copy_value(args[k]) : Value::void_()));
+                frames.push_back(std::move(frame));
+                pc = target->entry;
+                break;
+            }
+            case Op::Ret: {
+                const Value result = stack.empty() ? Value::void_() : stack.back();
+                if (!stack.empty())
+                    stack.pop_back();
+                const Frame frame = frames.back();
+                frames.pop_back();
+                if (frames.empty())
+                    return result;
+                stack.push_back(result);
+                pc = frame.pc;
+                break;
+            }
+            case Op::Print: {
+                const Value v = stack.back();
+                stack.pop_back();
+                if (v.kind == Value::Kind::Str)
+                    std::cout << v.s << '\n';
+                else if (v.kind == Value::Kind::I64)
+                    std::cout << v.i << '\n';
+                else if (v.kind == Value::Kind::F64)
+                    std::cout << fmt_f64(v.f) << '\n';
+                else if (v.kind == Value::Kind::Bool)
+                    std::cout << (v.b ? "true" : "false") << '\n';
+                break;
+            }
+            case Op::StrI64:
+                stack.back() = Value::str(std::to_string(stack.back().i));
+                break;
+            case Op::StrBool:
+                stack.back() = Value::str(stack.back().b ? "true" : "false");
+                break;
+            case Op::StrF64:
+                stack.back() = Value::str(fmt_f64(stack.back().f));
+                break;
+            case Op::LenStr: {
+                const Value& v = stack.back();
+                const std::size_t n = v.kind == Value::Kind::Slice   ? v.count
+                                      : v.kind == Value::Kind::Array ? v.items->size()
+                                                                     : v.s.size();
+                stack.back() = Value::i64(static_cast<std::int64_t>(n));
+                break;
+            }
+            case Op::CharsStr: {
+                std::size_t n = 0;
+                for (unsigned char ch : stack.back().s)
+                    if ((ch & 0xC0) != 0x80)
+                        ++n;
+                stack.back() = Value::i64(static_cast<std::int64_t>(n));
+                break;
+            }
+            case Op::SliceStr: {
+                const auto end = static_cast<std::size_t>(stack.back().i);
+                stack.pop_back();
+                const auto from = static_cast<std::size_t>(stack.back().i);
+                stack.pop_back();
+                const std::string text = std::move(stack.back().s);
+                stack.back() = Value::str(
+                    from <= end && end <= text.size() ? text.substr(from, end - from) : "");
+                break;
+            }
+            case Op::ByteAt: {
+                const auto at = stack.back().i;
+                stack.pop_back();
+                const std::string text = std::move(stack.back().s);
+                stack.back() = Value::i64(at < 0 || static_cast<std::size_t>(at) >= text.size()
+                                              ? -1
+                                              : static_cast<unsigned char>(text[at]));
+                break;
+            }
+            case Op::Dup:
+                stack.push_back(stack.back());
+                break;
+            case Op::MakeArray: {
+                std::vector<Value> items;
+                for (std::uint32_t k = 0; k < in.arg; ++k) {
+                    items.push_back(copy_value(stack.back()));
+                    stack.pop_back();
+                }
+                std::reverse(items.begin(), items.end());
+                stack.push_back(Value::array(std::move(items)));
+                break;
+            }
+            case Op::Slice: {
+                const auto end = static_cast<std::size_t>(stack.back().i);
+                stack.pop_back();
+                const auto from = static_cast<std::size_t>(stack.back().i);
+                stack.pop_back();
+                Value src = stack.back();
+                stack.pop_back();
+                const std::size_t base = src.kind == Value::Kind::Slice ? src.offset : 0;
+                const std::size_t size =
+                    src.kind == Value::Kind::Slice ? src.count : src.items->size();
+                stack.push_back(Value::slice(src.items, base + from, end - from));
+                break;
+            }
+            case Op::Index: {
+                const auto idx = static_cast<std::size_t>(stack.back().i);
+                stack.pop_back();
+                Value obj = stack.back();
+                stack.pop_back();
+                const std::size_t base = obj.kind == Value::Kind::Slice ? obj.offset : 0;
+                stack.push_back((*obj.items)[base + idx]);
+                break;
+            }
+            case Op::IndexStore: {
+                Value val = stack.back();
+                stack.pop_back();
+                const auto idx = static_cast<std::size_t>(stack.back().i);
+                stack.pop_back();
+                Value obj = stack.back();
+                stack.pop_back();
+                const std::size_t base = obj.kind == Value::Kind::Slice ? obj.offset : 0;
+                (*obj.items)[base + idx] = val;
+                break;
+            }
+            case Op::MakeStruct: {
+                std::vector<Value> fields;
+                for (std::uint32_t k = 0; k < in.arg; ++k) {
+                    fields.push_back(copy_value(stack.back()));
+                    stack.pop_back();
+                }
+                std::reverse(fields.begin(), fields.end());
+                stack.push_back(Value::structure(in.s, std::move(fields)));
+                break;
+            }
+            case Op::Member: {
+                Value obj = stack.back();
+                stack.pop_back();
+                std::uint32_t idx = 0;
+                for (const auto& decl : code.structs)
+                    if (decl.first == obj.name)
+                        for (std::uint32_t i = 0; i < decl.second.size(); ++i)
+                            if (decl.second[i] == in.s)
+                                idx = i;
+                stack.push_back((*obj.items)[idx]);
+                break;
+            }
+            case Op::MemberStore: {
+                Value val = stack.back();
+                stack.pop_back();
+                Value obj = stack.back();
+                stack.pop_back();
+                std::uint32_t idx = 0;
+                for (const auto& decl : code.structs)
+                    if (decl.first == obj.name)
+                        for (std::uint32_t i = 0; i < decl.second.size(); ++i)
+                            if (decl.second[i] == in.s)
+                                idx = i;
+                (*obj.items)[idx] = val;
+                break;
+            }
+            case Op::MakeEnum: {
+                std::shared_ptr<Value> payload;
+                if (in.arg) {
+                    payload = std::make_shared<Value>(stack.back());
+                    stack.pop_back();
+                }
+                const auto sep = in.s.find("::");
+                stack.push_back(
+                    Value::enumeration(in.s.substr(0, sep), in.s.substr(sep + 2), payload));
+                break;
+            }
+            case Op::EnumTag: {
+                Value v = stack.back();
+                stack.pop_back();
+                stack.push_back(
+                    Value::boolean(v.kind == Value::Kind::Enum && in.s == v.name + "::" + v.s));
+                break;
+            }
+            case Op::Payload: {
+                Value v = stack.back();
+                stack.pop_back();
+                stack.push_back(v.payload ? *v.payload : Value::void_());
+                break;
+            }
+            case Op::Addr: {
+                stack.push_back(Value::pointer(frames.back().locals[in.arg]));
+                break;
+            }
+            case Op::Deref: {
+                Value p = stack.back();
+                stack.pop_back();
+                stack.push_back(p.ref ? *p.ref : Value::void_());
+                break;
+            }
+            case Op::DerefStore: {
+                Value val = stack.back();
+                stack.pop_back();
+                Value p = stack.back();
+                stack.pop_back();
+                if (p.ref)
+                    *p.ref = val;
+                break;
+            }
+            case Op::Halt:
+                return Value::void_();
+            }
+        }
+    }
+
+} // namespace npp::vm

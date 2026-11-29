@@ -1,6 +1,7 @@
 # Build directories
 /build/
 /build-*/
+/jit/target/
 dist/
 site/
 

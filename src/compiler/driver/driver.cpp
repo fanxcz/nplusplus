@@ -1,4 +1,7 @@
 #include "driver/driver_internal.hpp"
+#include "interp/interp.hpp"
+#include "jit/jit.hpp"
+#include "vm/vm.hpp"
 
 namespace npp {
 
@@ -27,7 +30,7 @@ namespace npp {
             pauseOnExit = cmd == "run";
 
             if (cmd == "repl")
-                return commandRepl();
+                return commandRepl(argc > 2 && std::string(argv[2]) == "--interp");
 
             if (cmd == "help" || cmd == "--help") {
                 usage();
@@ -75,7 +78,7 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library")
+                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path projectPath = fs::absolute(argv[2]);
@@ -101,7 +104,7 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library")
+                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path root = fs::current_path();
@@ -354,6 +357,10 @@ namespace npp {
 
                 bool release = false;
 
+                bool useInterp = false;
+                bool useVM = cmd == "run";
+                bool useJIT = false;
+
                 std::string backend = "auto";
 
                 for (int i = argi; i < argc; ++i) {
@@ -365,6 +372,27 @@ namespace npp {
 
                     else if (a == "--release")
                         release = true;
+
+                    else if (a == "--interp" || a == "--interp=tree") {
+                        useInterp = true;
+                        useVM = false;
+                    }
+
+                    else if (a == "--vm") {
+                        useVM = true;
+                        useInterp = false;
+                    }
+
+                    else if (a == "--jit") {
+                        useJIT = true;
+                        useVM = true;
+                        useInterp = false;
+                    }
+
+                    else if (a == "--compile") {
+                        useInterp = false;
+                        useVM = false;
+                    }
 
                     else if (a == "-o" && i + 1 < argc)
                         explicitOutput = argv[++i];
@@ -384,6 +412,22 @@ namespace npp {
                     else
                         throw std::runtime_error("unknown option: " + a);
                 }
+
+                if (useJIT && !jit::available())
+                    throw std::runtime_error("[backend-unsupported] JIT is not built (configure "
+                                             "with -DNPP_ENABLE_JIT=ON)");
+
+                if ((useInterp || useVM) && cmd == "run") {
+                    ModuleLoadContext interpContext;
+                    auto interpProgram = loadProgram(in, interpContext);
+                    SemanticAnalyzer().analyze(interpProgram);
+                    if (useVM)
+                        (void)vm::run(vm::compile(interpProgram));
+                    else
+                        (void)interp::Interp(interpProgram).run();
+                    return 0;
+                }
+
                 const std::string resolvedTriple = targetTriple(target);
                 bool windowsTarget = false;
 #ifdef _WIN32

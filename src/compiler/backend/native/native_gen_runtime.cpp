@@ -40,8 +40,8 @@ namespace npp::native {
                 // spaces and the cursor wraps after two screens.
                 out_.pushRbp();
                 out_.movRbpRsp();
-                out_.movRsiRcx();  // source pointer
-                out_.movRcxRdx();  // remaining byte count
+                out_.movRsiRcx();        // source pointer
+                out_.movRcxRdx();        // remaining byte count
                 out_.movEdxImm32(0x3F8); // COM1, mirrored to the QEMU console
                 out_.movRaxImm64(0xB8000ull);
                 out_.movRdiRax();
@@ -58,7 +58,7 @@ namespace npp::native {
                 out_.jcc(J_E, done);
                 out_.movAlFromRsi();
                 out_.movzxEaxAl();
-                out_.outDxAl();            // serial mirror keeps real newlines
+                out_.outDxAl(); // serial mirror keeps real newlines
                 out_.cmpRaxImm8(0x0A);
                 const std::string notNl = out_.label("vga.notnl");
                 out_.jcc(J_NE, notNl);
@@ -1015,32 +1015,31 @@ namespace npp::native {
                 // Byte-for-byte copy of a gas-assembled long-mode switch
                 // (verified to boot via GRUB multiboot2). Tables live at
                 // 0x200000/0x201000/0x202000, GDT at 0x203000.
-                emit8({0xFA,                                           // cli
-                       0xBF, 0x00, 0x20, 0x20, 0x00,                   // edi = 0x202000
-                       0xB9, 0x00, 0x02, 0x00, 0x00,                   // ecx = 512
-                       0xB8, 0x83, 0x00, 0x00, 0x00,                   // eax = 0x83
-                       0x89, 0x07,                                     // mov [edi], eax
-                       0x05, 0x00, 0x00, 0x20, 0x00,                   // eax += 0x200000
-                       0x83, 0xC7, 0x08,                               // edi += 8
-                       0xE2, 0xF4});                                   // loop
-                emit8({0xC7, 0x05, 0x00, 0x00, 0x20, 0x00, 0x07, 0x10, 0x20, 0x00,
-                       0xC7, 0x05, 0x00, 0x10, 0x20, 0x00, 0x07, 0x20, 0x20, 0x00,
-                       0xC7, 0x05, 0x08, 0x30, 0x20, 0x00, 0xFF, 0xFF, 0x00, 0x00,
-                       0xC7, 0x05, 0x0C, 0x30, 0x20, 0x00, 0x00, 0x9A, 0xAF, 0x00,
-                       0xC7, 0x05, 0x10, 0x30, 0x20, 0x00, 0xFF, 0xFF, 0x00, 0x00,
-                       0xC7, 0x05, 0x14, 0x30, 0x20, 0x00, 0x00, 0x92, 0xCF, 0x00,
-                       0x66, 0xC7, 0x05, 0x18, 0x30, 0x20, 0x00, 0x17, 0x00,
-                       0xC7, 0x05, 0x1A, 0x30, 0x20, 0x00, 0x00, 0x30, 0x20, 0x00,
-                       0x0F, 0x01, 0x15, 0x18, 0x30, 0x20, 0x00});    // lgdt
-                emit8({0x0F, 0x20, 0xE0, 0x83, 0xC8, 0x20, 0x0F, 0x22, 0xE0,
-                       0xB9, 0x80, 0x00, 0x00, 0xC0, 0x0F, 0x32,
-                       0x0D, 0x00, 0x01, 0x00, 0x00, 0x0F, 0x30,
-                       0xB8, 0x00, 0x00, 0x20, 0x00, 0x0F, 0x22, 0xD8,
-                       0x0F, 0x20, 0xC0, 0x0D, 0x00, 0x00, 0x00, 0x80,
-                       0x0F, 0x22, 0xC0});
+                emit8({0xFA,                         // cli
+                       0xBF, 0x00, 0x20, 0x20, 0x00, // edi = 0x202000
+                       0xB9, 0x00, 0x02, 0x00, 0x00, // ecx = 512
+                       0xB8, 0x83, 0x00, 0x00, 0x00, // eax = 0x83
+                       0x89, 0x07,                   // mov [edi], eax
+                       0x05, 0x00, 0x00, 0x20, 0x00, // eax += 0x200000
+                       0x83, 0xC7, 0x08,             // edi += 8
+                       0xE2, 0xF4});                 // loop
+                emit8({0xC7, 0x05, 0x00, 0x00, 0x20, 0x00, 0x07, 0x10, 0x20, 0x00, 0xC7, 0x05, 0x00,
+                       0x10, 0x20, 0x00, 0x07, 0x20, 0x20, 0x00, 0xC7, 0x05, 0x08, 0x30, 0x20, 0x00,
+                       0xFF, 0xFF, 0x00, 0x00, 0xC7, 0x05, 0x0C, 0x30, 0x20, 0x00, 0x00, 0x9A, 0xAF,
+                       0x00, 0xC7, 0x05, 0x10, 0x30, 0x20, 0x00, 0xFF, 0xFF, 0x00, 0x00, 0xC7, 0x05,
+                       0x14, 0x30, 0x20, 0x00, 0x00, 0x92, 0xCF, 0x00, 0x66, 0xC7, 0x05, 0x18, 0x30,
+                       0x20, 0x00, 0x17, 0x00, 0xC7, 0x05, 0x1A, 0x30, 0x20, 0x00, 0x00, 0x30, 0x20,
+                       0x00, 0x0F, 0x01, 0x15, 0x18, 0x30, 0x20, 0x00}); // lgdt
+                emit8({0x0F, 0x20, 0xE0, 0x83, 0xC8, 0x20, 0x0F, 0x22, 0xE0, 0xB9, 0x80,
+                       0x00, 0x00, 0xC0, 0x0F, 0x32, 0x0D, 0x00, 0x01, 0x00, 0x00, 0x0F,
+                       0x30, 0xB8, 0x00, 0x00, 0x20, 0x00, 0x0F, 0x22, 0xD8, 0x0F, 0x20,
+                       0xC0, 0x0D, 0x00, 0x00, 0x00, 0x80, 0x0F, 0x22, 0xC0});
                 const std::uint32_t cont =
                     static_cast<std::uint32_t>(0x101000ull + 24 + out_.pos() + 7);
-                out_.b(0xEA); out_.i32(cont); out_.b(0x08); out_.b(0x00); // ljmp
+                out_.b(0xEA);
+                out_.i32(cont);
+                out_.b(0x08);
+                out_.b(0x00); // ljmp
                 out_.jmp("_start");
 
                 // Freestanding entry: no arena syscall and no exit syscall.
@@ -1051,7 +1050,7 @@ namespace npp::native {
                 out_.leaR10Rip("__nx_arena");
                 out_.movRaxR10();
                 out_.movR10FromRax();
-                out_.movR10Disp8FromRax(8);
+                out_.movR10Disp8FromRax(8); // pos is an absolute cursor
                 out_.call("main");
                 const std::string halt = out_.label("kernel.halt");
                 out_.def(halt);
@@ -1099,7 +1098,7 @@ namespace npp::native {
             }
             out_.leaR10Rip("__nx_arena");
             out_.movR10FromRax();
-            out_.movR10Disp8FromRax(8);
+            out_.movR10Disp8FromRax(8); // pos is an absolute cursor
             out_.call("main");
             if (target_ == NativeTarget::WindowsX64) {
                 // ExitProcess(exitCode). The caller's stack is balanced again, so
@@ -1473,7 +1472,12 @@ namespace npp::native {
             out_.movRaxR10();
             out_.negRax();
             out_.movR10Rax();
+            const std::string expDigits = out_.label("f64.expdigits");
+            out_.jmp(expDigits);
             out_.def(expPos);
+            out_.storeByteRdiImm8(0x2B); // '+' (%g style: e+15, not e15)
+            out_.incRdi();
+            out_.def(expDigits);
             // print r10 as decimal, at least two digits (%g style).
             out_.cmpR10Imm8(100);
             const std::string exp3 = out_.label("f64.exp3");
@@ -1865,13 +1869,15 @@ namespace npp::native {
             out_.def("__nx_alloc");
             out_.movRdxRax(); // rdx = size
             out_.leaR10Rip("__nx_arena");
-            out_.movR11FromR10Disp8(8); // r11 = pos offset
-            out_.movRaxFromR10();       // rax = arena base
-            out_.addRaxR11();           // rax = base + pos = result ptr
-            out_.addR11Rdx();           // r11 = pos + size = new pos
-            out_.cmpR11Imm32(kArenaSize);
-            out_.jcc(J_A, oom);
-            out_.movR10Disp8FromR11(8); // store new pos
+            out_.movR11FromR10Disp8(8);   // r11 = absolute cursor
+            out_.addR11Rdx();             // r11 = new cursor
+            out_.movRaxFromR10();         // rax = arena base
+            out_.addRaxImm32(kArenaSize); // rax = limit = base + arena size
+            out_.cmpRaxR11();             // limit vs new cursor
+            out_.jcc(J_B, oom);           // carry set means limit < new cursor
+            out_.movR10Disp8FromR11(8);   // store new cursor
+            out_.movRaxR11();             // rax = new cursor
+            out_.subRaxRdx();             // rax = old cursor (return value)
             out_.ret();
             out_.def(oom);
             out_.jmp("__nx_oom");
@@ -1945,6 +1951,3 @@ namespace npp::native {
 
     } // namespace detail
 } // namespace npp::native
-
-
-
