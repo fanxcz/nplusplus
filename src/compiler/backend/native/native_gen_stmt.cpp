@@ -764,7 +764,7 @@ namespace npp::native {
                 }
                 if (c->callee == "to_i64") {
                     genExpr(c->args[0].get());
-                    out_.cvttsd2siRaxXmm0();
+                    out_.call("__nx_to_i64_round");
                     return;
                 }
                 // f64 math builtins: unary helpers take xmm0 in/out;
