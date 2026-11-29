@@ -28,7 +28,7 @@ namespace npp {
             pauseOnExit = cmd == "run";
 
             if (cmd == "repl")
-                return commandRepl();
+                return commandRepl(argc > 2 && std::string(argv[2]) == "--interp");
 
             if (cmd == "help" || cmd == "--help") {
                 usage();

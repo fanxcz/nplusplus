@@ -253,7 +253,7 @@ namespace npp {
                                           const std::vector<std::string>& history,
                                           const std::vector<std::string>& completionCandidates,
                                           std::string& inputLine);
-        int commandRepl();
+        int commandRepl(bool useInterp = false);
 
     } // namespace driver
 } // namespace npp
