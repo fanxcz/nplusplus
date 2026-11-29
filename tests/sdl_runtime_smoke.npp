@@ -3,7 +3,7 @@
 fn main() {
     let ok = gfx_init(320, 240, "N++ SDL smoke")
     print(ok)
-    if !ok {
+    if ! ok {
         print(gfx_error())
     }
     gfx_shutdown()
