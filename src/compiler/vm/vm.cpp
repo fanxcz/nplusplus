@@ -520,6 +520,7 @@ namespace npp::vm {
     Value run(const Bytecode& code) {
         std::vector<Value> stack;
         std::vector<Frame> frames;
+        std::unordered_map<std::uint32_t, const FuncInfo*> callCache;
         std::uint32_t pc = 0;
         auto found = code.funcs.find("main");
         if (found == code.funcs.end())
@@ -640,8 +641,19 @@ namespace npp::vm {
                 break;
             }
             case Op::Call: {
-                auto target = code.funcs.find(in.s);
-                if (target == code.funcs.end())
+                const std::uint32_t site = pc - 1;
+                const FuncInfo* target = nullptr;
+                auto cached = callCache.find(site);
+                if (cached != callCache.end())
+                    target = cached->second;
+                else {
+                    auto found = code.funcs.find(in.s);
+                    if (found != code.funcs.end()) {
+                        target = &found->second;
+                        callCache[site] = target;
+                    }
+                }
+                if (!target)
                     throw std::runtime_error("[runtime NX5000] unknown function: " + in.s);
                 std::vector<Value> args;
                 for (std::uint32_t k = 0; k < in.arg; ++k) {
@@ -649,7 +661,7 @@ namespace npp::vm {
                     stack.pop_back();
                 }
                 std::reverse(args.begin(), args.end());
-                if (jit::available() && target->second.jitAdd && args.size() == 2 &&
+                if (jit::available() && target->jitAdd && args.size() == 2 &&
                     args[0].kind == Value::Kind::I64 && args[1].kind == Value::Kind::I64) {
                     if (auto fn = jit::add()) {
                         stack.push_back(Value::i64(fn(args[0].i, args[1].i)));
@@ -658,11 +670,11 @@ namespace npp::vm {
                 }
                 Frame frame;
                 frame.pc = pc;
-                for (std::uint32_t k = 0; k < target->second.locals; ++k)
+                for (std::uint32_t k = 0; k < target->locals; ++k)
                     frame.locals.push_back(std::make_shared<Value>(
                         k < args.size() ? copy_value(args[k]) : Value::void_()));
                 frames.push_back(std::move(frame));
-                pc = target->second.entry;
+                pc = target->entry;
                 break;
             }
             case Op::Ret: {
