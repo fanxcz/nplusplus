@@ -5,6 +5,38 @@ All notable changes to N++ are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-11-29
+
+### Added
+
+- Tree-walking interpreter on the shared AST. `npp run --interp=tree` runs a
+  program without invoking a code generator; it uses the same semantic checks
+  and the same golden contract as the compiled backends.
+- Stack VM and VM bytecode. `npp run` now uses the VM by default, with a
+  configurable instruction budget for embedded use.
+- Optional Cranelift JIT adapter (`NPP_ENABLE_JIT=ON`, `--jit`). Rust is not
+  required for the normal binary; the JIT covers a small documented subset.
+- C embedding API (`src/embed/npp_embed.h`) with register/load/reload/call,
+  instruction budgets and a `npp new --template embed` project template.
+- Static documentation site generated from `docs/` by `scripts/build_site.py`
+  and published to https://fanxcz.github.io/nplusplus/.
+- A large reference handbook under `docs/handbook/`: migration from Lua,
+  embedding, interpreter, VM, JIT, backends, performance, memory, diagnostics,
+  testing, tooling, stdlib cookbook, deployment, FAQ and glossary.
+
+### Fixed
+
+- Native allocator now tracks the arena cursor as an absolute pointer, which
+  matches the string helpers and works with high `mmap` addresses on Linux.
+- `fstat` in the native `file_read` helper no longer writes past the stack
+  frame and clobbers the saved return address.
+- LLVM IR emits exact hexadecimal float constants accepted by older and newer
+  Clang versions.
+- macOS SDL smoke finds Homebrew dylibs and links via the reported library
+  directories; native golden cases are skipped where the emitter is absent.
+- Windows no-LLVM CI configures through MSVC and Ninja; the vcpkg binary
+  directory is on PATH for the Windows SDL smoke.
+
 ## [2.0.4] - 2026-11-28
 
 ### Added
