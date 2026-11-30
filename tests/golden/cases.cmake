@@ -15,6 +15,7 @@ set(GOLDEN_CASES
     pointer_out
     generics
     match_enum
+    scalar_match
 )
 
 set(GOLDEN_wrap_BACKENDS "native;llvm")
@@ -62,3 +63,7 @@ set(GOLDEN_generics_OUT "7;npp")
 set(GOLDEN_match_enum_BACKENDS "native;llvm")
 set(GOLDEN_match_enum_EXIT 0)
 set(GOLDEN_match_enum_OUT "3")
+
+set(GOLDEN_scalar_match_BACKENDS "native;llvm")
+set(GOLDEN_scalar_match_EXIT 0)
+set(GOLDEN_scalar_match_OUT "10;20;0;1;0")

@@ -56,9 +56,8 @@ namespace npp::native {
             }
 
             bool isScalar(const Type& t) {
-                return isNativeInt(t) || t.kind == TypeKind::Bool ||
-                       t.kind == TypeKind::String || t.kind == TypeKind::F64 ||
-                       t.kind == TypeKind::F32;
+                return isNativeInt(t) || t.kind == TypeKind::Bool || t.kind == TypeKind::String ||
+                       t.kind == TypeKind::F64 || t.kind == TypeKind::F32;
             }
 
             Type voidT() {
@@ -655,7 +654,8 @@ namespace npp::native {
                                                                                       : strT();
                     }
                     auto argIs = [&](std::size_t i, TypeKind k) {
-                        const Type a = checkExpr(c->args[i].get(), env, fns, structs, enums, reason);
+                        const Type a =
+                            checkExpr(c->args[i].get(), env, fns, structs, enums, reason);
                         if (!reason.empty())
                             return false;
                         if (a.kind != k) {
@@ -720,7 +720,8 @@ namespace npp::native {
                         return retT;
                     }
                     auto argIs = [&](std::size_t i, const Type& wantT) {
-                        const Type a = checkExpr(c->args[i].get(), env, fns, structs, enums, reason);
+                        const Type a =
+                            checkExpr(c->args[i].get(), env, fns, structs, enums, reason);
                         if (!reason.empty())
                             return false;
                         bool kindOk = a.kind == wantT.kind;
@@ -888,8 +889,7 @@ namespace npp::native {
                 case TokenKind::Greater:
                 case TokenKind::GreaterEqual:
                     if (same &&
-                        (isNativeInt(l) || l.kind == TypeKind::F64 ||
-                         l.kind == TypeKind::F32))
+                        (isNativeInt(l) || l.kind == TypeKind::F64 || l.kind == TypeKind::F32))
                         return boolT();
                     break;
                 case TokenKind::AndAnd:
@@ -992,8 +992,7 @@ namespace npp::native {
             if (const auto* ev = dynamic_cast<const EnumVariantExpr*>(e)) {
                 const EnumDecl* decl = findEnum(enums, ev->enumName);
                 if (!decl) {
-                    reason = "enum '" + ev->enumName +
-                             "' is outside the builtin native v0 subset";
+                    reason = "enum '" + ev->enumName + "' is outside the builtin native v0 subset";
                     return Type::void_();
                 }
                 const EnumVariant* var = findVariant(*decl, ev->variant);
@@ -1016,8 +1015,8 @@ namespace npp::native {
                         return Type::void_();
                     }
                 } else if (ev->payload) {
-                    reason = "enum variant '" + ev->enumName + "::" + ev->variant +
-                             "' takes no payload";
+                    reason =
+                        "enum variant '" + ev->enumName + "::" + ev->variant + "' takes no payload";
                     return Type::void_();
                 }
                 return Type::enumerated(ev->enumName);
@@ -1026,8 +1025,7 @@ namespace npp::native {
                 const Type obj = checkExpr(sl->object.get(), env, fns, structs, enums, reason);
                 if (!reason.empty())
                     return Type::void_();
-                if ((obj.kind != TypeKind::Array && obj.kind != TypeKind::Slice) ||
-                    !obj.element) {
+                if ((obj.kind != TypeKind::Array && obj.kind != TypeKind::Slice) || !obj.element) {
                     reason = "slice source must be an array or slice in the builtin native "
                              "v0 subset";
                     return Type::void_();
@@ -1278,7 +1276,8 @@ namespace npp::native {
                                  "use --backend llvm";
                         return;
                     }
-                    const Type ct = checkExpr(loop->collection.get(), env, fns, structs, enums, reason);
+                    const Type ct =
+                        checkExpr(loop->collection.get(), env, fns, structs, enums, reason);
                     if (!reason.empty())
                         return;
                     if (ct.kind != TypeKind::Array && ct.kind != TypeKind::Slice) {
@@ -1289,10 +1288,12 @@ namespace npp::native {
                     }
                     elemType = *ct.element;
                 } else {
-                    const Type start = checkExpr(loop->start.get(), env, fns, structs, enums, reason);
+                    const Type start =
+                        checkExpr(loop->start.get(), env, fns, structs, enums, reason);
                     if (!reason.empty())
                         return;
-                    const Type limit = checkExpr(loop->rangeEnd.get(), env, fns, structs, enums, reason);
+                    const Type limit =
+                        checkExpr(loop->rangeEnd.get(), env, fns, structs, enums, reason);
                     if (!reason.empty())
                         return;
                     if (start.kind != TypeKind::I64 || limit.kind != TypeKind::I64) {
@@ -1339,16 +1340,22 @@ namespace npp::native {
                 const Type vt = checkExpr(mm->value.get(), env, fns, structs, enums, reason);
                 if (!reason.empty())
                     return;
-                if (vt.kind != TypeKind::Enum) {
-                    reason = "match on non-enum values is outside the builtin native v0 "
-                             "subset (use --backend llvm)";
-                    return;
-                }
-                const EnumDecl* decl = findEnum(enums, vt.name);
-                if (!decl) {
-                    reason = "enum '" + vt.name +
-                             "' is outside the builtin native v0 subset";
-                    return;
+                const bool scalarMatch = isIntegerType(vt.kind) || vt.kind == TypeKind::Bool;
+                const EnumDecl* decl = nullptr;
+                if (scalarMatch) {
+                    // Integer and bool matches compare the scalar directly.
+                    // Range patterns still need the LLVM path.
+                } else {
+                    if (vt.kind != TypeKind::Enum) {
+                        reason = "match on non-enum values is outside the builtin native v0 "
+                                 "subset (use --backend llvm)";
+                        return;
+                    }
+                    decl = findEnum(enums, vt.name);
+                    if (!decl) {
+                        reason = "enum '" + vt.name + "' is outside the builtin native v0 subset";
+                        return;
+                    }
                 }
                 for (const auto& arm : mm->arms) {
                     if (arm.rangeEnd) {
@@ -1368,22 +1375,32 @@ namespace npp::native {
                         armEnv[arm.binding] = bt;
                     }
                     if (arm.pattern && !arm.wildcard) {
-                        const auto* ev =
-                            dynamic_cast<const EnumVariantExpr*>(arm.pattern.get());
-                        if (!ev || ev->enumName != vt.name) {
-                            reason = "match patterns must be variants of enum '" + vt.name +
-                                     "' in the builtin native v0 subset";
-                            return;
-                        }
-                        if (!findVariant(*decl, ev->variant)) {
-                            reason = "unknown enum variant '" + ev->enumName + "::" +
-                                     ev->variant + "'";
-                            return;
+                        if (scalarMatch) {
+                            const bool literal = dynamic_cast<const IntExpr*>(arm.pattern.get()) ||
+                                                 dynamic_cast<const BoolExpr*>(arm.pattern.get());
+                            if (!literal) {
+                                reason = "scalar match patterns must be integer or bool literals "
+                                         "in the builtin native v0 subset";
+                                return;
+                            }
+                        } else {
+                            const auto* ev =
+                                dynamic_cast<const EnumVariantExpr*>(arm.pattern.get());
+                            if (!ev || ev->enumName != vt.name) {
+                                reason = "match patterns must be variants of enum '" + vt.name +
+                                         "' in the builtin native v0 subset";
+                                return;
+                            }
+                            if (!findVariant(*decl, ev->variant)) {
+                                reason = "unknown enum variant '" + ev->enumName +
+                                         "::" + ev->variant + "'";
+                                return;
+                            }
                         }
                     }
                     if (arm.guard) {
-                        const Type gt = checkExpr(arm.guard.get(), armEnv, fns, structs, enums,
-                                                  reason);
+                        const Type gt =
+                            checkExpr(arm.guard.get(), armEnv, fns, structs, enums, reason);
                         if (!reason.empty())
                             return;
                         if (gt.kind != TypeKind::Bool) {
@@ -1391,8 +1408,7 @@ namespace npp::native {
                             return;
                         }
                     }
-                    checkBlock(arm.body.get(), armEnv, fns, structs, enums, inLoop, false,
-                               reason);
+                    checkBlock(arm.body.get(), armEnv, fns, structs, enums, inLoop, false, reason);
                     if (!reason.empty())
                         return;
                 }

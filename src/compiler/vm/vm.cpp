@@ -13,6 +13,25 @@ namespace npp::vm {
 
         using interp::Value;
 
+        jit::BinaryOp jitBinaryOp(TokenKind op) {
+            switch (op) {
+            case TokenKind::Plus:
+                return jit::BinaryOp::Add;
+            case TokenKind::Minus:
+                return jit::BinaryOp::Sub;
+            case TokenKind::Star:
+                return jit::BinaryOp::Mul;
+            case TokenKind::Slash:
+                return jit::BinaryOp::Div;
+            case TokenKind::EqualEqual:
+                return jit::BinaryOp::Eq;
+            case TokenKind::Less:
+                return jit::BinaryOp::Lt;
+            default:
+                return jit::BinaryOp::None;
+            }
+        }
+
         void collect_locals(Block* b, std::set<std::string>& names) {
             if (!b)
                 return;
@@ -167,9 +186,12 @@ namespace npp::vm {
                     case TokenKind::Slash:
                         emit_op(floating ? Op::DivF : Op::DivI);
                         return;
-                    case TokenKind::EqualEqual:
-                        emit_op(Op::EqI);
+                    case TokenKind::EqualEqual: {
+                        const bool boolean = dynamic_cast<BoolExpr*>(b->lhs.get()) ||
+                                             dynamic_cast<BoolExpr*>(b->rhs.get());
+                        emit_op(boolean ? Op::EqB : Op::EqI);
                         return;
+                    }
                     case TokenKind::Less:
                         emit_op(Op::LtI);
                         return;
@@ -376,19 +398,34 @@ namespace npp::vm {
                     for (auto& arm : match->arms) {
                         expr(match->value.get());
                         emit_op(Op::Dup);
-                        Ins tag;
-                        tag.op = Op::EnumTag;
-                        if (auto* ev = dynamic_cast<EnumVariantExpr*>(arm.pattern.get()))
+                        auto* wildcardVar = dynamic_cast<VarExpr*>(arm.pattern.get());
+                        const bool wildcardName = wildcardVar && wildcardVar->name == "_";
+                        if (auto* ev = dynamic_cast<EnumVariantExpr*>(arm.pattern.get())) {
+                            Ins tag;
+                            tag.op = Op::EnumTag;
                             tag.s = ev->enumName + "::" + ev->variant;
-                        else
-                            tag.s = "true";
-                        emit(tag);
+                            emit(tag);
+                        } else if (arm.pattern && !wildcardName) {
+                            expr(arm.pattern.get());
+                            emit_op(dynamic_cast<BoolExpr*>(arm.pattern.get()) ? Op::EqB : Op::EqI);
+                        } else {
+                            // Wildcard with no pattern: keep the duplicated value
+                            // and compare it with itself so the arm always matches.
+                            emit_op(Op::Dup);
+                            emit_op(Op::EqI);
+                        }
                         Ins jz;
                         jz.op = Op::Jz;
                         emit(jz);
                         const std::uint32_t skip = here() - 1;
-                        if (!arm.binding.empty()) {
-                            emit_op(Op::Payload);
+                        if (!arm.binding.empty() && arm.binding != "_") {
+                            const bool scalarBinding = dynamic_cast<IntExpr*>(arm.pattern.get()) ||
+                                                       dynamic_cast<BoolExpr*>(arm.pattern.get()) ||
+                                                       !arm.pattern;
+                            if (scalarBinding)
+                                emit_op(Op::Dup);
+                            else
+                                emit_op(Op::Payload);
                             Ins store;
                             store.op = Op::Store;
                             store.arg = slot(arm.binding);
@@ -500,19 +537,19 @@ namespace npp::vm {
             c.emit_op(Op::Ret);
             c.slots.pop_back();
 
-            bool jitAdd = false;
+            jit::BinaryOp jitBinary = jit::BinaryOp::None;
             if (f.params.size() == 2 && f.body && f.body->statements.size() == 1) {
                 if (auto* ret = dynamic_cast<ReturnStmt*>(f.body->statements[0].get())) {
                     if (auto* bin = dynamic_cast<BinaryExpr*>(ret->expr.get())) {
                         auto* a = dynamic_cast<VarExpr*>(bin->lhs.get());
                         auto* b = dynamic_cast<VarExpr*>(bin->rhs.get());
-                        jitAdd = bin->op == TokenKind::Plus && a && b &&
-                                 a->name == f.params[0].name && b->name == f.params[1].name;
+                        if (a && b && a->name == f.params[0].name && b->name == f.params[1].name)
+                            jitBinary = jitBinaryOp(bin->op);
                     }
                 }
             }
             c.out.funcs[f.name] =
-                FuncInfo{entry, static_cast<std::uint32_t>(f.params.size()), idx, jitAdd};
+                FuncInfo{entry, static_cast<std::uint32_t>(f.params.size()), idx, jitBinary};
         }
         return std::move(c.out);
     }
@@ -620,6 +657,13 @@ namespace npp::vm {
                 stack.back() = Value::boolean(a.i == b.i);
                 break;
             }
+            case Op::EqB: {
+                const auto b = stack.back();
+                stack.pop_back();
+                const auto& a = stack.back();
+                stack.back() = Value::boolean(a.b == b.b);
+                break;
+            }
             case Op::LtI: {
                 const auto b = stack.back();
                 stack.pop_back();
@@ -661,10 +705,18 @@ namespace npp::vm {
                     stack.pop_back();
                 }
                 std::reverse(args.begin(), args.end());
-                if (jit::available() && target->jitAdd && args.size() == 2 &&
-                    args[0].kind == Value::Kind::I64 && args[1].kind == Value::Kind::I64) {
-                    if (auto fn = jit::add()) {
-                        stack.push_back(Value::i64(fn(args[0].i, args[1].i)));
+                if (jit::available() && target->jitBinary != jit::BinaryOp::None &&
+                    args.size() == 2 && args[0].kind == Value::Kind::I64 &&
+                    args[1].kind == Value::Kind::I64) {
+                    if (target->jitBinary == jit::BinaryOp::Div && args[1].i == 0)
+                        throw std::runtime_error("[runtime NX5001] division by zero");
+                    if (auto fn = jit::binary(target->jitBinary)) {
+                        const std::int64_t result = fn(args[0].i, args[1].i);
+                        if (target->jitBinary == jit::BinaryOp::Eq ||
+                            target->jitBinary == jit::BinaryOp::Lt)
+                            stack.push_back(Value::boolean(result != 0));
+                        else
+                            stack.push_back(Value::i64(result));
                         break;
                     }
                 }

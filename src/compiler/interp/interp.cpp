@@ -20,6 +20,23 @@ namespace npp::interp {
             return buf;
         }
 
+        bool valuesEqual(const Value& a, const Value& b) {
+            if (a.kind != b.kind)
+                return false;
+            switch (a.kind) {
+            case Value::Kind::I64:
+                return a.i == b.i;
+            case Value::Kind::F64:
+                return a.f == b.f;
+            case Value::Kind::Bool:
+                return a.b == b.b;
+            case Value::Kind::Str:
+                return a.s == b.s;
+            default:
+                return false;
+            }
+        }
+
         Value copy_value(const Value& v) {
             if (v.kind == Value::Kind::Struct && v.items) {
                 Values fields;
@@ -456,7 +473,7 @@ namespace npp::interp {
                     hit = subject.kind == Value::Kind::Enum && subject.name == ev->enumName &&
                           subject.s == ev->variant;
                 } else if (arm.pattern) {
-                    hit = truthy(eval(arm.pattern.get())) == truthy(subject);
+                    hit = valuesEqual(subject, eval(arm.pattern.get()));
                 }
                 if (!hit)
                     continue;
