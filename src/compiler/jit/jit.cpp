@@ -1,7 +1,7 @@
 #include "jit/jit.hpp"
 
 #ifdef NPP_ENABLE_JIT
-extern "C" void* npp_jit_compile_add();
+extern "C" void* npp_jit_compile_binary(std::int32_t op);
 #endif
 
 namespace npp::jit {
@@ -14,13 +14,19 @@ namespace npp::jit {
 #endif
     }
 
-    AddFn add() {
+    BinaryFn binary(BinaryOp op) {
 #ifdef NPP_ENABLE_JIT
-        static AddFn fn = reinterpret_cast<AddFn>(npp_jit_compile_add());
-        return fn;
+        if (op == BinaryOp::None)
+            return nullptr;
+        return reinterpret_cast<BinaryFn>(npp_jit_compile_binary(static_cast<std::int32_t>(op)));
 #else
+        (void)op;
         return nullptr;
 #endif
+    }
+
+    AddFn add() {
+        return binary(BinaryOp::Add);
     }
 
 } // namespace npp::jit

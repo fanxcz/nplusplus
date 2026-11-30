@@ -354,7 +354,8 @@ include(GNUInstallDirs)
 target_compile_definitions(npp PRIVATE NPP_INSTALL_RUNTIME_DIR="${CMAKE_INSTALL_FULL_DATADIR}/npp/runtime")
 install(TARGETS npp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS npp_embed ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
-install(FILES src/embed/npp_embed.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES src/embed/npp_embed.h src/embed/npp_embed_cpp.hpp
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 # The runtime is one translation unit assembled from topic files, so the
 # whole directory (runtime.cpp/runtime.c plus every *.inc part) must ship.
 install(DIRECTORY src/runtime/
@@ -508,6 +509,12 @@ if (NPP_BUILD_TESTS)
   add_executable(npp_embed_test tests/embed_smoke.cpp)
   target_link_libraries(npp_embed_test PRIVATE npp_embed)
   add_test(NAME npp_embed_test COMMAND npp_embed_test)
+
+  add_executable(npp_embed_cpp_test tests/embed_cpp_smoke.cpp)
+  target_link_libraries(npp_embed_cpp_test PRIVATE npp_embed)
+  target_compile_features(npp_embed_cpp_test PRIVATE cxx_std_17)
+  add_test(NAME npp_embed_cpp_test COMMAND npp_embed_cpp_test)
+  set_tests_properties(npp_embed_cpp_test PROPERTIES TIMEOUT 30)
 
   add_test(NAME npp_tests COMMAND npp_tests)
   add_test(NAME npp_version_smoke COMMAND $<TARGET_FILE:npp> --version)
@@ -992,6 +999,13 @@ if (NPP_BUILD_TESTS)
             -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
             -P ${CMAKE_SOURCE_DIR}/tests/jit_golden.cmake)
     set_tests_properties(npp_jit_golden PROPERTIES TIMEOUT 120)
+
+    add_test(NAME npp_jit_binary
+        COMMAND ${CMAKE_COMMAND}
+            -DNPP_BIN=$<TARGET_FILE:npp>
+            -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -P ${CMAKE_SOURCE_DIR}/tests/jit_binary.cmake)
+    set_tests_properties(npp_jit_binary PROPERTIES TIMEOUT 60)
   endif()
 
   set(JIT_FUZZ_ARG "")

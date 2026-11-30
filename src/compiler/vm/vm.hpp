@@ -1,4 +1,5 @@
 #pragma once
+#include "jit/jit.hpp"
 #include "ast/ast.hpp"
 #include "interp/value.hpp"
 
@@ -27,6 +28,7 @@ namespace npp::vm {
         DivI,
         DivF,
         EqI,
+        EqB,
         LtI,
         Not,
         Jmp,
@@ -71,7 +73,7 @@ namespace npp::vm {
         std::uint32_t entry = 0;
         std::uint32_t arity = 0;
         std::uint32_t locals = 0;
-        bool jitAdd = false;
+        jit::BinaryOp jitBinary = jit::BinaryOp::None;
     };
 
     struct Bytecode {

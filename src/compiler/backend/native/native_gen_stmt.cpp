@@ -1195,10 +1195,13 @@ namespace npp::native {
         }
 
         void Generator::genMatch(const MatchStmt* m) {
-            // The matched enum value (a {tag, payload} block pointer) lives in
-            // a hidden slot; each arm compares the tag and binds the payload.
+            // The matched value lives in a hidden slot. Enum values are
+            // {tag, payload} blocks; integer and bool values are scalars.
             const std::string& valName = matchValueNames_.at(m);
             const std::int64_t valOff = slotOff(slots_.at(valName));
+            const Type matchedType = exprType(m->value.get());
+            const bool scalarMatch =
+                isIntegerType(matchedType.kind) || matchedType.kind == TypeKind::Bool;
             genExpr(m->value.get());
             out_.movRbpFromRax(valOff);
 
@@ -1215,7 +1218,24 @@ namespace npp::native {
                     out_.def(nextTests[k - 1]);
 
                 const bool unconditional = arm.wildcard || !arm.pattern;
-                if (!unconditional) {
+                if (!unconditional && scalarMatch) {
+                    out_.movRaxFromRbp(valOff);
+                    if (const auto* be = dynamic_cast<const BoolExpr*>(arm.pattern.get())) {
+                        out_.cmpRaxImm8(be->value ? 1 : 0);
+                    } else if (const auto* ie = dynamic_cast<const IntExpr*>(arm.pattern.get())) {
+                        const std::uint64_t magnitude = ie->value;
+                        const std::int64_t literal = ie->negative
+                                                         ? -static_cast<std::int64_t>(magnitude)
+                                                         : static_cast<std::int64_t>(magnitude);
+                        if (literal >= 0 && literal <= 0xFFFFFFFFull)
+                            out_.cmpRaxImm32(static_cast<std::uint32_t>(literal));
+                        else {
+                            out_.movR11Imm64(static_cast<std::uint64_t>(literal));
+                            out_.cmpRaxR11();
+                        }
+                    }
+                    out_.jcc(J_NE, next);
+                } else if (!unconditional) {
                     const auto* ev = static_cast<const EnumVariantExpr*>(arm.pattern.get());
                     const std::int64_t tag = enumTag(ev->enumName, ev->variant);
                     out_.movRaxFromRbp(valOff);
@@ -1242,7 +1262,7 @@ namespace npp::native {
                     }
                     const std::int64_t bindOff = slotOff(slots_.at(arm.binding));
                     out_.movRaxFromRbp(valOff);
-                    if (!unconditional || arm.pattern) {
+                    if (!scalarMatch && (!unconditional || arm.pattern)) {
                         // Variant arm: payload lives at [block+8].
                         out_.movRcxRax();
                         out_.movRaxFromRcxOff(8);
