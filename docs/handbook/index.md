@@ -40,6 +40,8 @@ Compiled output uses either `--backend llvm` for the full language or
 
 - [Embedding guide](embedding-guide.md) — the C API in
   `src/embed/npp_embed.h`: register, load, reload, call, instruction budgets.
+- [C++ embedding](embedding-cpp.md) — RAII wrapper over the C API with
+  exceptions, budgets, host functions and hot reload.
 - [Tooling](tooling.md) — CLI commands, `npp.toml`, LSP and editor setup.
 - [Deployment](deployment.md) — installers, checksum verification, shipping
   scripts with an application, version pinning.

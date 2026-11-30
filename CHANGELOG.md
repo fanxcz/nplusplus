@@ -15,9 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stack VM and VM bytecode. `npp run` now uses the VM by default, with a
   configurable instruction budget for embedded use.
 - Optional Cranelift JIT adapter (`NPP_ENABLE_JIT=ON`, `--jit`). Rust is not
-  required for the normal binary; the JIT covers a small documented subset.
+  required for the normal binary; the JIT lowers two-argument integer functions
+  with `+`, `-`, `*`, `/`, `==` or `<` in their return expression.
 - C embedding API (`src/embed/npp_embed.h`) with register/load/reload/call,
   instruction budgets and a `npp new --template embed` project template.
+  A header-only C++17 RAII wrapper (`src/embed/npp_embed_cpp.hpp`) adds
+  exceptions, callable host functions and safe result copying.
+- Native backend now accepts `match` over integer and bool scalars with
+  literal patterns, wildcard and guards. The VM and tree interpreter were
+  corrected to compare matched values by type instead of truthiness, and all
+  modes share the new `scalar_match` golden case.
 - Static documentation site generated from `docs/` by `scripts/build_site.py`
   and published to https://fanxcz.github.io/nplusplus/.
 - A large reference handbook under `docs/handbook/`: migration from Lua,

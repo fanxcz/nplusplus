@@ -28,6 +28,7 @@ The static site is built from these files by `scripts/build_site.py` and deploye
 | [Migration from Lua](handbook/migration-from-lua.md) | Porting game scripts, type and table mapping |
 | [Your first game](handbook/your-first-game.md) | Complete small game from project to binary |
 | [Embedding guide](handbook/embedding-guide.md) | C API, host functions, budgets, hot reload |
+| [C++ embedding](handbook/embedding-cpp.md) | RAII wrapper, exceptions, host functions |
 | [Interpreter guide](handbook/interpreter-guide.md) | Tree-walking mode, golden contract, debugging |
 | [VM guide](handbook/vm-guide.md) | Default `npp run`, bytecode, instruction budget |
 | [JIT guide](handbook/jit-guide.md) | Optional Cranelift path and supported subset |
