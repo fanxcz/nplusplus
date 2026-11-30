@@ -58,6 +58,10 @@ namespace npp::vm {
             Bytecode out;
             ::npp::Program* ast = nullptr;
             std::vector<std::unordered_map<std::string, std::uint32_t>> slots;
+            // Parallel to slots.back(): which locals hold string values. The
+            // compiler needs this to emit AddS for `name + str_i64(value)` and
+            // similar expressions instead of treating them as integer addition.
+            std::vector<std::vector<std::uint8_t>> stringSlots;
             std::vector<std::vector<Ins>> deferredCalls;
 
             std::uint32_t field_index(const std::string& type, const std::string& field) {
@@ -89,6 +93,55 @@ namespace npp::vm {
                 if (found == map.end())
                     throw std::runtime_error("VM: unknown local " + name);
                 return found->second;
+            }
+
+            bool exprIsString(Expr* e) {
+                if (!e)
+                    return false;
+                if (dynamic_cast<StringExpr*>(e))
+                    return true;
+                if (auto* v = dynamic_cast<VarExpr*>(e)) {
+                    auto found = slots.back().find(v->name);
+                    if (found != slots.back().end())
+                        return stringSlots.back()[found->second] != 0;
+                    return false;
+                }
+                if (auto* c = dynamic_cast<CallExpr*>(e)) {
+                    const std::string& name = c->callee;
+                    return name == "str_i64" || name == "str_f64" || name == "str_bool" ||
+                           name.rfind("string.", 0) == 0;
+                }
+                return false;
+            }
+
+            void collectStringSlots(Block* b,
+                                    const std::unordered_map<std::string, std::uint32_t>& map,
+                                    std::vector<std::uint8_t>& flags) {
+                if (!b)
+                    return;
+                for (auto& s : b->statements) {
+                    if (auto* l = dynamic_cast<LetStmt*>(s.get())) {
+                        auto found = map.find(l->name);
+                        const bool stringInit =
+                            dynamic_cast<StringExpr*>(l->init.get()) ||
+                            (l->init && dynamic_cast<CallExpr*>(l->init.get()) &&
+                             (dynamic_cast<CallExpr*>(l->init.get())->callee == "str_i64" ||
+                              dynamic_cast<CallExpr*>(l->init.get())->callee == "str_f64" ||
+                              dynamic_cast<CallExpr*>(l->init.get())->callee == "str_bool"));
+                        if (found != map.end() && (l->type.kind == TypeKind::String || stringInit))
+                            flags[found->second] = 1;
+                    } else if (auto* i = dynamic_cast<IfStmt*>(s.get())) {
+                        collectStringSlots(i->thenBlock.get(), map, flags);
+                        collectStringSlots(i->elseBlock.get(), map, flags);
+                    } else if (auto* loop = dynamic_cast<WhileStmt*>(s.get())) {
+                        collectStringSlots(loop->body.get(), map, flags);
+                    } else if (auto* match = dynamic_cast<MatchStmt*>(s.get())) {
+                        for (auto& arm : match->arms)
+                            collectStringSlots(arm.body.get(), map, flags);
+                    } else if (dynamic_cast<Block*>(s.get())) {
+                        collectStringSlots(static_cast<Block*>(s.get()), map, flags);
+                    }
+                }
             }
 
             void expr(Expr* e) {
@@ -171,8 +224,7 @@ namespace npp::vm {
                     expr(b->rhs.get());
                     const bool floating = dynamic_cast<FloatExpr*>(b->lhs.get()) ||
                                           dynamic_cast<FloatExpr*>(b->rhs.get());
-                    const bool text = dynamic_cast<StringExpr*>(b->lhs.get()) ||
-                                      dynamic_cast<StringExpr*>(b->rhs.get());
+                    const bool text = exprIsString(b->lhs.get()) || exprIsString(b->rhs.get());
                     switch (b->op) {
                     case TokenKind::Plus:
                         emit_op(text ? Op::AddS : floating ? Op::AddF : Op::AddI);
@@ -525,10 +577,23 @@ namespace npp::vm {
             collect_locals(f.body.get(), names);
 
             std::unordered_map<std::string, std::uint32_t> map;
+            // Parameters must occupy slots 0..arity-1 in declaration order:
+            // the call path copies arguments into those positions.
             std::uint32_t idx = 0;
+            for (auto& p : f.params)
+                map[p.name] = idx++;
             for (auto& name : names)
-                map[name] = idx++;
+                if (!map.contains(name))
+                    map[name] = idx++;
+            std::vector<std::uint8_t> flags(map.size(), 0);
+            for (auto& p : f.params) {
+                auto found = map.find(p.name);
+                if (found != map.end() && p.type.kind == TypeKind::String)
+                    flags[found->second] = 1;
+            }
+            c.collectStringSlots(f.body.get(), map, flags);
             c.slots.push_back(std::move(map));
+            c.stringSlots.push_back(std::move(flags));
             c.deferredCalls.clear();
             c.block(f.body.get());
             for (auto it = c.deferredCalls.rbegin(); it != c.deferredCalls.rend(); ++it)
@@ -536,6 +601,7 @@ namespace npp::vm {
                     c.emit(ins);
             c.emit_op(Op::Ret);
             c.slots.pop_back();
+            c.stringSlots.pop_back();
 
             jit::BinaryOp jitBinary = jit::BinaryOp::None;
             if (f.params.size() == 2 && f.body && f.body->statements.size() == 1) {
