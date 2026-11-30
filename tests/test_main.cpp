@@ -894,11 +894,17 @@ int main() {
             npp::SemanticAnalyzer().analyze(r);
             if (!npp::native::supports(r, reason))
                 return 10;
-            // ...while constructs outside the subset are still rejected
-            // (enums and enum match are supported; non-enum match is not).
-            auto s2 = parse("fn main(){ let x: i64 = 1; match x { _ => { print(1) } } }");
+            // ...and scalar match with literal patterns is supported now.
+            auto s2 = parse("fn main(){ let x: i64 = 1; match x { 1 => { print(1) } "
+                            "_ => { print(2) } } }");
             npp::SemanticAnalyzer().analyze(s2);
-            if (npp::native::supports(s2, reason))
+            if (!npp::native::supports(s2, reason))
+                return 10;
+            // Range patterns still need the LLVM backend.
+            auto s3 = parse("fn main(){ let x: i64 = 1; match x { 1..3 => { print(1) } "
+                            "_ => { print(2) } } }");
+            npp::SemanticAnalyzer().analyze(s3);
+            if (npp::native::supports(s3, reason))
                 return 10;
             // ...and strings are accepted.
             auto s = parse("fn main(){ let name = \"N++\"; print(\"Hello, \" + name); print(name "
