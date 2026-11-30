@@ -168,8 +168,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
-          git checkout --detach "$TAG"
+          # checkout@v5 already has the tag locally on a tag push; writing it
+          # again with a refspec would be rejected as "would clobber existing tag".
+          git fetch --depth=1 origin "refs/tags/$TAG"
+          git checkout --detach FETCH_HEAD
 
       - name: Verify changelog section
         env:
