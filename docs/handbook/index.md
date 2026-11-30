@@ -78,5 +78,5 @@ for POSIX shells, `powershell` for Windows, `c` for the embedding API and
 `cmake` for build configuration. Commands assume a release build in `build/`
 and a project directory created with `npp new`.
 
-Released versions are listed under [release notes](../releases/v2.1.0.md).
-The current version is 2.1.0.
+Released versions are listed under [release notes](../releases/v2.1.1.md).
+The current version is 2.1.1.

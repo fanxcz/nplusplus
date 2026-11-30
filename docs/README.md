@@ -15,7 +15,7 @@ The static site is built from these files by `scripts/build_site.py` and deploye
 - [Cheat sheet](cheatsheet.md) — CLI, builtins and stdlib at a glance
 - [Guides](guides/index.md) — task-oriented walkthroughs (graphics, audio, game loop, UI)
 - [Handbook](handbook/index.md) — long-form guide to modes, migration, embedding and troubleshooting
-- [Release notes](releases/v2.1.0.md) — latest release (2.1.0)
+- [Release notes](releases/v2.1.1.md) — latest release (2.1.1)
 - [2.0.4 notes](releases/v2.0.4.md) — native parity report
 - [2.0.0 notes](releases/v2.0.0.md) — generics, backend diagnostics, defined behavior
 
