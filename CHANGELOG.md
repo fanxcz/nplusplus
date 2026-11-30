@@ -5,6 +5,30 @@ All notable changes to N++ are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.1] - 2026-11-30
+
+### Added
+
+- The Cranelift JIT now lowers two-argument integer functions returning `+`,
+  `-`, `*`, `/`, `==` or `<`, not just `a + b`. A guarded division keeps the
+  runtime `NX5001` diagnostic instead of trapping in generated code. New test
+  `npp_jit_binary` checks every supported operation against the VM, and a
+  dedicated Linux workflow builds the adapter with Rust.
+- Header-only C++17 RAII wrapper for the C embedding API
+  (`src/embed/npp_embed_cpp.hpp`): ownership, exceptions, callable host
+  functions, instruction budgets and hot reload.
+- Native `match` accepts integer and bool scalars with literal patterns,
+  wildcard and guards. The VM and tree interpreter now compare matched values
+  by type instead of truthiness; the new `scalar_match` golden case keeps all
+  modes aligned.
+
+### Changed
+
+- Release notes are generated from this changelog by `scripts/release_notes.py`
+  instead of a generic sentence.
+- Windows LLVM installation retries on transient Chocolatey gateway timeouts,
+  and actions/checkout uses the Node 24 release.
+
 ## [2.1.0] - 2026-11-29
 
 ### Added
