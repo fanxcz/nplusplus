@@ -5,7 +5,33 @@ import std.tilemap
 import std.pathfinding2d
 import std.math
 import std.projectile2d
+import std.sprite2d
 
+// The supplied atlas contains five turret families and ten aim directions.
+fn iron_front_sprite_direction_frame(x: f64, y: f64, target_x: f64, target_y: f64) -> i64 {
+    let dx = target_x - x
+    let dy = target_y - y
+    if dx > -0.001 && dx < 0.001 && dy > -0.001 && dy < 0.001 { return 0 }
+    let tau = 6.283185307179586
+    let mut angle = math_atan2(dy, dx) + 1.5707963267948966
+    if angle < 0.0 { angle = angle + tau }
+    if angle >= tau { angle = angle - tau }
+    let mut frame = math_floor(angle * 10.0 / tau + 0.5)
+    if frame >= 10 { frame = 0 }
+    if frame < 0 { frame = 0 }
+    return frame
+}
+
+fn iron_front_sprite_draw(atlas: i64, turret_id: i64, x: f64, y: f64,
+size: f64, target_x: f64, target_y: f64) {
+    if atlas <= 0 || turret_id < 1 || turret_id > 20 || size <= 0.0 { return }
+    let mut family = turret_id - 1
+    while family >= 5 { family = family - 5 }
+    let direction = iron_front_sprite_direction_frame(x, y, target_x, target_y)
+    let frame = direction * 5 + family
+    sprite2d_draw_frame(atlas, x - size / 2.0, y - size / 2.0,
+    size, size, frame, 64, 64, 5)
+}
 
 // Use the platform's real system typeface (Segoe UI on Windows). Keep the
 // compact built-in bitmap renderer as a safe fallback when SDL_ttf is absent.
@@ -351,7 +377,26 @@ fn main() {
     let body_font = gfx_font_default(16)
     let heading_font = gfx_font_default(27)
 
+    let mut turret_atlas = sprite2d_load_texture("assets/iron_front/turrets/iron_front_turrets.png")
+    if turret_atlas <= 0 {
+        turret_atlas = sprite2d_load_texture("assets/iron_front/turrets/iron_front_turrets.bmp")
+    }
+    if turret_atlas <= 0 { print("IRON FRONT: turret atlas unavailable; using built-in fallback art") }
+
+    let sfx_click = gfx_sound_load("assets/iron_front/audio/ui_click.wav")
+    let sfx_gunner = gfx_sound_load("assets/iron_front/audio/gunner.wav")
+    let sfx_rapid = gfx_sound_load("assets/iron_front/audio/rapid.wav")
+    let sfx_artillery = gfx_sound_load("assets/iron_front/audio/artillery.wav")
+    let sfx_impact = gfx_sound_load("assets/iron_front/audio/impact.wav")
+    let sfx_level_clear = gfx_sound_load("assets/iron_front/audio/level_clear.wav")
+    let sfx_base_lost = gfx_sound_load("assets/iron_front/audio/base_lost.wav")
+    if gfx_audio_available() != 0 { gfx_sound_volume(0.62) }
+
     let mut started = false
+    let mut menu_open = true
+    let mut selected_level: i64 = 1
+    let mut highest_unlocked: i64 = 1
+    let mut selected_sector: i64 = 0
     let mut paused = false
     let mut game_over = false
     let mut running = true
@@ -378,52 +423,105 @@ fn main() {
         if engine2d_key_pressed("2") { selected = 2 }
         if engine2d_key_pressed("3") { selected = 3 }
         if engine2d_key_pressed("P") && started && !game_over { paused = !paused }
+        if engine2d_key_pressed("M") && started {
+            menu_open = true
+            started = false
+            paused = false
+            selected_sector = math_floor(to_f64(selected_level - 1) / 25.0)
+        }
 
         if engine2d_mouse_clicked_in(850.0, 238.0, 360.0, 54.0) { selected = 1 }
         if engine2d_mouse_clicked_in(850.0, 302.0, 360.0, 54.0) { selected = 2 }
         if engine2d_mouse_clicked_in(850.0, 366.0, 360.0, 54.0) { selected = 3 }
-        if ! started && engine2d_key_pressed("ENTER") { started = true }
 
-        if (game_over || campaign_won) && engine2d_key_pressed("ENTER") {
-            let _ = ilist_clear(ex)
-            let _ = ilist_clear(ey)
-            let _ = ilist_clear(ehp)
-            let _ = ilist_clear(espeed)
-            let _ = ilist_clear(epath)
-            let _ = ilist_clear(ereward)
-            let _ = ilist_clear(eclass)
-            let _ = ilist_clear(ealive)
-            let _ = ilist_clear(tx)
-            let _ = ilist_clear(ty)
-            let _ = ilist_clear(trange)
-            let _ = ilist_clear(tcooldown)
-            let _ = ilist_clear(trate)
-            let _ = ilist_clear(tdamage)
-            let _ = ilist_clear(tkind)
-            let _ = ilist_clear(ttarget)
-            let _ = ilist_clear(projectile_x)
-            let _ = ilist_clear(projectile_y)
-            let _ = ilist_clear(projectile_vx)
-            let _ = ilist_clear(projectile_vy)
-            let _ = ilist_clear(projectile_damage)
-            let _ = ilist_clear(projectile_lifetime)
-            let _ = ilist_clear(projectile_alive)
-            wave = 1
-            active_sector = 0
-            pathfinding2d_destroy(route)
-            route = build_sector_route(map, map_width, map_height, 0)
-            if route > 0 { route_length = pathfinding2d_length(route) }
-            campaign_won = false
-            wave_total = 8
-            spawned = 0
-            lives = 20
-            credits = 240
-            kills = 0
-            spawn_ms = 700
-            game_over = false
-            paused = false
-            started = true
-            status = "New operation started. Hold the road."
+        if (game_over || campaign_won) && !menu_open && engine2d_key_pressed("ENTER") {
+            menu_open = true
+            started = false
+            selected_sector = math_floor(to_f64(selected_level - 1) / 25.0)
+        }
+
+        // Truck Loader-inspired level select only; the tower-defense gameplay stays intact.
+        if menu_open {
+            if engine2d_mouse_clicked_in(450.0, 151.0, 135.0, 42.0) { selected_sector = 0; selected_level = 1; if sfx_click > 0 { gfx_sound_play(sfx_click, false) } }
+            if engine2d_mouse_clicked_in(597.0, 151.0, 135.0, 42.0) { selected_sector = 1; selected_level = 26; if sfx_click > 0 { gfx_sound_play(sfx_click, false) } }
+            if engine2d_mouse_clicked_in(744.0, 151.0, 135.0, 42.0) { selected_sector = 2; selected_level = 51; if sfx_click > 0 { gfx_sound_play(sfx_click, false) } }
+            if engine2d_mouse_clicked_in(891.0, 151.0, 135.0, 42.0) { selected_sector = 3; selected_level = 76; if sfx_click > 0 { gfx_sound_play(sfx_click, false) } }
+
+            let mut menu_row = 0
+            while menu_row < 5 {
+                let mut menu_col = 0
+                while menu_col < 5 {
+                    let level_number = selected_sector * 25 + menu_row * 5 + menu_col + 1
+                    let card_x = 450 + menu_col * 112
+                    let card_y = 229 + menu_row * 63
+                    if engine2d_mouse_clicked_in(to_f64(card_x), to_f64(card_y), 102.0, 54.0) {
+                        selected_level = level_number
+                        if sfx_click > 0 { gfx_sound_play(sfx_click, false) }
+                    }
+                    menu_col = menu_col + 1
+                }
+                menu_row = menu_row + 1
+            }
+
+            let mut start_requested = false
+            if engine2d_key_pressed("ENTER") { start_requested = true }
+            if engine2d_mouse_clicked_in(1040.0, 592.0, 190.0, 62.0) { start_requested = true }
+            if start_requested {
+                if selected_level <= highest_unlocked {
+                    let _ = ilist_clear(ex)
+                    let _ = ilist_clear(ey)
+                    let _ = ilist_clear(ehp)
+                    let _ = ilist_clear(espeed)
+                    let _ = ilist_clear(epath)
+                    let _ = ilist_clear(ereward)
+                    let _ = ilist_clear(eclass)
+                    let _ = ilist_clear(ealive)
+                    let _ = ilist_clear(tx)
+                    let _ = ilist_clear(ty)
+                    let _ = ilist_clear(trange)
+                    let _ = ilist_clear(tcooldown)
+                    let _ = ilist_clear(trate)
+                    let _ = ilist_clear(tdamage)
+                    let _ = ilist_clear(tkind)
+                    let _ = ilist_clear(ttarget)
+                    let _ = ilist_clear(projectile_x)
+                    let _ = ilist_clear(projectile_y)
+                    let _ = ilist_clear(projectile_vx)
+                    let _ = ilist_clear(projectile_vy)
+                    let _ = ilist_clear(projectile_damage)
+                    let _ = ilist_clear(projectile_lifetime)
+                    let _ = ilist_clear(projectile_alive)
+                    wave = selected_level
+                    active_sector = math_floor(to_f64(wave - 1) / 25.0)
+                    pathfinding2d_destroy(route)
+                    route = build_sector_route(map, map_width, map_height, active_sector % 4)
+                    if route > 0 {
+                        route_length = pathfinding2d_length(route)
+                        wave_total = 6 + wave * 2
+                        if wave_total > 150 { wave_total = 150 }
+                        spawned = 0
+                        lives = 20
+                        credits = 240
+                        kills = 0
+                        spawn_ms = 700
+                        game_over = false
+                        campaign_won = false
+                        paused = false
+                        started = true
+                        menu_open = false
+                        status = "Operation deployed. Defend the supply route."
+                        status_ms = 1800
+                        if sfx_click > 0 { gfx_sound_play(sfx_click, false) }
+                    } else {
+                        status = "Route generation failed. Select another operation."
+                        status_ms = 2200
+                    }
+                } else {
+                    status = "This level is locked. Clear the previous mission first."
+                    status_ms = 2200
+                    if sfx_click > 0 { gfx_sound_play(sfx_click, false) }
+                }
+            }
         }
 
         if status_ms > 0 { status_ms = status_ms - frame_ms }
@@ -476,6 +574,7 @@ fn main() {
                                 tdamage, tkind, ttarget, place_x, place_y,
                                 range, rate, damage, selected) {
                                     credits = credits - cost
+                                    if sfx_click > 0 { gfx_sound_play(sfx_click, false) }
                                     status = "Turret deployed. Defend the supply route."
                                     status_ms = 1600
                                 } else {
@@ -582,6 +681,7 @@ fn main() {
                                 let target_y = to_f64(ilist_get(ey, target_index)) / 100.0
                                 if projectile2d_hits_circle(moved_shot, target_x, target_y, 12.0) {
                                     let new_hp = ilist_get(ehp, target_index) - moved_shot.damage
+                                    if sfx_impact > 0 { gfx_sound_play(sfx_impact, false) }
                                     let _ = ilist_set_checked(ehp, target_index, new_hp)
                                     if new_hp <= 0 {
                                         let _ = ilist_set_checked(ealive, target_index, 0)
@@ -643,6 +743,10 @@ fn main() {
                             to_i64(turret_x * 100.0), to_i64(turret_y * 100.0),
                             to_i64(velocity_x * 100.0), to_i64(velocity_y * 100.0),
                             ilist_get(tdamage, tower_index)) {
+                                let shot_kind = ilist_get(tkind, tower_index)
+                                if shot_kind == 1 && sfx_gunner > 0 { gfx_sound_play(sfx_gunner, false) }
+                                if shot_kind == 2 && sfx_rapid > 0 { gfx_sound_play(sfx_rapid, false) }
+                                if shot_kind == 3 && sfx_artillery > 0 { gfx_sound_play(sfx_artillery, false) }
                                 let _ = ilist_set_checked(ttarget, tower_index, best_enemy)
                                 let _ = ilist_set_checked(tcooldown, tower_index, ilist_get(trate, tower_index))
                             } else {
@@ -663,6 +767,8 @@ fn main() {
                 enemy_index = enemy_index + 1
             }
             if spawned >= wave_total && living == 0 {
+                if wave < 100 { highest_unlocked = wave + 1 } else { highest_unlocked = 100 }
+                if sfx_level_clear > 0 { gfx_sound_play(sfx_level_clear, false) }
                 wave = wave + 1
                 spawned = 0
                 spawn_ms = 1600
@@ -670,11 +776,14 @@ fn main() {
                 if wave > 100 {
                     campaign_won = true
                     started = false
+                    menu_open = true
+                    selected_level = 100
+                    selected_sector = 3
                     status = "Campaign complete. The front is secure."
                 } else {
                     wave_total = 6 + wave * 2
                     if wave_total > 150 { wave_total = 150 }
-                    let next_sector = math_floor(to_f64(wave - 1) / 10.0)
+                    let next_sector = math_floor(to_f64(wave - 1) / 25.0)
                     if next_sector != active_sector {
                         active_sector = next_sector
                         pathfinding2d_destroy(route)
@@ -685,7 +794,14 @@ fn main() {
                     status_ms = 2200
                 }
             }
-            if lives <= 0 { lives = 0; game_over = true }
+            if lives <= 0 {
+                lives = 0
+                game_over = true
+                started = false
+                menu_open = true
+                selected_sector = math_floor(to_f64(selected_level - 1) / 25.0)
+                if sfx_base_lost > 0 { gfx_sound_play(sfx_base_lost, false) }
+            }
         }
 
         // Battlefield header and map.
@@ -730,7 +846,11 @@ fn main() {
                 target_y = to_f64(ilist_get(ey, target)) / 100.0
                 has_target = true
             }
-            draw_turret_model(turret_x, turret_y, kind, target_x, target_y, has_target)
+            if turret_atlas > 0 {
+                iron_front_sprite_draw(turret_atlas, kind, turret_x, turret_y, 58.0, target_x, target_y)
+            } else {
+                draw_turret_model(turret_x, turret_y, kind, target_x, target_y, has_target)
+            }
             tower_index = tower_index + 1
         }
 
@@ -792,35 +912,157 @@ fn main() {
         ui_text(body_font, heading_font, 856.0, 582.0, 1.0, "P pause   |   ESC exit   |   ENTER start/retry", 0.45, 0.56, 0.55, 1.0)
         ui_text(body_font, heading_font, 856.0, 620.0, 1.05, status, 0.87, 0.83, 0.64, 1.0)
 
-        if ! started && !campaign_won {
-            engine2d_draw_rect(170.0, 250.0, 500.0, 150.0, 0.025, 0.04, 0.05, 0.94)
-            ui_text(body_font, heading_font, 220.0, 282.0, 2.1, "IRON FRONT", 0.88, 0.78, 0.51, 1.0)
-            ui_text(body_font, heading_font, 220.0, 326.0, 1.25, "Deploy defenses. Stop every hostile convoy.", 0.78, 0.83, 0.77, 1.0)
-            ui_text(body_font, heading_font, 220.0, 360.0, 1.4, "PRESS ENTER TO BEGIN", 0.54, 0.86, 0.68, 1.0)
-        }
         if paused {
             engine2d_draw_rect(265.0, 310.0, 360.0, 90.0, 0.025, 0.04, 0.05, 0.96)
             ui_text(body_font, heading_font, 370.0, 342.0, 2.0, "PAUSED", 0.85, 0.81, 0.63, 1.0)
             ui_text(body_font, heading_font, 322.0, 375.0, 1.0, "Press P to resume", 0.75, 0.82, 0.76, 1.0)
         }
-        if campaign_won {
-            engine2d_draw_rect(190.0, 245.0, 570.0, 190.0, 0.025, 0.07, 0.055, 0.97)
-            ui_text(body_font, heading_font, 250.0, 278.0, 2.2, "CAMPAIGN WON", 0.55, 0.92, 0.68, 1.0)
-            ui_text(body_font, heading_font, 250.0, 330.0, 1.25, "100 levels secured. The front is yours.", 0.85, 0.88, 0.78, 1.0)
-            ui_text(body_font, heading_font, 250.0, 375.0, 1.2, "PRESS ENTER TO PLAY AGAIN", 0.76, 0.82, 0.68, 1.0)
+
+        if menu_open {
+            // Industrial mission board. Only the level-selection menu is inspired by Truck Loader.
+            engine2d_draw_rect(0.0, 0.0, 1280.0, 720.0, 0.035, 0.055, 0.052, 1.0)
+            engine2d_draw_rect(0.0, 0.0, 1280.0, 88.0, 0.055, 0.078, 0.072, 1.0)
+            engine2d_draw_rect(0.0, 84.0, 1280.0, 4.0, 0.68, 0.48, 0.22, 1.0)
+            ui_text(body_font, heading_font, 34.0, 21.0, 2.55, "IRON FRONT", 0.89, 0.82, 0.61, 1.0)
+            ui_text(body_font, heading_font, 330.0, 31.0, 1.25, "CAMPAIGN OPERATIONS  /  MISSION SELECT", 0.71, 0.78, 0.70, 1.0)
+            ui_text(body_font, heading_font, 1050.0, 32.0, 1.05, "100 STAGES", 0.76, 0.82, 0.70, 1.0)
+
+            engine2d_draw_rect(28.0, 112.0, 382.0, 568.0, 0.075, 0.095, 0.085, 1.0)
+            engine2d_draw_rect(28.0, 112.0, 382.0, 5.0, 0.69, 0.51, 0.25, 1.0)
+            ui_text(body_font, heading_font, 54.0, 139.0, 1.55, "TACTICAL BRIEFING", 0.84, 0.84, 0.72, 1.0)
+            engine2d_draw_rect(54.0, 184.0, 330.0, 166.0, 0.10, 0.13, 0.11, 1.0)
+            engine2d_draw_rect(75.0, 260.0, 285.0, 34.0, 0.26, 0.29, 0.23, 1.0)
+            engine2d_draw_rect(111.0, 228.0, 205.0, 45.0, 0.32, 0.37, 0.29, 1.0)
+            engine2d_draw_rect(164.0, 214.0, 96.0, 28.0, 0.39, 0.43, 0.32, 1.0)
+            engine2d_draw_circle(140.0, 297.0, 23.0, 0.045, 0.055, 0.05, 1.0)
+            engine2d_draw_circle(292.0, 297.0, 23.0, 0.045, 0.055, 0.05, 1.0)
+            engine2d_draw_line(213.0, 226.0, 267.0, 192.0, 8.0, 0.42, 0.47, 0.35, 1.0)
+            engine2d_draw_circle(270.0, 190.0, 10.0, 0.76, 0.62, 0.35, 1.0)
+            ui_text(body_font, heading_font, 55.0, 373.0, 1.2, "SELECTED MISSION", 0.55, 0.65, 0.57, 1.0)
+            ui_text(body_font, heading_font, 55.0, 404.0, 2.0, "LEVEL  " + str_i64(selected_level), 0.94, 0.80, 0.52, 1.0)
+            let mut mission_status = "LOCKED"
+            if selected_level < highest_unlocked { mission_status = "COMPLETED" }
+            if selected_level == highest_unlocked { mission_status = "READY TO DEPLOY" }
+            ui_text(body_font, heading_font, 55.0, 449.0, 1.25, mission_status, 0.69, 0.82, 0.63, 1.0)
+            ui_text(body_font, heading_font, 55.0, 492.0, 1.0, "Clear a mission to unlock the next one.", 0.72, 0.77, 0.70, 1.0)
+            ui_text(body_font, heading_font, 55.0, 519.0, 1.0, "Choose any completed stage to replay it.", 0.72, 0.77, 0.70, 1.0)
+            engine2d_draw_rect(55.0, 574.0, 326.0, 12.0, 0.13, 0.16, 0.14, 1.0)
+            engine2d_draw_rect(55.0, 574.0, 326.0 * to_f64(highest_unlocked) / 100.0, 12.0, 0.72, 0.56, 0.29, 1.0)
+            ui_text(body_font, heading_font, 55.0, 608.0, 1.0, "UNLOCKED  " + str_i64(highest_unlocked) + " / 100", 0.83, 0.83, 0.72, 1.0)
+            ui_text(body_font, heading_font, 55.0, 646.0, 0.95, "ENTER: deploy   |   ESC: quit", 0.55, 0.64, 0.58, 1.0)
+
+            engine2d_draw_rect(426.0, 112.0, 824.0, 568.0, 0.075, 0.095, 0.085, 1.0)
+            engine2d_draw_rect(426.0, 112.0, 824.0, 5.0, 0.69, 0.51, 0.25, 1.0)
+            ui_text(body_font, heading_font, 450.0, 130.0, 1.45, "SELECT OPERATION", 0.84, 0.84, 0.72, 1.0)
+            let mut sector_names = "FRONTLINE"
+            if selected_sector == 1 { sector_names = "IRON DISTRICT" }
+            if selected_sector == 2 { sector_names = "DUSTLANDS" }
+            if selected_sector == 3 { sector_names = "LAST FORTRESS" }
+            let mut tab = 0
+            while tab < 4 {
+                let tab_x = 450 + tab * 147
+                let mut tab_r = 0.12
+                let mut tab_g = 0.15
+                let mut tab_b = 0.13
+                if tab == selected_sector { tab_r = 0.36; tab_g = 0.31; tab_b = 0.20 }
+                engine2d_draw_rect(to_f64(tab_x), 151.0, 135.0, 42.0, tab_r, tab_g, tab_b, 1.0)
+                let tab_label = "OPERATION  " + str_i64(tab + 1)
+                ui_text(body_font, heading_font, to_f64(tab_x + 12), 164.0, 1.0, tab_label, 0.88, 0.83, 0.66, 1.0)
+                tab = tab + 1
+            }
+            ui_text(body_font, heading_font, 450.0, 205.0, 1.05, sector_names + "  /  25 STAGES", 0.60, 0.70, 0.60, 1.0)
+
+            let mut path_row = 0
+            while path_row < 5 {
+                let mut path_col = 0
+                while path_col < 4 {
+                    let mut line_col = path_col
+                    if path_row % 2 == 1 { line_col = 4 - path_col }
+                    let x1 = 450 + line_col * 112 + 51
+                    let x2 = 450 + (line_col + 1) * 112 + 51
+                    let y1 = 229 + path_row * 63 + 27
+                    engine2d_draw_line(to_f64(x1), to_f64(y1), to_f64(x2), to_f64(y1), 5.0, 0.22, 0.29, 0.24, 1.0)
+                    path_col = path_col + 1
+                }
+                if path_row < 4 {
+                    let mut edge_col = 4
+                    if path_row % 2 == 1 { edge_col = 0 }
+                    let edge_x = 450 + edge_col * 112 + 51
+                    let edge_y1 = 229 + path_row * 63 + 27
+                    let edge_y2 = edge_y1 + 63
+                    engine2d_draw_line(to_f64(edge_x), to_f64(edge_y1), to_f64(edge_x), to_f64(edge_y2), 5.0, 0.22, 0.29, 0.24, 1.0)
+                }
+                path_row = path_row + 1
+            }
+
+            let mut draw_row = 0
+            while draw_row < 5 {
+                let mut draw_col = 0
+                while draw_col < 5 {
+                    let level_number = selected_sector * 25 + draw_row * 5 + draw_col + 1
+                    let card_x = 450 + draw_col * 112
+                    let card_y = 229 + draw_row * 63
+                    let mut card_r = 0.13
+                    let mut card_g = 0.16
+                    let mut card_b = 0.14
+                    if level_number < highest_unlocked { card_r = 0.15; card_g = 0.28; card_b = 0.20 }
+                    if level_number == highest_unlocked { card_r = 0.38; card_g = 0.30; card_b = 0.17 }
+                    if level_number > highest_unlocked { card_r = 0.095; card_g = 0.115; card_b = 0.105 }
+                    engine2d_draw_rect(to_f64(card_x), to_f64(card_y), 102.0, 54.0, card_r, card_g, card_b, 1.0)
+                    if level_number == selected_level {
+                        engine2d_draw_rect(to_f64(card_x), to_f64(card_y), 102.0, 3.0, 0.94, 0.72, 0.39, 1.0)
+                        engine2d_draw_rect(to_f64(card_x), to_f64(card_y + 51), 102.0, 3.0, 0.94, 0.72, 0.39, 1.0)
+                    }
+                    ui_text(body_font, heading_font, to_f64(card_x + 40), to_f64(card_y + 8), 1.55, str_i64(level_number), 0.93, 0.88, 0.75, 1.0)
+                    if level_number < highest_unlocked {
+                        ui_text(body_font, heading_font, to_f64(card_x + 13), to_f64(card_y + 34), 0.78, "CLEARED", 0.62, 0.86, 0.67, 1.0)
+                    } else if level_number == highest_unlocked {
+                        ui_text(body_font, heading_font, to_f64(card_x + 14), to_f64(card_y + 34), 0.78, "AVAILABLE", 0.95, 0.80, 0.52, 1.0)
+                    } else {
+                        ui_text(body_font, heading_font, to_f64(card_x + 21), to_f64(card_y + 34), 0.78, "LOCKED", 0.52, 0.57, 0.51, 1.0)
+                    }
+                    draw_col = draw_col + 1
+                }
+                draw_row = draw_row + 1
+            }
+
+            engine2d_draw_rect(1040.0, 229.0, 190.0, 337.0, 0.10, 0.125, 0.11, 1.0)
+            ui_text(body_font, heading_font, 1058.0, 248.0, 1.05, "MISSION INTEL", 0.70, 0.76, 0.66, 1.0)
+            ui_text(body_font, heading_font, 1058.0, 292.0, 1.0, "STAGE", 0.52, 0.62, 0.55, 1.0)
+            ui_text(body_font, heading_font, 1058.0, 320.0, 2.2, str_i64(selected_level), 0.95, 0.81, 0.53, 1.0)
+            ui_text(body_font, heading_font, 1058.0, 367.0, 1.0, "DIFFICULTY", 0.52, 0.62, 0.55, 1.0)
+            let mut difficulty = "STANDARD"
+            if selected_level > 25 { difficulty = "HARD" }
+            if selected_level > 50 { difficulty = "VETERAN" }
+            if selected_level > 75 { difficulty = "EXTREME" }
+            ui_text(body_font, heading_font, 1058.0, 395.0, 1.0, difficulty, 0.83, 0.78, 0.60, 1.0)
+            ui_text(body_font, heading_font, 1058.0, 442.0, 0.9, "DEFEND THE ROUTE", 0.68, 0.75, 0.65, 1.0)
+            ui_text(body_font, heading_font, 1058.0, 470.0, 0.9, "BUILD TURRETS", 0.68, 0.75, 0.65, 1.0)
+            ui_text(body_font, heading_font, 1058.0, 498.0, 0.9, "STOP THE CONVOY", 0.68, 0.75, 0.65, 1.0)
+            engine2d_draw_rect(1040.0, 592.0, 190.0, 62.0, 0.42, 0.34, 0.20, 1.0)
+            if selected_level <= highest_unlocked {
+                ui_text(body_font, heading_font, 1066.0, 609.0, 1.3, "DEPLOY  >", 0.98, 0.91, 0.72, 1.0)
+            } else {
+                ui_text(body_font, heading_font, 1062.0, 609.0, 1.15, "LOCKED", 0.67, 0.68, 0.61, 1.0)
+            }
+            ui_text(body_font, heading_font, 450.0, 603.0, 0.95, "Choose a numbered stage. Only cleared and current stages can be deployed.", 0.62, 0.70, 0.63, 1.0)
+            ui_text(body_font, heading_font, 450.0, 636.0, 0.9, "M: return to mission select during a run", 0.48, 0.58, 0.52, 1.0)
         }
-        if game_over {
-            engine2d_draw_rect(240.0, 285.0, 410.0, 150.0, 0.045, 0.025, 0.025, 0.97)
-            ui_text(body_font, heading_font, 315.0, 312.0, 2.0, "SECTOR LOST", 0.92, 0.36, 0.26, 1.0)
-            ui_text(body_font, heading_font, 315.0, 355.0, 1.15, "Waves held: " + str_i64(wave - 1) + "   Kills: " + str_i64(kills), 0.82, 0.82, 0.75, 1.0)
-            ui_text(body_font, heading_font, 315.0, 390.0, 1.1, "PRESS ENTER TO RETRY", 0.77, 0.82, 0.70, 1.0)
-        }
+
 
         engine2d_end_frame()
     }
 
     if body_font > 0 { gfx_font_unload(body_font) }
     if heading_font > 0 { gfx_font_unload(heading_font) }
+    if turret_atlas > 0 { sprite2d_unload_texture(turret_atlas) }
+    if sfx_click > 0 { gfx_sound_unload(sfx_click) }
+    if sfx_gunner > 0 { gfx_sound_unload(sfx_gunner) }
+    if sfx_rapid > 0 { gfx_sound_unload(sfx_rapid) }
+    if sfx_artillery > 0 { gfx_sound_unload(sfx_artillery) }
+    if sfx_impact > 0 { gfx_sound_unload(sfx_impact) }
+    if sfx_level_clear > 0 { gfx_sound_unload(sfx_level_clear) }
+    if sfx_base_lost > 0 { gfx_sound_unload(sfx_base_lost) }
     engine2d_shutdown()
     release_lists(ex, ey, ehp, espeed, epath, ereward, eclass, ealive,
     tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget,
