@@ -31,8 +31,8 @@ blocked_tile: i64) -> i64 {
         return 0
     }
     if ! ilist_reserve(distance, cell_count) ||
-       ! ilist_reserve(previous, cell_count) ||
-       ! ilist_reserve(queue, cell_count) {
+    !ilist_reserve(previous, cell_count) ||
+    !ilist_reserve(queue, cell_count) {
         pathfinding2d_free_work(distance, previous, queue, 0)
         return 0
     }
@@ -40,7 +40,7 @@ blocked_tile: i64) -> i64 {
     let mut init = 0
     let mut failed = false
     while init < cell_count {
-        if ! ilist_push_checked(distance, -1) || ! ilist_push_checked(previous, -1) {
+        if ! ilist_push_checked(distance,-1) || !ilist_push_checked(previous,-1) {
             failed = true
             break
         }
@@ -51,20 +51,20 @@ blocked_tile: i64) -> i64 {
         return 0
     }
 
-    if ! ilist_set_checked(distance, start, 0) || ! ilist_push_checked(queue, start) {
+    if ! ilist_set_checked(distance, start, 0) || !ilist_push_checked(queue, start) {
         pathfinding2d_free_work(distance, previous, queue, 0)
         return 0
     }
 
     let mut head = 0
     let mut found = start == goal
-    while head < ilist_len(queue) && ! found && ! failed {
+    while head < ilist_len(queue) && !found && !failed {
         let current = ilist_get(queue, head)
         head = head + 1
         let current_x = current % width
         let current_y = current / width
         let mut direction = 0
-        while direction < 4 && ! found && ! failed {
+        while direction < 4 && !found && !failed {
             let mut next_x = current_x
             let mut next_y = current_y
             if direction == 0 { next_x = current_x - 1 }
@@ -75,10 +75,10 @@ blocked_tile: i64) -> i64 {
             if next_x >= 0 && next_y >= 0 && next_x < width && next_y < height {
                 let next = next_y * width + next_x
                 if ilist_get(distance, next) < 0 &&
-                   tilemap_get(map, width, height, next_x, next_y) != blocked_tile {
+                tilemap_get(map, width, height, next_x, next_y) != blocked_tile {
                     if ! ilist_set_checked(distance, next, ilist_get(distance, current) + 1) ||
-                       ! ilist_set_checked(previous, next, current) ||
-                       ! ilist_push_checked(queue, next) {
+                    !ilist_set_checked(previous, next, current) ||
+                    !ilist_push_checked(queue, next) {
                         failed = true
                     }
                     if next == goal { found = true }
@@ -88,14 +88,14 @@ blocked_tile: i64) -> i64 {
         }
     }
 
-    if failed || ! found {
+    if failed || !found {
         pathfinding2d_free_work(distance, previous, queue, 0)
         return 0
     }
 
     let reverse = ilist_new()
-    if reverse <= 0 || ! ilist_reserve(reverse, cell_count) ||
-       ! ilist_push_checked(reverse, goal) {
+    if reverse <= 0 || !ilist_reserve(reverse, cell_count) ||
+    !ilist_push_checked(reverse, goal) {
         pathfinding2d_free_work(distance, previous, queue, reverse)
         return 0
     }
@@ -104,7 +104,7 @@ blocked_tile: i64) -> i64 {
     let mut guard = 0
     while cursor != start && guard < cell_count {
         cursor = ilist_get(previous, cursor)
-        if cursor < 0 || ! ilist_push_checked(reverse, cursor) {
+        if cursor < 0 || !ilist_push_checked(reverse, cursor) {
             failed = true
             break
         }
@@ -114,7 +114,7 @@ blocked_tile: i64) -> i64 {
 
     let path = ilist_new()
     if path <= 0 { failed = true }
-    if ! failed && ! ilist_reserve(path, ilist_len(reverse)) { failed = true }
+    if ! failed && !ilist_reserve(path, ilist_len(reverse)) { failed = true }
 
     if ! failed {
         let mut index = ilist_len(reverse) - 1
@@ -141,12 +141,12 @@ fn pathfinding2d_length(path: i64) -> i64 {
 }
 
 fn pathfinding2d_cell_x(path: i64, width: i64, index: i64) -> i64 {
-    if path <= 0 || width <= 0 || index < 0 || index >= ilist_len(path) { return -1 }
+    if path <= 0 || width <= 0 || index < 0 || index >= ilist_len(path) { return-1 }
     return ilist_get(path, index) % width
 }
 
 fn pathfinding2d_cell_y(path: i64, width: i64, index: i64) -> i64 {
-    if path <= 0 || width <= 0 || index < 0 || index >= ilist_len(path) { return -1 }
+    if path <= 0 || width <= 0 || index < 0 || index >= ilist_len(path) { return-1 }
     return ilist_get(path, index) / width
 }
 
