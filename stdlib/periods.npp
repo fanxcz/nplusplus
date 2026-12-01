@@ -48,14 +48,14 @@ struct PeriodList {
 fn per_new() -> PeriodList {
     let blank = Period { year: 0, month: 0, label: "" }
     let items: [Period; 48] = [
-        blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank
     ]
     return PeriodList { items: items, count: 0 }
 }

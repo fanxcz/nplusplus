@@ -21,8 +21,14 @@ endfunction()
 check_mode(vm --vm)
 check_mode(tree --interp=tree)
 
-# Compiled backends must agree with the interpreted contract.
-foreach(mode native llvm)
+# Compiled backends must agree with the interpreted contract. The builtin
+# native backend has no emitter on macOS, so that matrix entry is skipped
+# there just like in the other native smoke tests.
+set(COMPILED_MODES llvm)
+if(NOT APPLE)
+  list(INSERT COMPILED_MODES 0 native)
+endif()
+foreach(mode ${COMPILED_MODES})
   set(exe "${CMAKE_CURRENT_BINARY_DIR}/accounting-${mode}")
   if(WIN32)
     set(exe "${exe}.exe")

@@ -38,7 +38,7 @@ fn money_add(a: i64, b: i64, out: *i64) -> bool {
         if limit - b < a { return false }
     }
     if b < 0 {
-        if a < (0 - limit) - b { return false }
+        if a <(0 - limit) - b { return false }
     }
     *out = a + b
     return true
