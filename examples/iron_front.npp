@@ -538,7 +538,7 @@ fn main() {
         }
 
         // Towers and brief muzzle beams.
-        tower_index = 0
+        let mut tower_index = 0
         while tower_index < ilist_len(tx) {
             let turret_x = to_f64(ilist_get(tx, tower_index))
             let turret_y = to_f64(ilist_get(ty, tower_index))
@@ -575,7 +575,7 @@ fn main() {
         }
 
         // Hostiles and health bars.
-        enemy_index = 0
+        let mut enemy_index = 0
         while enemy_index < ilist_len(ex) {
             if ilist_get(ealive, enemy_index) == 1 {
                 let enemy_x = to_f64(ilist_get(ex, enemy_index)) / 100.0
