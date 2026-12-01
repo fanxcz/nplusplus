@@ -108,8 +108,13 @@ namespace npp::vm {
                 }
                 if (auto* c = dynamic_cast<CallExpr*>(e)) {
                     const std::string& name = c->callee;
-                    return name == "str_i64" || name == "str_f64" || name == "str_bool" ||
-                           name.rfind("string.", 0) == 0;
+                    if (name == "str_i64" || name == "str_f64" || name == "str_bool" ||
+                        name.rfind("string.", 0) == 0)
+                        return true;
+                    if (ast)
+                        for (auto& f : ast->functions)
+                            if (f.name == name && f.ret.kind == TypeKind::String)
+                                return true;
                 }
                 return false;
             }
@@ -239,9 +244,10 @@ namespace npp::vm {
                         emit_op(floating ? Op::DivF : Op::DivI);
                         return;
                     case TokenKind::EqualEqual: {
+                        const bool text = exprIsString(b->lhs.get()) || exprIsString(b->rhs.get());
                         const bool boolean = dynamic_cast<BoolExpr*>(b->lhs.get()) ||
                                              dynamic_cast<BoolExpr*>(b->rhs.get());
-                        emit_op(boolean ? Op::EqB : Op::EqI);
+                        emit_op(text ? Op::EqS : (boolean ? Op::EqB : Op::EqI));
                         return;
                     }
                     case TokenKind::Less:
@@ -721,6 +727,13 @@ namespace npp::vm {
                 stack.pop_back();
                 const auto& a = stack.back();
                 stack.back() = Value::boolean(a.i == b.i);
+                break;
+            }
+            case Op::EqS: {
+                const auto b = stack.back();
+                stack.pop_back();
+                const auto& a = stack.back();
+                stack.back() = Value::boolean(a.s == b.s);
                 break;
             }
             case Op::EqB: {

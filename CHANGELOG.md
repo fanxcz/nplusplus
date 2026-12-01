@@ -5,6 +5,25 @@ All notable changes to N++ are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Accounting library: `std.money`, `std.accounts`, `std.periods`, `std.ledger`,
+  `std.statements`, `std.vat`, `std.assets` and `std.fx`. Money is kept in
+  integer kopeks; the modules provide a chart of accounts, double-entry
+  postings, trial balance, VAT, depreciation and currency conversion. This is a
+  calculation layer, not a replacement for 1C or regulatory reporting.
+- End-to-end `npp_accounting_smoke` test that compares VM, tree interpreter,
+  native and LLVM output for the same programs.
+
+### Fixed
+
+- VM parameter slots now stay in declaration order, string locals are tracked
+  for concatenation and equality, and string equality compares text instead of
+  integer fields.
+- Tree interpreter compares string and scalar match values by type.
+
 ## [2.1.1] - 2026-11-30
 
 ### Added

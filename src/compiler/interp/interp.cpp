@@ -191,6 +191,12 @@ namespace npp::interp {
                     break;
                 }
             }
+            if (l.kind == Value::Kind::Str && r.kind == Value::Kind::Str) {
+                if (b->op == TokenKind::EqualEqual)
+                    return Value::boolean(l.s == r.s);
+                if (b->op == TokenKind::BangEqual)
+                    return Value::boolean(l.s != r.s);
+            }
             if (l.kind == Value::Kind::Bool && r.kind == Value::Kind::Bool) {
                 if (b->op == TokenKind::EqualEqual)
                     return Value::boolean(l.b == r.b);
