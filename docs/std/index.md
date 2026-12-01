@@ -40,6 +40,7 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.animation2d](animation2d.md) | Time-based sprite frame selection |
 | [std.sprite2d](sprite2d.md) | Texture and sprite-sheet drawing |
 | [std.camera2d](camera2d.md) | Camera wrappers |
+| [std.projectile2d](projectile2d.md) | Value-based projectile movement, gravity and hit tests |
 | [std.pathfinding2d](pathfinding2d.md) | Deterministic four-way grid pathfinding |
 | [std.audio2d](audio2d.md) | Optional audio wrappers |
 | [std.base64](base64.md) | RFC 4648 base64 encode/decode (native-safe) |

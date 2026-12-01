@@ -9,6 +9,7 @@ import std.camera2d
 import std.audio2d
 import std.physics2d
 import std.pathfinding2d
+import std.projectile2d
 
 fn main() {
     if math_floor(-0.2) != -1 || math_floor(1.9) != 1 {
@@ -164,6 +165,23 @@ fn main() {
         return
     }
     let _ = tilemap_destroy(nav)
+
+    let projectile = projectile2d_create(0.0, 0.0, 100.0, 0.0, 3.0, 7, 1.0)
+    let moved_projectile = projectile2d_step(projectile, 0.05, 0.0, 0.0)
+    if !projectile2d_is_active(moved_projectile) ||
+       moved_projectile.damage != 7 ||
+       moved_projectile.x < 4.99 || moved_projectile.x > 5.01 ||
+       !projectile2d_hits_circle(moved_projectile, 10.0, 0.0, 2.0) {
+        print("N++ game libraries: FAIL projectile integration")
+        return
+    }
+    let expired_projectile = projectile2d_step(
+        projectile2d_create(0.0, 0.0, 100.0, 0.0, 1.0, 1, 0.02),
+        0.05, 0.0, 0.0)
+    if projectile2d_is_active(expired_projectile) {
+        print("N++ game libraries: FAIL projectile lifetime")
+        return
+    }
 
     print("N++ game libraries: PASS")
 }
