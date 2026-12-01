@@ -767,7 +767,15 @@ fn main() {
                 enemy_index = enemy_index + 1
             }
             if spawned >= wave_total && living == 0 {
-                if wave < 100 { highest_unlocked = wave + 1 } else { highest_unlocked = 100 }
+                if wave < 100 {
+                    if wave + 1 > highest_unlocked { highest_unlocked = wave + 1 }
+                    selected_level = wave + 1
+                    selected_sector = math_floor(to_f64(selected_level - 1) / 25.0)
+                } else {
+                    if highest_unlocked < 100 { highest_unlocked = 100 }
+                    selected_level = 100
+                    selected_sector = 3
+                }
                 if sfx_level_clear > 0 { gfx_sound_play(sfx_level_clear, false) }
                 wave = wave + 1
                 spawned = 0
@@ -909,7 +917,7 @@ fn main() {
         ui_text(body_font, heading_font, 856.0, 482.0, 1.05, "GUNNER   Balanced range and damage", 0.73, 0.78, 0.72, 1.0)
         ui_text(body_font, heading_font, 856.0, 508.0, 1.05, "RAPID      Fast fire, short range", 0.73, 0.78, 0.72, 1.0)
         ui_text(body_font, heading_font, 856.0, 534.0, 1.05, "ARTILLERY  Heavy damage, slow reload", 0.73, 0.78, 0.72, 1.0)
-        ui_text(body_font, heading_font, 856.0, 582.0, 1.0, "P pause   |   ESC exit   |   ENTER start/retry", 0.45, 0.56, 0.55, 1.0)
+        ui_text(body_font, heading_font, 856.0, 582.0, 1.0, "P pause   |   M missions   |   ESC exit", 0.45, 0.56, 0.55, 1.0)
         ui_text(body_font, heading_font, 856.0, 620.0, 1.05, status, 0.87, 0.83, 0.64, 1.0)
 
         if paused {
