@@ -425,7 +425,7 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
     her = ""
     if landing:
         her = (
-            '<section class="hero"><span class="tag">v2.1.1 · C++20 · MIT</span>'
+            '<section class="hero"><span class="tag">v2.1.2 · C++20 · MIT</span>'
             '<h1>N++</h1><p class="lead">A statically typed language for native apps, developer tools and games. '
             'Type, mutability and exhaustiveness checks run before code generation. One source tree, '
             'five ways to run it.</p>'
