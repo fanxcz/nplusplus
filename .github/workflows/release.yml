@@ -3,6 +3,7 @@ name: Release N++
 on:
   push:
     tags: ['v*']
+    branches: ['release/**']
   workflow_dispatch:
     inputs:
       tag:
@@ -157,10 +158,16 @@ jobs:
         shell: bash
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+            tag="${{ inputs.tag }}"
+          elif [ "${GITHUB_REF_TYPE}" = "branch" ]; then
+            case "${GITHUB_REF_NAME}" in
+              release/*) tag="${GITHUB_REF_NAME#release/}" ;;
+              *) echo "Unsupported release branch: ${GITHUB_REF_NAME}" >&2; exit 1 ;;
+            esac
           else
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            tag="${GITHUB_REF_NAME}"
           fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Check out the resolved tag for its changelog
         env:
@@ -168,10 +175,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # checkout@v5 already has the tag locally on a tag push; writing it
-          # again with a refspec would be rejected as "would clobber existing tag".
-          git fetch --depth=1 origin "refs/tags/$TAG"
-          git checkout --detach FETCH_HEAD
+          # For a tag push, resolve the exact tag commit. For a release-branch
+          # push or manual dispatch, keep the event's tested commit; the tag is
+          # created only after all platform artifacts have passed.
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            git fetch --depth=1 origin "refs/tags/$TAG"
+            git checkout --detach FETCH_HEAD
+          else
+            git checkout --detach "$GITHUB_SHA"
+          fi
 
       - name: Verify changelog section
         env:
@@ -199,5 +211,5 @@ jobs:
             gh release edit "$tag" --notes-file release-notes.md
             gh release upload "$tag" artifacts/* --clobber
           else
-            gh release create "$tag" artifacts/* --title "N++ ${tag}" --notes-file release-notes.md
+            gh release create "$tag" artifacts/* --target "$GITHUB_SHA" --title "N++ ${tag}" --notes-file release-notes.md
           fi
