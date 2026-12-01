@@ -30,7 +30,7 @@ size: f64, target_x: f64, target_y: f64) {
     let direction = iron_front_sprite_direction_frame(x, y, target_x, target_y)
     let frame = direction * 5 + family
     sprite2d_draw_frame(atlas, x - size / 2.0, y - size / 2.0,
-    size, size, frame, 64, 64, 5)
+    size, size, frame, 48, 48, 5)
 }
 
 // Use the platform's real system typeface (Segoe UI on Windows). Keep the
