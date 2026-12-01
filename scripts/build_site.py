@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site"
 BASE = os.environ.get("NPP_SITE_BASE", "").rstrip("/")
+GITHUB = "https://github.com/fanxcz/nplusplus/blob/main/"
 SITE_TITLE = "N++"
 
 LINK_MAP = {}
@@ -116,6 +117,8 @@ hr { border:0; border-top:1px solid var(--line); margin:2rem 0 }
 .toc { position:sticky; top:4.75rem; align-self:start; font-size:.85rem; max-height:calc(100vh - 6rem); overflow:auto }
 .toc h2 { font-size:.72rem; text-transform:uppercase; letter-spacing:.09em; color:var(--mut) }
 .toc a { display:block; color:var(--mut); padding:.2rem 0 }
+.menu-toggle { display:none; align-items:center; justify-content:center; min-width:2.4rem; min-height:2.4rem; font-size:1.1rem }
+.nav-backdrop { display:none }
 .toc a.lvl3 { padding-left:.9rem; font-size:.8rem }
 .hero { padding:1.5rem 0 2rem; border-bottom:1px solid var(--line); margin-bottom:2rem }
 .hero .tag { display:inline-block; background:var(--panel-2); border-radius:2rem; padding:.25rem .8rem;
@@ -131,9 +134,38 @@ hr { border:0; border-top:1px solid var(--line); margin:2rem 0 }
 .badge { display:inline-block; padding:.15rem .5rem; border-radius:.3rem; background:var(--panel-2);
   color:var(--mut); font-size:.75rem; margin-right:.3rem }
 footer { border-top:1px solid var(--line); margin-top:3rem; padding:1.25rem 0; color:var(--mut); font-size:.85rem }
-@media (max-width:1100px) { .layout { grid-template-columns:14rem minmax(0,1fr) } .toc { display:none } }
-@media (max-width:780px) { .layout { grid-template-columns:minmax(0,1fr) } .sidebar { display:none }
-  .searchbox { width:42vw } .hero h1 { font-size:2.2rem } }
+@media (max-width:1100px) {
+  .layout { grid-template-columns:minmax(0,1fr); padding:1rem }
+  .toc { display:none }
+  .menu-toggle { display:inline-flex }
+  .sidebar { position:fixed; left:0; top:3.75rem; bottom:0; width:min(19rem,86vw);
+    background:var(--bg); border-right:1px solid var(--line); padding:1rem;
+    z-index:31; overflow:auto; transform:translateX(-105%); transition:transform .18s ease }
+  body.nav-open .sidebar { transform:none }
+  body.nav-open .nav-backdrop { display:block; position:fixed; inset:3.75rem 0 0 0;
+    background:rgba(0,0,0,.35); z-index:30 }
+  .searchbox { width:auto; flex:1 }
+  .cards { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:640px) {
+  .topbar { padding:0 .6rem; gap:.4rem; height:3.5rem }
+  .topbar .badge { display:none }
+  .topbar .iconbtn { padding:.25rem .4rem; font-size:.78rem }
+  .searchbox input { font-size:.85rem }
+  .cards { grid-template-columns:minmax(0,1fr) }
+  .hero h1 { font-size:2rem }
+  article h1 { font-size:1.7rem }
+  article h2 { font-size:1.3rem }
+  pre { font-size:.8rem; padding:.75rem }
+  table { font-size:.8rem; display:block; overflow-x:auto }
+  .crumbs { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .sidebar { top:3.5rem }
+  body.nav-open .nav-backdrop { inset:3.5rem 0 0 0 }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sidebar { transition:none }
+  html { scroll-behavior:auto }
+}
 """
 
 SCRIPT = """
@@ -147,6 +179,19 @@ SCRIPT = """
       root.dataset.theme = next;
       localStorage.setItem('npp-theme', next);
     });
+  });
+  const navToggle = document.querySelector('[data-nav-toggle]');
+  const navClose = document.querySelector('[data-nav-close]');
+  function setNav(open) { document.body.classList.toggle('nav-open', open); }
+  if (navToggle) navToggle.addEventListener('click', function () {
+    setNav(!document.body.classList.contains('nav-open'));
+  });
+  if (navClose) navClose.addEventListener('click', function () { setNav(false); });
+  document.querySelectorAll('.sidebar a').forEach(function (a) {
+    a.addEventListener('click', function () { setNav(false); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') setNav(false);
   });
   const input = document.getElementById('site-search');
   const box = document.getElementById('search-results');
@@ -199,36 +244,51 @@ def make_href(path: str) -> str:
     return f"{BASE}/{path.lstrip('/')}"
 
 
+def doc_href(key: str) -> str:
+    """Link to a generated docs page by its path relative to docs/."""
+    dest = PATH_MAP.get(key, key)
+    if dest == "README":
+        return make_href("docs/README.html")
+    return make_href(f"docs/{dest}.html")
+
+
+def resolve_target(target: str) -> str:
+    if target.startswith(("http://", "https://", "mailto:")):
+        return target
+    if CURRENT_SRC is None:
+        return make_href(target)
+    try:
+        resolved = (CURRENT_SRC.parent / target).resolve()
+    except (OSError, ValueError):
+        return GITHUB + target.lstrip("/")
+
+    if resolved.is_relative_to(ROOT / "docs"):
+        rel = resolved.relative_to(ROOT / "docs")
+        if resolved.suffix == ".md":
+            key = rel.with_suffix("").as_posix()
+            if key in PATH_MAP:
+                return doc_href(key)
+            if key == "index" and "README" in PATH_MAP:
+                return doc_href("README")
+        elif resolved.is_dir():
+            key = (rel / "index").as_posix()
+            if key in PATH_MAP:
+                return doc_href(key)
+            return doc_href("README")
+        return make_href(f"docs/{rel.as_posix()}")
+
+    if resolved.is_relative_to(ROOT):
+        return GITHUB + resolved.relative_to(ROOT).as_posix()
+    return GITHUB + target.lstrip("/")
+
+
 def link(match: re.Match) -> str:
     label, target = match.group(1), match.group(2)
     fragment = ""
     if "#" in target:
         target, frag = target.split("#", 1)
         fragment = "#" + slug(frag)
-    if target.endswith(".md"):
-        key = ""
-        if CURRENT_SRC is not None:
-            try:
-                resolved = (CURRENT_SRC.parent / target).resolve()
-                if resolved.is_relative_to(ROOT / "docs"):
-                    key = resolved.relative_to(ROOT / "docs").with_suffix("").as_posix()
-                elif resolved.is_relative_to(ROOT):
-                    key = resolved.relative_to(ROOT).with_suffix("").as_posix()
-            except (OSError, ValueError):
-                key = ""
-        stem = Path(target).stem
-        if key in PATH_MAP or (key == "README" and "README" in PATH_MAP):
-            dest = PATH_MAP.get(key, key)
-            target = "index.html" if dest == "README" else f"docs/{dest}.html"
-        elif stem in LINK_MAP:
-            target = f"docs/{LINK_MAP[stem]}.html"
-        else:
-            fallback = target if target.startswith(("http://", "https://")) else target
-            target = "https://github.com/fanxcz/nplusplus/blob/main/" + fallback
-    if target.startswith(("http://", "https://", "mailto:", "/")):
-        url = target
-    else:
-        url = make_href(target)
+    url = resolve_target(target)
     return f'<a href="{html.escape(url + fragment)}">{label}</a>'
 
 
@@ -370,10 +430,10 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
             'Type, mutability and exhaustiveness checks run before code generation. One source tree, '
             'five ways to run it.</p>'
             '<div class="cards">'
-            f'<a class="card" href="{make_href("docs/handbook/index.html")}"><b>Handbook</b><span>Long-form, practical guides from Lua migration to embedding.</span></a>'
-            f'<a class="card" href="{make_href("docs/getting-started/quickstart.html")}"><b>Quick start</b><span>Install the compiler and run your first program.</span></a>'
-            f'<a class="card" href="{make_href("docs/handbook/backends.html")}"><b>Five execution modes</b><span>LLVM, native, VM, interpreter and optional JIT.</span></a>'
-            f'<a class="card" href="{make_href("docs/handbook/embedding-guide.html")}"><b>Embedding</b><span>Load scripts from C with budgets and hot reload.</span></a>'
+            f'<a class="card" href="{doc_href("handbook/index")}"><b>Handbook</b><span>Long-form guides from Lua migration to accounting and embedding.</span></a>'
+            f'<a class="card" href="{doc_href("getting-started/quickstart")}"><b>Quick start</b><span>Install the compiler and run your first program.</span></a>'
+            f'<a class="card" href="{doc_href("handbook/backends")}"><b>Five execution modes</b><span>LLVM, native, VM, interpreter and optional JIT.</span></a>'
+            f'<a class="card" href="{doc_href("handbook/embedding-guide")}"><b>Embedding</b><span>Load scripts from C with budgets and hot reload.</span></a>'
             '</div></section>'
         )
     toc_html = ""
@@ -390,11 +450,14 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<meta name="description" content="{html.escape(summary or "N++ language documentation")}">'
         f'<title>{html.escape(title)} · N++</title><style>{STYLE}</style></head><body>'
-        f'<header class="topbar"><a class="brand" href="{make_href("index.html")}">N++</a>'
+        '<header class="topbar">'
+        '<button class="iconbtn menu-toggle" type="button" data-nav-toggle aria-label="Open navigation">☰</button>'
+        f'<a class="brand" href="{make_href("index.html")}">N++</a>'
         '<span class="badge">docs</span><span class="spacer"></span>'
         '<div class="searchbox"><input id="site-search" type="search" placeholder="Search documentation…" autocomplete="off">'
         '<div class="search-results" id="search-results"></div></div>'
         f'{theme_btn}{github}</header>'
+        '<div class="nav-backdrop" data-nav-close></div>'
         f'<div class="layout">{sidebar(active)}<article>{crumbs}{her}{body}'
         '<footer>N++ · statically typed language for native applications · '
         '<a href="https://github.com/fanxcz/nplusplus">source</a> · '
@@ -406,6 +469,7 @@ def page(title: str, body: str, toc, summary: str, active: str, landing: bool = 
 
 
 def main() -> None:
+    global CURRENT_SRC
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "docs").mkdir(parents=True)
@@ -416,7 +480,7 @@ def main() -> None:
         dest = "-".join(rel.parts)
         pages.append((src, dest, src.stem or dest))
         LINK_MAP.setdefault(src.stem, dest)
-        PATH_MAP[rel.with_suffix("").as_posix()] = dest
+        PATH_MAP[rel.as_posix()] = dest
     for name in ("CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md"):
         src = ROOT / name
         if src.exists():
@@ -425,6 +489,7 @@ def main() -> None:
             PATH_MAP[src.stem] = src.stem
 
     for src, dest, stem in pages:
+        CURRENT_SRC = src
         text = src.read_text(encoding="utf-8")
         title_match = re.search(r"^#\s+(.+)$", text, re.MULTILINE)
         title = title_match.group(1).strip() if title_match else stem
@@ -435,7 +500,6 @@ def main() -> None:
                       "href": make_href(f"docs/{dest}.html"), "summary": plain[:180],
                       "group": group_for(dest)})
 
-    global CURRENT_SRC
     for src, dest, stem in pages:
         CURRENT_SRC = src
         text = src.read_text(encoding="utf-8")
@@ -445,6 +509,15 @@ def main() -> None:
         (OUT / "docs" / f"{dest}.html").write_text(
             page(title, body, toc, summary, f"{dest}.html"), encoding="utf-8"
         )
+
+    # Pretty aliases: keep both /docs/handbook-accounting.html (the generated
+    # flat filename) and /docs/handbook/accounting.html (the source path).
+    for key, dest in PATH_MAP.items():
+        if "/" not in key:
+            continue
+        alias = OUT / "docs" / f"{key}.html"
+        alias.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(OUT / "docs" / f"{dest}.html", alias)
 
     CURRENT_SRC = ROOT / "README.md"
     readme = CURRENT_SRC.read_text(encoding="utf-8")

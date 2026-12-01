@@ -78,7 +78,8 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed")
+                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed" &&
+                    templ != "raylib" && templ != "godot")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path projectPath = fs::absolute(argv[2]);
@@ -104,7 +105,8 @@ namespace npp {
                         throw std::runtime_error("unknown option: " + a);
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
-                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed")
+                    templ != "paint" && templ != "server" && templ != "library" && templ != "embed" &&
+                    templ != "raylib" && templ != "godot")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path root = fs::current_path();

@@ -44,6 +44,8 @@ Compiled output uses either `--backend llvm` for the full language or
   exceptions, budgets, host functions and hot reload.
 - [Accounting library](accounting.md) — integer-money ledger, chart of
   accounts, VAT, assets, FX and management statements.
+- [Engine integration](engine-integration.md) — embedding game rules in raylib
+  and Godot 4 hosts.
 - [Tooling](tooling.md) — CLI commands, `npp.toml`, LSP and editor setup.
 - [Deployment](deployment.md) — installers, checksum verification, shipping
   scripts with an application, version pinning.
