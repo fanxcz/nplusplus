@@ -228,68 +228,61 @@ px: i64, py: i64, pvx: i64, pvy: i64, pdmg: i64, plife: i64, palive: i64) {
 }
 
 
-fn build_sector_route(map: i64, width: i64, height: i64, sector: i64) -> i64 {
+fn build_sector_route(map: i64, width: i64, height: i64, stage: i64) -> i64 {
+    // Every stage receives a deterministic, procedurally generated winding route.
     let _ = tilemap_fill(map, width, height, 1)
+    let seed = stage
+    let x1 = 2 + seed % 3
+    let x2 = 6 + (seed * 5) % 4
+    let x3 = 11 + (seed * 11) % 3
+    let y1 = 1 + (seed * 3) % 8
+    let y2 = 1 + (seed * 7 + 2) % 8
+    let y3 = 1 + (seed * 13 + 3) % 8
     let mut x = 0
     let mut y = 0
-    if sector == 0 {
-        x = 0
-        while x <= 4 { tilemap_set(map, width, height, x, 5, 2); x = x + 1 }
-        y = 1
-        while y <= 5 { tilemap_set(map, width, height, 4, y, 2); y = y + 1 }
-        x = 4
-        while x <= 10 { tilemap_set(map, width, height, x, 1, 2); x = x + 1 }
-        y = 1
-        while y <= 8 { tilemap_set(map, width, height, 10, y, 2); y = y + 1 }
-        x = 10
-        while x <= 15 { tilemap_set(map, width, height, x, 8, 2); x = x + 1 }
-        y = 5
-        while y <= 8 { tilemap_set(map, width, height, 15, y, 2); y = y + 1 }
-    } else if sector == 1 {
-        y = 2
-        while y <= 5 { tilemap_set(map, width, height, 0, y, 2); y = y + 1 }
-        x = 0
-        while x <= 6 { tilemap_set(map, width, height, x, 2, 2); x = x + 1 }
-        y = 2
-        while y <= 7 { tilemap_set(map, width, height, 6, y, 2); y = y + 1 }
-        x = 6
-        while x <= 12 { tilemap_set(map, width, height, x, 7, 2); x = x + 1 }
-        y = 3
-        while y <= 7 { tilemap_set(map, width, height, 12, y, 2); y = y + 1 }
-        x = 12
-        while x <= 15 { tilemap_set(map, width, height, x, 3, 2); x = x + 1 }
-        y = 3
-        while y <= 5 { tilemap_set(map, width, height, 15, y, 2); y = y + 1 }
-    } else if sector == 2 {
-        x = 0
-        while x <= 3 { tilemap_set(map, width, height, x, 5, 2); x = x + 1 }
-        y = 5
-        while y <= 8 { tilemap_set(map, width, height, 3, y, 2); y = y + 1 }
-        x = 3
-        while x <= 8 { tilemap_set(map, width, height, x, 8, 2); x = x + 1 }
-        y = 2
-        while y <= 8 { tilemap_set(map, width, height, 8, y, 2); y = y + 1 }
-        x = 8
-        while x <= 13 { tilemap_set(map, width, height, x, 2, 2); x = x + 1 }
-        y = 2
-        while y <= 5 { tilemap_set(map, width, height, 13, y, 2); y = y + 1 }
-        x = 13
-        while x <= 15 { tilemap_set(map, width, height, x, 5, 2); x = x + 1 }
+
+    // Spawn lane to first bend.
+    x = 0
+    while x <= x1 { tilemap_set(map, width, height, x, 5, 2); x = x + 1 }
+    // First vertical bend.
+    if y1 < 5 {
+        y = y1
+        while y <= 5 { tilemap_set(map, width, height, x1, y, 2); y = y + 1 }
     } else {
         y = 5
-        while y <= 8 { tilemap_set(map, width, height, 0, y, 2); y = y + 1 }
-        x = 0
-        while x <= 5 { tilemap_set(map, width, height, x, 8, 2); x = x + 1 }
-        y = 3
-        while y <= 8 { tilemap_set(map, width, height, 5, y, 2); y = y + 1 }
-        x = 5
-        while x <= 10 { tilemap_set(map, width, height, x, 3, 2); x = x + 1 }
-        y = 3
-        while y <= 6 { tilemap_set(map, width, height, 10, y, 2); y = y + 1 }
-        x = 10
-        while x <= 15 { tilemap_set(map, width, height, x, 6, 2); x = x + 1 }
+        while y <= y1 { tilemap_set(map, width, height, x1, y, 2); y = y + 1 }
+    }
+    // Middle lane.
+    x = x1
+    while x <= x2 { tilemap_set(map, width, height, x, y1, 2); x = x + 1 }
+    // Second vertical bend.
+    if y2 < y1 {
+        y = y2
+        while y <= y1 { tilemap_set(map, width, height, x2, y, 2); y = y + 1 }
+    } else {
+        y = y1
+        while y <= y2 { tilemap_set(map, width, height, x2, y, 2); y = y + 1 }
+    }
+    // Third lane.
+    x = x2
+    while x <= x3 { tilemap_set(map, width, height, x, y2, 2); x = x + 1 }
+    // Final vertical bend.
+    if y3 < y2 {
+        y = y3
+        while y <= y2 { tilemap_set(map, width, height, x3, y, 2); y = y + 1 }
+    } else {
+        y = y2
+        while y <= y3 { tilemap_set(map, width, height, x3, y, 2); y = y + 1 }
+    }
+    // Exit lane and base approach.
+    x = x3
+    while x <= 15 { tilemap_set(map, width, height, x, y3, 2); x = x + 1 }
+    if y3 < 5 {
+        y = y3
+        while y <= 5 { tilemap_set(map, width, height, 15, y, 2); y = y + 1 }
+    } else {
         y = 5
-        while y <= 6 { tilemap_set(map, width, height, 15, y, 2); y = y + 1 }
+        while y <= y3 { tilemap_set(map, width, height, 15, y, 2); y = y + 1 }
     }
     return pathfinding2d_find(map, width, height, 0, 5, 15, 5, 1)
 }
@@ -504,7 +497,7 @@ fn main() {
                     wave = selected_level
                     active_sector = math_floor(to_f64(wave - 1) / 25.0)
                     pathfinding2d_destroy(route)
-                    route = build_sector_route(map, map_width, map_height, (active_sector + selected_level * 3) % 4)
+                    route = build_sector_route(map, map_width, map_height, selected_level)
                     if route > 0 {
                         route_length = pathfinding2d_length(route)
                         wave_total = 6 + wave * 2
@@ -805,12 +798,11 @@ fn main() {
                     wave_total = 6 + wave * 2
                     if wave_total > 150 { wave_total = 150 }
                     let next_sector = math_floor(to_f64(wave - 1) / 25.0)
-                    if next_sector != active_sector {
-                        active_sector = next_sector
-                        pathfinding2d_destroy(route)
-                        route = build_sector_route(map, map_width, map_height, active_sector % 4)
-                        if route > 0 { route_length = pathfinding2d_length(route) }
-                    }
+                    active_sector = next_sector
+                    // Regenerate the route after every cleared stage, not only at sector changes.
+                    pathfinding2d_destroy(route)
+                    route = build_sector_route(map, map_width, map_height, wave)
+                    if route > 0 { route_length = pathfinding2d_length(route) }
                     status = "Level cleared. New sector intelligence received."
                     status_ms = 2200
                 }
