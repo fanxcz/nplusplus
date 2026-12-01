@@ -6,6 +6,64 @@ import std.pathfinding2d
 import std.math
 import std.projectile2d
 
+
+// Use the platform's real system typeface (Segoe UI on Windows). Keep the
+// compact built-in bitmap renderer as a safe fallback when SDL_ttf is absent.
+fn ui_text(body_font: i64, heading_font: i64, x: f64, y: f64, scale: f64,
+value: string, red: f64, green: f64, blue: f64, alpha: f64) {
+    if scale >= 1.8 && heading_font > 0 {
+        gfx_text_font(heading_font, x, y, value, red, green, blue, alpha)
+    } else if body_font > 0 {
+        gfx_text_font(body_font, x, y, value, red, green, blue, alpha)
+    } else {
+        engine2d_draw_text(x, y, scale, value, red, green, blue, alpha)
+    }
+}
+
+fn draw_enemy_model(x: f64, y: f64, health: i64) {
+    // Armoured scout vehicle, viewed from above.
+    engine2d_draw_circle(x, y + 3.0, 17.0, 0.015, 0.02, 0.018, 0.65)
+    engine2d_draw_rect(x - 17.0, y - 11.0, 34.0, 22.0, 0.12, 0.13, 0.11, 1.0)
+    engine2d_draw_rect(x - 14.0, y - 8.0, 28.0, 16.0, 0.36, 0.17, 0.13, 1.0)
+    engine2d_draw_rect(x - 8.0, y - 7.0, 16.0, 14.0, 0.52, 0.23, 0.16, 1.0)
+    engine2d_draw_circle(x, y, 5.5, 0.19, 0.12, 0.09, 1.0)
+    engine2d_draw_line(x, y, x + 17.0, y, 4.0, 0.18, 0.12, 0.10, 1.0)
+    engine2d_draw_line(x - 12.0, y - 10.0, x + 12.0, y - 10.0, 2.0, 0.68, 0.31, 0.22, 1.0)
+    engine2d_draw_line(x - 12.0, y + 10.0, x + 12.0, y + 10.0, 2.0, 0.68, 0.31, 0.22, 1.0)
+    engine2d_draw_rect(x - 16.0, y - 23.0, 32.0, 4.0, 0.035, 0.04, 0.035, 1.0)
+    let health_width = math_clamp(to_f64(health) * 3.0, 0.0, 30.0)
+    engine2d_draw_rect(x - 15.0, y - 22.0, health_width, 2.0, 0.88, 0.24, 0.16, 1.0)
+}
+
+fn draw_turret_model(x: f64, y: f64, kind: i64, target_x: f64,
+target_y: f64, has_target: bool) {
+    // Layered emplacement: dark foundation, armoured housing and gun barrel.
+    engine2d_draw_circle(x, y + 2.0, 20.0, 0.015, 0.022, 0.025, 1.0)
+    engine2d_draw_circle(x, y, 17.0, 0.20, 0.23, 0.21, 1.0)
+    engine2d_draw_circle(x, y, 13.0, 0.34, 0.38, 0.32, 1.0)
+    let mut red = 0.72
+    let mut green = 0.62
+    let mut blue = 0.30
+    if kind == 2 { red = 0.28; green = 0.72; blue = 0.58 }
+    if kind == 3 { red = 0.78; green = 0.39; blue = 0.22 }
+    engine2d_draw_circle(x, y, 9.0, red, green, blue, 1.0)
+    engine2d_draw_circle(x, y, 4.0, 0.12, 0.15, 0.13, 1.0)
+    let mut barrel_x = x
+    let mut barrel_y = y - 22.0
+    if has_target { barrel_x = target_x; barrel_y = target_y }
+    let dx = barrel_x - x
+    let dy = barrel_y - y
+    let distance = sqrt(dx * dx + dy * dy)
+    if distance > 0.001 {
+        let end_x = x + dx / distance * 23.0
+        let end_y = y + dy / distance * 23.0
+        engine2d_draw_line(x, y, end_x, end_y, 7.0, 0.11, 0.13, 0.12, 1.0)
+        engine2d_draw_line(x, y, end_x, end_y, 3.0, red, green, blue, 1.0)
+    }
+    engine2d_draw_circle(x - 10.0, y - 10.0, 2.0, 0.76, 0.78, 0.65, 1.0)
+    engine2d_draw_circle(x + 10.0, y + 10.0, 2.0, 0.76, 0.78, 0.65, 1.0)
+}
+
 fn add_enemy(xs: i64, ys: i64, hp_list: i64, speeds: i64, route_indices: i64,
 rewards: i64, alive: i64, x_fp: i64, y_fp: i64, hp: i64,
 speed: i64, reward: i64) -> bool {
@@ -206,6 +264,8 @@ fn main() {
         return
     }
     engine2d_vsync(true)
+    let body_font = gfx_font_default(16)
+    let heading_font = gfx_font_default(27)
 
     let mut started = false
     let mut paused = false
@@ -512,9 +572,9 @@ fn main() {
 
         // Battlefield header and map.
         engine2d_draw_rect(0.0, 0.0, 1280.0, 82.0, 0.025, 0.04, 0.065, 1.0)
-        engine2d_draw_text(30.0, 22.0, 2.5, "IRON FRONT", 0.82, 0.88, 0.80, 1.0)
-        engine2d_draw_text(300.0, 29.0, 1.15, "DEFENSE COMMAND  /  SECTOR 07", 0.43, 0.55, 0.53, 1.0)
-        engine2d_draw_text(32.0, 91.0, 1.1, "TACTICAL GRID  -  PLACE TURRETS ON GRASS", 0.55, 0.66, 0.62, 1.0)
+        ui_text(body_font, heading_font, 30.0, 22.0, 2.5, "IRON FRONT", 0.82, 0.88, 0.80, 1.0)
+        ui_text(body_font, heading_font, 300.0, 29.0, 1.15, "DEFENSE COMMAND  /  SECTOR 07", 0.43, 0.55, 0.53, 1.0)
+        ui_text(body_font, heading_font, 32.0, 91.0, 1.1, "TACTICAL GRID  -  PLACE TURRETS ON GRASS", 0.55, 0.66, 0.62, 1.0)
 
         let mut row = 0
         while row < map_height {
@@ -543,23 +603,16 @@ fn main() {
             let turret_x = to_f64(ilist_get(tx, tower_index))
             let turret_y = to_f64(ilist_get(ty, tower_index))
             let kind = ilist_get(tkind, tower_index)
-            engine2d_draw_circle(turret_x, turret_y, 19.0, 0.035, 0.055, 0.065, 1.0)
-            if kind == 1 {
-                engine2d_draw_circle(turret_x, turret_y, 13.0, 0.72, 0.58, 0.24, 1.0)
-                engine2d_draw_rect(turret_x - 4.0, turret_y - 20.0, 8.0, 24.0, 0.82, 0.72, 0.43, 1.0)
-            } else if kind == 2 {
-                engine2d_draw_circle(turret_x, turret_y, 12.0, 0.28, 0.72, 0.57, 1.0)
-                engine2d_draw_rect(turret_x - 3.0, turret_y - 18.0, 6.0, 23.0, 0.45, 0.88, 0.72, 1.0)
-            } else {
-                engine2d_draw_circle(turret_x, turret_y, 14.0, 0.65, 0.38, 0.25, 1.0)
-                engine2d_draw_rect(turret_x - 5.0, turret_y - 24.0, 10.0, 29.0, 0.86, 0.58, 0.35, 1.0)
-            }
             let target = ilist_get(ttarget, tower_index)
+            let mut target_x = turret_x
+            let mut target_y = turret_y - 30.0
+            let mut has_target = false
             if target >= 0 && target < ilist_len(ex) {
-                let target_x = to_f64(ilist_get(ex, target)) / 100.0
-                let target_y = to_f64(ilist_get(ey, target)) / 100.0
-                engine2d_draw_line(turret_x, turret_y, target_x, target_y, 2.0, 0.95, 0.78, 0.38, 0.75)
+                target_x = to_f64(ilist_get(ex, target)) / 100.0
+                target_y = to_f64(ilist_get(ey, target)) / 100.0
+                has_target = true
             }
+            draw_turret_model(turret_x, turret_y, kind, target_x, target_y, has_target)
             tower_index = tower_index + 1
         }
 
@@ -581,23 +634,19 @@ fn main() {
                 let enemy_x = to_f64(ilist_get(ex, enemy_index)) / 100.0
                 let enemy_y = to_f64(ilist_get(ey, enemy_index)) / 100.0
                 let health = ilist_get(ehp, enemy_index)
-                engine2d_draw_circle(enemy_x, enemy_y, 15.0, 0.23, 0.035, 0.03, 1.0)
-                engine2d_draw_circle(enemy_x, enemy_y, 10.0, 0.78, 0.16, 0.10, 1.0)
-                engine2d_draw_rect(enemy_x - 15.0, enemy_y - 23.0, 30.0, 4.0, 0.04, 0.045, 0.04, 1.0)
-                let health_width = math_clamp(to_f64(health) * 3.0, 0.0, 30.0)
-                engine2d_draw_rect(enemy_x - 15.0, enemy_y - 23.0, health_width, 4.0, 0.82, 0.22, 0.13, 1.0)
+                draw_enemy_model(enemy_x, enemy_y, health)
             }
             enemy_index = enemy_index + 1
         }
 
         // Side command panel.
         engine2d_draw_rect(830.0, 105.0, 420.0, 550.0, 0.035, 0.052, 0.065, 1.0)
-        engine2d_draw_text(856.0, 128.0, 1.6, "COMMAND STATUS", 0.73, 0.82, 0.76, 1.0)
-        engine2d_draw_text(856.0, 164.0, 1.3, "WAVE   " + str_i64(wave), 0.92, 0.82, 0.58, 1.0)
-        engine2d_draw_text(1030.0, 164.0, 1.3, "LEFT   " + str_i64(wave_total - spawned), 0.82, 0.57, 0.48, 1.0)
-        engine2d_draw_text(856.0, 194.0, 1.3, "CREDITS   " + str_i64(credits), 0.55, 0.84, 0.66, 1.0)
-        engine2d_draw_text(1030.0, 194.0, 1.3, "LIVES   " + str_i64(lives), 0.92, 0.55, 0.48, 1.0)
-        engine2d_draw_text(856.0, 220.0, 1.15, "DEPLOYMENT", 0.48, 0.61, 0.57, 1.0)
+        ui_text(body_font, heading_font, 856.0, 128.0, 1.6, "COMMAND STATUS", 0.73, 0.82, 0.76, 1.0)
+        ui_text(body_font, heading_font, 856.0, 164.0, 1.3, "WAVE   " + str_i64(wave), 0.92, 0.82, 0.58, 1.0)
+        ui_text(body_font, heading_font, 1030.0, 164.0, 1.3, "LEFT   " + str_i64(wave_total - spawned), 0.82, 0.57, 0.48, 1.0)
+        ui_text(body_font, heading_font, 856.0, 194.0, 1.3, "CREDITS   " + str_i64(credits), 0.55, 0.84, 0.66, 1.0)
+        ui_text(body_font, heading_font, 1030.0, 194.0, 1.3, "LIVES   " + str_i64(lives), 0.92, 0.55, 0.48, 1.0)
+        ui_text(body_font, heading_font, 856.0, 220.0, 1.15, "DEPLOYMENT", 0.48, 0.61, 0.57, 1.0)
 
         let mut c1r = 0.07
         let mut c1g = 0.09
@@ -612,40 +661,42 @@ fn main() {
         if selected == 2 { c2r = 0.12; c2g = 0.20; c2b = 0.15 }
         if selected == 3 { c3r = 0.20; c3g = 0.14; c3b = 0.10 }
         engine2d_draw_rect(850.0, 238.0, 360.0, 54.0, c1r, c1g, c1b, 1.0)
-        engine2d_draw_text(868.0, 254.0, 1.25, "1  /  GUNNER       70 CR", 0.88, 0.78, 0.49, 1.0)
+        ui_text(body_font, heading_font, 868.0, 254.0, 1.25, "1  /  GUNNER       70 CR", 0.88, 0.78, 0.49, 1.0)
         engine2d_draw_rect(850.0, 302.0, 360.0, 54.0, c2r, c2g, c2b, 1.0)
-        engine2d_draw_text(868.0, 318.0, 1.25, "2  /  RAPID         55 CR", 0.52, 0.85, 0.69, 1.0)
+        ui_text(body_font, heading_font, 868.0, 318.0, 1.25, "2  /  RAPID         55 CR", 0.52, 0.85, 0.69, 1.0)
         engine2d_draw_rect(850.0, 366.0, 360.0, 54.0, c3r, c3g, c3b, 1.0)
-        engine2d_draw_text(868.0, 382.0, 1.25, "3  /  ARTILLERY    130 CR", 0.87, 0.59, 0.40, 1.0)
+        ui_text(body_font, heading_font, 868.0, 382.0, 1.25, "3  /  ARTILLERY    130 CR", 0.87, 0.59, 0.40, 1.0)
 
-        engine2d_draw_text(856.0, 454.0, 1.2, "OPERATION NOTES", 0.48, 0.61, 0.57, 1.0)
-        engine2d_draw_text(856.0, 482.0, 1.05, "GUNNER   Balanced range and damage", 0.73, 0.78, 0.72, 1.0)
-        engine2d_draw_text(856.0, 508.0, 1.05, "RAPID      Fast fire, short range", 0.73, 0.78, 0.72, 1.0)
-        engine2d_draw_text(856.0, 534.0, 1.05, "ARTILLERY  Heavy damage, slow reload", 0.73, 0.78, 0.72, 1.0)
-        engine2d_draw_text(856.0, 582.0, 1.0, "P pause   |   ESC exit   |   ENTER start/retry", 0.45, 0.56, 0.55, 1.0)
-        engine2d_draw_text(856.0, 620.0, 1.05, status, 0.87, 0.83, 0.64, 1.0)
+        ui_text(body_font, heading_font, 856.0, 454.0, 1.2, "OPERATION NOTES", 0.48, 0.61, 0.57, 1.0)
+        ui_text(body_font, heading_font, 856.0, 482.0, 1.05, "GUNNER   Balanced range and damage", 0.73, 0.78, 0.72, 1.0)
+        ui_text(body_font, heading_font, 856.0, 508.0, 1.05, "RAPID      Fast fire, short range", 0.73, 0.78, 0.72, 1.0)
+        ui_text(body_font, heading_font, 856.0, 534.0, 1.05, "ARTILLERY  Heavy damage, slow reload", 0.73, 0.78, 0.72, 1.0)
+        ui_text(body_font, heading_font, 856.0, 582.0, 1.0, "P pause   |   ESC exit   |   ENTER start/retry", 0.45, 0.56, 0.55, 1.0)
+        ui_text(body_font, heading_font, 856.0, 620.0, 1.05, status, 0.87, 0.83, 0.64, 1.0)
 
         if ! started {
             engine2d_draw_rect(170.0, 250.0, 500.0, 150.0, 0.025, 0.04, 0.05, 0.94)
-            engine2d_draw_text(220.0, 282.0, 2.1, "IRON FRONT", 0.88, 0.78, 0.51, 1.0)
-            engine2d_draw_text(220.0, 326.0, 1.25, "Deploy defenses. Stop every hostile convoy.", 0.78, 0.83, 0.77, 1.0)
-            engine2d_draw_text(220.0, 360.0, 1.4, "PRESS ENTER TO BEGIN", 0.54, 0.86, 0.68, 1.0)
+            ui_text(body_font, heading_font, 220.0, 282.0, 2.1, "IRON FRONT", 0.88, 0.78, 0.51, 1.0)
+            ui_text(body_font, heading_font, 220.0, 326.0, 1.25, "Deploy defenses. Stop every hostile convoy.", 0.78, 0.83, 0.77, 1.0)
+            ui_text(body_font, heading_font, 220.0, 360.0, 1.4, "PRESS ENTER TO BEGIN", 0.54, 0.86, 0.68, 1.0)
         }
         if paused {
             engine2d_draw_rect(265.0, 310.0, 360.0, 90.0, 0.025, 0.04, 0.05, 0.96)
-            engine2d_draw_text(370.0, 342.0, 2.0, "PAUSED", 0.85, 0.81, 0.63, 1.0)
-            engine2d_draw_text(322.0, 375.0, 1.0, "Press P to resume", 0.75, 0.82, 0.76, 1.0)
+            ui_text(body_font, heading_font, 370.0, 342.0, 2.0, "PAUSED", 0.85, 0.81, 0.63, 1.0)
+            ui_text(body_font, heading_font, 322.0, 375.0, 1.0, "Press P to resume", 0.75, 0.82, 0.76, 1.0)
         }
         if game_over {
             engine2d_draw_rect(240.0, 285.0, 410.0, 150.0, 0.045, 0.025, 0.025, 0.97)
-            engine2d_draw_text(315.0, 312.0, 2.0, "SECTOR LOST", 0.92, 0.36, 0.26, 1.0)
-            engine2d_draw_text(315.0, 355.0, 1.15, "Waves held: " + str_i64(wave - 1) + "   Kills: " + str_i64(kills), 0.82, 0.82, 0.75, 1.0)
-            engine2d_draw_text(315.0, 390.0, 1.1, "PRESS ENTER TO RETRY", 0.77, 0.82, 0.70, 1.0)
+            ui_text(body_font, heading_font, 315.0, 312.0, 2.0, "SECTOR LOST", 0.92, 0.36, 0.26, 1.0)
+            ui_text(body_font, heading_font, 315.0, 355.0, 1.15, "Waves held: " + str_i64(wave - 1) + "   Kills: " + str_i64(kills), 0.82, 0.82, 0.75, 1.0)
+            ui_text(body_font, heading_font, 315.0, 390.0, 1.1, "PRESS ENTER TO RETRY", 0.77, 0.82, 0.70, 1.0)
         }
 
         engine2d_end_frame()
     }
 
+    if body_font > 0 { gfx_font_unload(body_font) }
+    if heading_font > 0 { gfx_font_unload(heading_font) }
     engine2d_shutdown()
     release_lists(ex, ey, ehp, espeed, epath, ereward, ealive,
     tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget,
