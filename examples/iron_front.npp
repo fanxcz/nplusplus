@@ -25,12 +25,13 @@ fn iron_front_sprite_direction_frame(x: f64, y: f64, target_x: f64, target_y: f6
 fn iron_front_sprite_draw(atlas: i64, turret_id: i64, x: f64, y: f64,
 size: f64, target_x: f64, target_y: f64) {
     if atlas <= 0 || turret_id < 1 || turret_id > 20 || size <= 0.0 { return }
-    let mut family = turret_id - 1
-    while family >= 5 { family = family - 5 }
+    let mut family = 0
+    if turret_id == 2 { family = 1 }
+    if turret_id == 3 { family = 3 }
     let direction = iron_front_sprite_direction_frame(x, y, target_x, target_y)
     let frame = direction * 5 + family
     sprite2d_draw_frame(atlas, x - size / 2.0, y - size / 2.0,
-    size, size, frame, 48, 48, 5)
+    size, size, frame, 128, 128, 5)
 }
 
 // Use the platform's real system typeface (Segoe UI on Windows). Keep the
