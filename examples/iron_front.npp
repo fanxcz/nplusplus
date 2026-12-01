@@ -36,7 +36,9 @@ fn draw_enemy_model(x: f64, y: f64, health: i64, enemy_class: i64) {
     engine2d_draw_rect(x - body_w / 2.0, y - body_h / 2.0, body_w, body_h, body_r, body_g, body_b, 1.0)
     engine2d_draw_rect(x - body_w / 2.0 + 4.0, y - body_h / 2.0 + 3.0, body_w - 8.0, body_h - 6.0, body_r + 0.12, body_g + 0.08, body_b + 0.06, 1.0)
     engine2d_draw_circle(x, y, 5.5, 0.19, 0.12, 0.09, 1.0)
-    engine2d_draw_line(x, y, x + gun_len, y, enemy_class == 4 ? 7.0 : 4.0, 0.12, 0.13, 0.11, 1.0)
+    let mut barrel_width = 4.0
+    if enemy_class == 4 { barrel_width = 7.0 }
+    engine2d_draw_line(x, y, x + gun_len, y, barrel_width, 0.12, 0.13, 0.11, 1.0)
     engine2d_draw_line(x - body_w / 2.0 + 2.0, y - body_h / 2.0, x + body_w / 2.0 - 2.0, y - body_h / 2.0, 3.0, 0.08, 0.09, 0.08, 1.0)
     engine2d_draw_line(x - body_w / 2.0 + 2.0, y + body_h / 2.0, x + body_w / 2.0 - 2.0, y + body_h / 2.0, 3.0, 0.08, 0.09, 0.08, 1.0)
     let health_width = math_clamp(to_f64(health) * 3.0, 0.0, 42.0)
@@ -382,13 +384,14 @@ fn main() {
         if engine2d_mouse_clicked_in(850.0, 366.0, 360.0, 54.0) { selected = 3 }
         if ! started && engine2d_key_pressed("ENTER") { started = true }
 
-        if game_over && engine2d_key_pressed("ENTER") {
+        if (game_over || campaign_won) && engine2d_key_pressed("ENTER") {
             let _ = ilist_clear(ex)
             let _ = ilist_clear(ey)
             let _ = ilist_clear(ehp)
             let _ = ilist_clear(espeed)
             let _ = ilist_clear(epath)
             let _ = ilist_clear(ereward)
+            let _ = ilist_clear(eclass)
             let _ = ilist_clear(ealive)
             let _ = ilist_clear(tx)
             let _ = ilist_clear(ty)
