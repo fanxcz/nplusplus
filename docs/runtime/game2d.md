@@ -17,6 +17,7 @@ already ships a full commercial game engine.
 | [std.animation2d](../std/animation2d.md) | Frame selection, duration/progress, easing and ping-pong curves |
 | [std.sprite2d](../std/sprite2d.md) | Texture lifecycle, sprite sheets and tinted drawing |
 | [std.camera2d](../std/camera2d.md) | Active runtime camera, follow, transforms and bounds |
+| [std.pathfinding2d](../std/pathfinding2d.md) | Deterministic four-way shortest paths for grid-based games |
 | [std.audio2d](../std/audio2d.md) | Optional audio loading/playback, unload, volume, tone and diagnostics |
 
 ## Asset-free starter example
@@ -38,6 +39,10 @@ imports the core frame, math, tilemap, rendering and collision modules.
 
     npp check examples/game2d_platformer.npp
     npp run examples/game2d_platformer.npp
+
+## Grid pathfinding
+
+The [std.pathfinding2d](../std/pathfinding2d.md) module adds deterministic four-way breadth-first search over the existing tilemap storage. It returns a caller-owned route of row-major cell indices and is suitable for the fixed lanes and tile-grid movement used by tower-defense prototypes. It is unweighted; use a different algorithm when terrain costs or diagonal movement matter.
 
 ## Limits
 
