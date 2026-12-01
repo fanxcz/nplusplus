@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-01
+
 ### Added
 
 - Accounting library: `std.money`, `std.accounts`, `std.periods`, `std.ledger`,
@@ -17,12 +19,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - End-to-end `npp_accounting_smoke` test that compares VM, tree interpreter,
   native and LLVM output for the same programs.
 
+- Deterministic four-way grid pathfinding in `std.pathfinding2d`, with route ownership helpers and bounds-safe coordinate access.
+- `std.projectile2d` adds immutable projectile stepping, acceleration, bounded frame deltas, lifetime expiry and circle/AABB hit tests.
+- IRON FRONT, a playable tower-defence prototype built in N++, demonstrates tilemap routing, waves, turret deployment and moving projectiles.
+- Godot 4 GDExtension and raylib embedding templates provide starter integrations for native applications and games.
+
+### Changed
+
+- CLI help now lists the embedding template and the supported run modes.
+- Documentation site navigation and game/engine integration guidance cover the new libraries and templates.
+
 ### Fixed
 
 - VM parameter slots now stay in declaration order, string locals are tracked
   for concatenation and equality, and string equality compares text instead of
   integer fields.
 - Tree interpreter compares string and scalar match values by type.
+
+- IRON FRONT now declares rendering-loop indices in their own scope; CI checks the example immediately after building the compiler.
+- Release CI can build from a dedicated `release/*` branch and creates the matching tag at the exact tested commit.
+
 
 ## [2.1.1] - 2026-11-30
 
