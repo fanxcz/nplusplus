@@ -4,6 +4,7 @@ import std.engine2d
 import std.tilemap
 import std.pathfinding2d
 import std.math
+import std.projectile2d
 
 fn add_enemy(xs: i64, ys: i64, hp_list: i64, speeds: i64, route_indices: i64,
 rewards: i64, alive: i64, x_fp: i64, y_fp: i64, hp: i64,
@@ -32,9 +33,23 @@ x: i64, y: i64, range: i64, rate: i64, damage: i64, kind: i64) -> bool {
     return true
 }
 
+fn add_projectile(xs: i64, ys: i64, vxs: i64, vys: i64,
+damages: i64, lifetimes: i64, alive: i64,
+x_fp: i64, y_fp: i64, vx_fp: i64, vy_fp: i64, damage: i64) -> bool {
+    if ! ilist_push_checked(xs, x_fp) { return false }
+    if ! ilist_push_checked(ys, y_fp) { return false }
+    if ! ilist_push_checked(vxs, vx_fp) { return false }
+    if ! ilist_push_checked(vys, vy_fp) { return false }
+    if ! ilist_push_checked(damages, damage) { return false }
+    if ! ilist_push_checked(lifetimes, 1800) { return false }
+    if ! ilist_push_checked(alive, 1) { return false }
+    return true
+}
+
 fn release_lists(ex: i64, ey: i64, ehp: i64, espeed: i64, epath: i64,
 ereward: i64, ealive: i64, tx: i64, ty: i64, trange: i64,
-tcooldown: i64, trate: i64, tdamage: i64, tkind: i64, ttarget: i64) {
+tcooldown: i64, trate: i64, tdamage: i64, tkind: i64, ttarget: i64,
+px: i64, py: i64, pvx: i64, pvy: i64, pdmg: i64, plife: i64, palive: i64) {
     if ex > 0 { let _ = ilist_free(ex) }
     if ey > 0 { let _ = ilist_free(ey) }
     if ehp > 0 { let _ = ilist_free(ehp) }
@@ -50,6 +65,13 @@ tcooldown: i64, trate: i64, tdamage: i64, tkind: i64, ttarget: i64) {
     if tdamage > 0 { let _ = ilist_free(tdamage) }
     if tkind > 0 { let _ = ilist_free(tkind) }
     if ttarget > 0 { let _ = ilist_free(ttarget) }
+    if px > 0 { let _ = ilist_free(px) }
+    if py > 0 { let _ = ilist_free(py) }
+    if pvx > 0 { let _ = ilist_free(pvx) }
+    if pvy > 0 { let _ = ilist_free(pvy) }
+    if pdmg > 0 { let _ = ilist_free(pdmg) }
+    if plife > 0 { let _ = ilist_free(plife) }
+    if palive > 0 { let _ = ilist_free(palive) }
 }
 
 fn main() {
@@ -100,13 +122,25 @@ fn main() {
     let tdamage = ilist_new()
     let tkind = ilist_new()
     let ttarget = ilist_new()
+    let projectile_x = ilist_new()
+    let projectile_y = ilist_new()
+    let projectile_vx = ilist_new()
+    let projectile_vy = ilist_new()
+    let projectile_damage = ilist_new()
+    let projectile_lifetime = ilist_new()
+    let projectile_alive = ilist_new()
 
     if ex <= 0 || ey <= 0 || ehp <= 0 || espeed <= 0 || epath <= 0 ||
        ereward <= 0 || ealive <= 0 || tx <= 0 || ty <= 0 ||
        trange <= 0 || tcooldown <= 0 || trate <= 0 ||
-       tdamage <= 0 || tkind <= 0 || ttarget <= 0 {
+       tdamage <= 0 || tkind <= 0 || ttarget <= 0 ||
+       projectile_x <= 0 || projectile_y <= 0 || projectile_vx <= 0 ||
+       projectile_vy <= 0 || projectile_damage <= 0 ||
+       projectile_lifetime <= 0 || projectile_alive <= 0 {
         release_lists(ex, ey, ehp, espeed, epath, ereward, ealive,
-        tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget)
+        tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget,
+        projectile_x, projectile_y, projectile_vx, projectile_vy,
+        projectile_damage, projectile_lifetime, projectile_alive)
         pathfinding2d_destroy(route)
         let _ = tilemap_destroy(map)
         print("IRON FRONT: simulation storage allocation failed")
@@ -116,7 +150,9 @@ fn main() {
     if ! engine2d_init(1280, 720, "IRON FRONT - Defense Command") {
         print("IRON FRONT graphics unavailable: " + gfx_error())
         release_lists(ex, ey, ehp, espeed, epath, ereward, ealive,
-        tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget)
+        tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget,
+        projectile_x, projectile_y, projectile_vx, projectile_vy,
+        projectile_damage, projectile_lifetime, projectile_alive)
         pathfinding2d_destroy(route)
         let _ = tilemap_destroy(map)
         return
@@ -170,6 +206,13 @@ fn main() {
             let _ = ilist_clear(tdamage)
             let _ = ilist_clear(tkind)
             let _ = ilist_clear(ttarget)
+            let _ = ilist_clear(projectile_x)
+            let _ = ilist_clear(projectile_y)
+            let _ = ilist_clear(projectile_vx)
+            let _ = ilist_clear(projectile_vy)
+            let _ = ilist_clear(projectile_damage)
+            let _ = ilist_clear(projectile_lifetime)
+            let _ = ilist_clear(projectile_alive)
             wave = 1
             wave_total = 8
             spawned = 0
@@ -298,7 +341,53 @@ fn main() {
                 enemy_index = enemy_index + 1
             }
 
-            // Turrets choose the closest living enemy and apply damage on cooldown.
+            // Advance shells and test each moving projectile against living enemies.
+            let mut projectile_index = 0
+            while projectile_index < ilist_len(projectile_x) {
+                if ilist_get(projectile_alive, projectile_index) == 1 {
+                    let shot = projectile2d_create(
+                        to_f64(ilist_get(projectile_x, projectile_index)) / 100.0,
+                        to_f64(ilist_get(projectile_y, projectile_index)) / 100.0,
+                        to_f64(ilist_get(projectile_vx, projectile_index)) / 100.0,
+                        to_f64(ilist_get(projectile_vy, projectile_index)) / 100.0,
+                        4.0,
+                        ilist_get(projectile_damage, projectile_index),
+                        to_f64(ilist_get(projectile_lifetime, projectile_index)) / 1000.0)
+                    let moved_shot = projectile2d_step(shot, dt, 0.0, 0.0)
+                    let _ = ilist_set_checked(projectile_x, projectile_index, to_i64(moved_shot.x * 100.0))
+                    let _ = ilist_set_checked(projectile_y, projectile_index, to_i64(moved_shot.y * 100.0))
+                    let _ = ilist_set_checked(projectile_vx, projectile_index, to_i64(moved_shot.velocity_x * 100.0))
+                    let _ = ilist_set_checked(projectile_vy, projectile_index, to_i64(moved_shot.velocity_y * 100.0))
+                    let _ = ilist_set_checked(projectile_lifetime, projectile_index, to_i64(moved_shot.remaining * 1000.0))
+                    if !projectile2d_is_active(moved_shot) {
+                        let _ = ilist_set_checked(projectile_alive, projectile_index, 0)
+                    } else {
+                        let mut target_index = 0
+                        let mut projectile_hit = false
+                        while target_index < ilist_len(ex) && !projectile_hit {
+                            if ilist_get(ealive, target_index) == 1 {
+                                let target_x = to_f64(ilist_get(ex, target_index)) / 100.0
+                                let target_y = to_f64(ilist_get(ey, target_index)) / 100.0
+                                if projectile2d_hits_circle(moved_shot, target_x, target_y, 12.0) {
+                                    let new_hp = ilist_get(ehp, target_index) - moved_shot.damage
+                                    let _ = ilist_set_checked(ehp, target_index, new_hp)
+                                    if new_hp <= 0 {
+                                        let _ = ilist_set_checked(ealive, target_index, 0)
+                                        credits = credits + ilist_get(ereward, target_index)
+                                        kills = kills + 1
+                                    }
+                                    let _ = ilist_set_checked(projectile_alive, projectile_index, 0)
+                                    projectile_hit = true
+                                }
+                            }
+                            target_index = target_index + 1
+                        }
+                    }
+                }
+                projectile_index = projectile_index + 1
+            }
+
+            // Turrets acquire the nearest living enemy and launch physical shells.
             let mut tower_index = 0
             while tower_index < ilist_len(tx) {
                 let remaining = ilist_get(tcooldown, tower_index) - frame_ms
@@ -327,14 +416,26 @@ fn main() {
                         target_index = target_index + 1
                     }
                     if best_enemy >= 0 {
-                        let new_hp = ilist_get(ehp, best_enemy) - ilist_get(tdamage, tower_index)
-                        let _ = ilist_set_checked(ttarget, tower_index, best_enemy)
-                        let _ = ilist_set_checked(tcooldown, tower_index, ilist_get(trate, tower_index))
-                        let _ = ilist_set_checked(ehp, best_enemy, new_hp)
-                        if new_hp <= 0 {
-                            let _ = ilist_set_checked(ealive, best_enemy, 0)
-                            credits = credits + ilist_get(ereward, best_enemy)
-                            kills = kills + 1
+                        let enemy_x = to_f64(ilist_get(ex, best_enemy)) / 100.0
+                        let enemy_y = to_f64(ilist_get(ey, best_enemy)) / 100.0
+                        let dx = enemy_x - turret_x
+                        let dy = enemy_y - turret_y
+                        let distance = sqrt(dx * dx + dy * dy)
+                        if distance > 0.001 {
+                            let bullet_speed = 360.0 + to_f64(ilist_get(tkind, tower_index) * 35)
+                            let velocity_x = dx / distance * bullet_speed
+                            let velocity_y = dy / distance * bullet_speed
+                            if add_projectile(projectile_x, projectile_y,
+                            projectile_vx, projectile_vy, projectile_damage,
+                            projectile_lifetime, projectile_alive,
+                            to_i64(turret_x * 100.0), to_i64(turret_y * 100.0),
+                            to_i64(velocity_x * 100.0), to_i64(velocity_y * 100.0),
+                            ilist_get(tdamage, tower_index)) {
+                                let _ = ilist_set_checked(ttarget, tower_index, best_enemy)
+                                let _ = ilist_set_checked(tcooldown, tower_index, ilist_get(trate, tower_index))
+                            } else {
+                                let _ = ilist_set_checked(tcooldown, tower_index, 100)
+                            }
                         }
                     } else {
                         let _ = ilist_set_checked(tcooldown, tower_index, 0)
@@ -414,6 +515,17 @@ fn main() {
             tower_index = tower_index + 1
         }
 
+        // Moving shells.
+        let mut projectile_draw_index = 0
+        while projectile_draw_index < ilist_len(projectile_x) {
+            if ilist_get(projectile_alive, projectile_draw_index) == 1 {
+                let shell_x = to_f64(ilist_get(projectile_x, projectile_draw_index)) / 100.0
+                let shell_y = to_f64(ilist_get(projectile_y, projectile_draw_index)) / 100.0
+                engine2d_draw_circle(shell_x, shell_y, 4.0, 1.0, 0.78, 0.32, 1.0)
+            }
+            projectile_draw_index = projectile_draw_index + 1
+        }
+
         // Hostiles and health bars.
         enemy_index = 0
         while enemy_index < ilist_len(ex) {
@@ -488,7 +600,9 @@ fn main() {
 
     engine2d_shutdown()
     release_lists(ex, ey, ehp, espeed, epath, ereward, ealive,
-    tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget)
+    tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget,
+    projectile_x, projectile_y, projectile_vx, projectile_vy,
+    projectile_damage, projectile_lifetime, projectile_alive)
     pathfinding2d_destroy(route)
     let _ = tilemap_destroy(map)
 }
