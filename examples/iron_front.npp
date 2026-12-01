@@ -14,23 +14,23 @@ speed: i64, reward: i64) -> bool {
     while slot < ilist_len(alive) {
         if ilist_get(alive, slot) == 0 {
             return ilist_set_checked(xs, slot, x_fp) &&
-                   ilist_set_checked(ys, slot, y_fp) &&
-                   ilist_set_checked(hp_list, slot, hp) &&
-                   ilist_set_checked(speeds, slot, speed) &&
-                   ilist_set_checked(route_indices, slot, 1) &&
-                   ilist_set_checked(rewards, slot, reward) &&
-                   ilist_set_checked(alive, slot, 1)
+            ilist_set_checked(ys, slot, y_fp) &&
+            ilist_set_checked(hp_list, slot, hp) &&
+            ilist_set_checked(speeds, slot, speed) &&
+            ilist_set_checked(route_indices, slot, 1) &&
+            ilist_set_checked(rewards, slot, reward) &&
+            ilist_set_checked(alive, slot, 1)
         }
         slot = slot + 1
     }
     let next_length = ilist_len(alive) + 1
-    if !ilist_reserve(xs, next_length) ||
-       !ilist_reserve(ys, next_length) ||
-       !ilist_reserve(hp_list, next_length) ||
-       !ilist_reserve(speeds, next_length) ||
-       !ilist_reserve(route_indices, next_length) ||
-       !ilist_reserve(rewards, next_length) ||
-       !ilist_reserve(alive, next_length) {
+    if ! ilist_reserve(xs, next_length) ||
+    !ilist_reserve(ys, next_length) ||
+    !ilist_reserve(hp_list, next_length) ||
+    !ilist_reserve(speeds, next_length) ||
+    !ilist_reserve(route_indices, next_length) ||
+    !ilist_reserve(rewards, next_length) ||
+    !ilist_reserve(alive, next_length) {
         return false
     }
     if ! ilist_push_checked(xs, x_fp) { return false }
@@ -53,7 +53,7 @@ x: i64, y: i64, range: i64, rate: i64, damage: i64, kind: i64) -> bool {
     if ! ilist_push_checked(rates, rate) { return false }
     if ! ilist_push_checked(damages, damage) { return false }
     if ! ilist_push_checked(kinds, kind) { return false }
-    if ! ilist_push_checked(targets, -1) { return false }
+    if ! ilist_push_checked(targets,-1) { return false }
     return true
 }
 
@@ -65,23 +65,23 @@ x_fp: i64, y_fp: i64, vx_fp: i64, vy_fp: i64, damage: i64) -> bool {
     while slot < ilist_len(alive) {
         if ilist_get(alive, slot) == 0 {
             return ilist_set_checked(xs, slot, x_fp) &&
-                   ilist_set_checked(ys, slot, y_fp) &&
-                   ilist_set_checked(vxs, slot, vx_fp) &&
-                   ilist_set_checked(vys, slot, vy_fp) &&
-                   ilist_set_checked(damages, slot, damage) &&
-                   ilist_set_checked(lifetimes, slot, 1800) &&
-                   ilist_set_checked(alive, slot, 1)
+            ilist_set_checked(ys, slot, y_fp) &&
+            ilist_set_checked(vxs, slot, vx_fp) &&
+            ilist_set_checked(vys, slot, vy_fp) &&
+            ilist_set_checked(damages, slot, damage) &&
+            ilist_set_checked(lifetimes, slot, 1800) &&
+            ilist_set_checked(alive, slot, 1)
         }
         slot = slot + 1
     }
     let next_length = ilist_len(alive) + 1
-    if !ilist_reserve(xs, next_length) ||
-       !ilist_reserve(ys, next_length) ||
-       !ilist_reserve(vxs, next_length) ||
-       !ilist_reserve(vys, next_length) ||
-       !ilist_reserve(damages, next_length) ||
-       !ilist_reserve(lifetimes, next_length) ||
-       !ilist_reserve(alive, next_length) {
+    if ! ilist_reserve(xs, next_length) ||
+    !ilist_reserve(ys, next_length) ||
+    !ilist_reserve(vxs, next_length) ||
+    !ilist_reserve(vys, next_length) ||
+    !ilist_reserve(damages, next_length) ||
+    !ilist_reserve(lifetimes, next_length) ||
+    !ilist_reserve(alive, next_length) {
         return false
     }
     if ! ilist_push_checked(xs, x_fp) { return false }
@@ -179,12 +179,12 @@ fn main() {
     let projectile_alive = ilist_new()
 
     if ex <= 0 || ey <= 0 || ehp <= 0 || espeed <= 0 || epath <= 0 ||
-       ereward <= 0 || ealive <= 0 || tx <= 0 || ty <= 0 ||
-       trange <= 0 || tcooldown <= 0 || trate <= 0 ||
-       tdamage <= 0 || tkind <= 0 || ttarget <= 0 ||
-       projectile_x <= 0 || projectile_y <= 0 || projectile_vx <= 0 ||
-       projectile_vy <= 0 || projectile_damage <= 0 ||
-       projectile_lifetime <= 0 || projectile_alive <= 0 {
+    ereward <= 0 || ealive <= 0 || tx <= 0 || ty <= 0 ||
+    trange <= 0 || tcooldown <= 0 || trate <= 0 ||
+    tdamage <= 0 || tkind <= 0 || ttarget <= 0 ||
+    projectile_x <= 0 || projectile_y <= 0 || projectile_vx <= 0 ||
+    projectile_vy <= 0 || projectile_damage <= 0 ||
+    projectile_lifetime <= 0 || projectile_alive <= 0 {
         release_lists(ex, ey, ehp, espeed, epath, ereward, ealive,
         tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget,
         projectile_x, projectile_y, projectile_vx, projectile_vy,
@@ -222,7 +222,7 @@ fn main() {
     let mut status_ms: i64 = 0
     let mut status = "Select a turret, then click grass to deploy it."
 
-    while running && ! engine2d_should_close() {
+    while running && !engine2d_should_close() {
         engine2d_begin_frame(0.018, 0.026, 0.038, 1.0)
         let dt = engine2d_delta_time()
         let frame_ms = to_i64(dt * 1000.0)
@@ -236,7 +236,7 @@ fn main() {
         if engine2d_mouse_clicked_in(850.0, 238.0, 360.0, 54.0) { selected = 1 }
         if engine2d_mouse_clicked_in(850.0, 302.0, 360.0, 54.0) { selected = 2 }
         if engine2d_mouse_clicked_in(850.0, 366.0, 360.0, 54.0) { selected = 3 }
-        if !started && engine2d_key_pressed("ENTER") { started = true }
+        if ! started && engine2d_key_pressed("ENTER") { started = true }
 
         if game_over && engine2d_key_pressed("ENTER") {
             let _ = ilist_clear(ex)
@@ -283,8 +283,8 @@ fn main() {
                 let mx = engine2d_mouse_x()
                 let my = engine2d_mouse_y()
                 if mx >= to_f64(map_x) && my >= to_f64(map_y) &&
-                   mx < to_f64(map_x + map_width * tile) &&
-                   my < to_f64(map_y + map_height * tile) {
+                mx < to_f64(map_x + map_width * tile) &&
+                my < to_f64(map_y + map_height * tile) {
                     let gx = math_floor((mx - to_f64(map_x)) / to_f64(tile))
                     let gy = math_floor((my - to_f64(map_y)) / to_f64(tile))
                     if tilemap_get(map, map_width, map_height, gx, gy) == 1 {
@@ -294,7 +294,7 @@ fn main() {
                         let place_y = map_y + gy * tile + tile / 2
                         while tower_index < ilist_len(tx) {
                             if ilist_get(tx, tower_index) == place_x &&
-                               ilist_get(ty, tower_index) == place_y { occupied = true }
+                            ilist_get(ty, tower_index) == place_y { occupied = true }
                             tower_index = tower_index + 1
                         }
                         if occupied {
@@ -394,20 +394,20 @@ fn main() {
             while projectile_index < ilist_len(projectile_x) {
                 if ilist_get(projectile_alive, projectile_index) == 1 {
                     let shot = projectile2d_create(
-                        to_f64(ilist_get(projectile_x, projectile_index)) / 100.0,
-                        to_f64(ilist_get(projectile_y, projectile_index)) / 100.0,
-                        to_f64(ilist_get(projectile_vx, projectile_index)) / 100.0,
-                        to_f64(ilist_get(projectile_vy, projectile_index)) / 100.0,
-                        4.0,
-                        ilist_get(projectile_damage, projectile_index),
-                        to_f64(ilist_get(projectile_lifetime, projectile_index)) / 1000.0)
+                    to_f64(ilist_get(projectile_x, projectile_index)) / 100.0,
+                    to_f64(ilist_get(projectile_y, projectile_index)) / 100.0,
+                    to_f64(ilist_get(projectile_vx, projectile_index)) / 100.0,
+                    to_f64(ilist_get(projectile_vy, projectile_index)) / 100.0,
+                    4.0,
+                    ilist_get(projectile_damage, projectile_index),
+                    to_f64(ilist_get(projectile_lifetime, projectile_index)) / 1000.0)
                     let moved_shot = projectile2d_step(shot, dt, 0.0, 0.0)
                     let _ = ilist_set_checked(projectile_x, projectile_index, to_i64(moved_shot.x * 100.0))
                     let _ = ilist_set_checked(projectile_y, projectile_index, to_i64(moved_shot.y * 100.0))
                     let _ = ilist_set_checked(projectile_vx, projectile_index, to_i64(moved_shot.velocity_x * 100.0))
                     let _ = ilist_set_checked(projectile_vy, projectile_index, to_i64(moved_shot.velocity_y * 100.0))
                     let _ = ilist_set_checked(projectile_lifetime, projectile_index, to_i64(moved_shot.remaining * 1000.0))
-                    if !projectile2d_is_active(moved_shot) {
+                    if ! projectile2d_is_active(moved_shot) {
                         let _ = ilist_set_checked(projectile_alive, projectile_index, 0)
                     } else {
                         let mut target_index = 0
@@ -439,7 +439,7 @@ fn main() {
             let mut tower_index = 0
             while tower_index < ilist_len(tx) {
                 let remaining = ilist_get(tcooldown, tower_index) - frame_ms
-                let _ = ilist_set_checked(ttarget, tower_index, -1)
+                let _ = ilist_set_checked(ttarget, tower_index,-1)
                 if remaining > 0 {
                     let _ = ilist_set_checked(tcooldown, tower_index, remaining)
                 } else {
@@ -625,7 +625,7 @@ fn main() {
         engine2d_draw_text(856.0, 582.0, 1.0, "P pause   |   ESC exit   |   ENTER start/retry", 0.45, 0.56, 0.55, 1.0)
         engine2d_draw_text(856.0, 620.0, 1.05, status, 0.87, 0.83, 0.64, 1.0)
 
-        if !started {
+        if ! started {
             engine2d_draw_rect(170.0, 250.0, 500.0, 150.0, 0.025, 0.04, 0.05, 0.94)
             engine2d_draw_text(220.0, 282.0, 2.1, "IRON FRONT", 0.88, 0.78, 0.51, 1.0)
             engine2d_draw_text(220.0, 326.0, 1.25, "Deploy defenses. Stop every hostile convoy.", 0.78, 0.83, 0.77, 1.0)
@@ -654,3 +654,4 @@ fn main() {
     pathfinding2d_destroy(route)
     let _ = tilemap_destroy(map)
 }
+
