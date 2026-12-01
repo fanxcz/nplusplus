@@ -80,6 +80,7 @@ The static site is built from these files by `scripts/build_site.py` and deploye
 | [std.vec2](std/vec2.md) · [std.vec3](std/vec3.md) | Vector math |
 | [2D/game modules](std/engine2d.md) | engine2d, tilemap, collision2d, physics2d, sprite2d, animation2d, camera2d, tilemap_render, ui, audio2d |
 | [Accounting library](handbook/accounting.md) | money, accounts, periods, ledger, statements, VAT, assets, FX |
+| [Engine integration](handbook/engine-integration.md) | embedding scripts in raylib and Godot 4 |
 
 ## Runtime
 
