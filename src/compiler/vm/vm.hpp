@@ -28,6 +28,7 @@ namespace npp::vm {
         DivI,
         DivF,
         EqI,
+        EqS,
         EqB,
         LtI,
         Not,

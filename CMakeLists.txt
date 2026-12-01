@@ -981,6 +981,15 @@ if (NPP_BUILD_TESTS)
           -P ${CMAKE_SOURCE_DIR}/tests/vm_golden.cmake)
   set_tests_properties(npp_vm_golden PROPERTIES TIMEOUT 120)
 
+  add_test(NAME npp_accounting_smoke
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/accounting_smoke.cmake)
+  set_tests_properties(npp_accounting_smoke PROPERTIES
+      ENVIRONMENT "NPP_CXX=${NPP_PARITY_CXX}"
+      TIMEOUT 300)
+
   add_test(NAME npp_all_npp_matrix
       COMMAND ${CMAKE_COMMAND}
           -DNPP_BIN=$<TARGET_FILE:npp>
