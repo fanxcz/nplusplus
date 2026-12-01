@@ -31,17 +31,17 @@ fn main() {
         return
     }
     if pathfinding2d_cell_x(route, 5, 0) != 0 ||
-       pathfinding2d_cell_y(route, 5, 0) != 1 ||
-       pathfinding2d_cell_x(route, 5, 6) != 4 ||
-       pathfinding2d_cell_y(route, 5, 6) != 1 {
+    pathfinding2d_cell_y(route, 5, 0) != 1 ||
+    pathfinding2d_cell_x(route, 5, 6) != 4 ||
+    pathfinding2d_cell_y(route, 5, 6) != 1 {
         print("N++ pathfinding2d: FAIL endpoints")
         pathfinding2d_destroy(route)
         let _ = tilemap_destroy(map)
         return
     }
-    if pathfinding2d_cell_x(route, 5, -1) != -1 ||
-       pathfinding2d_cell_y(route, 5, 7) != -1 ||
-       pathfinding2d_cell_x(route, 0, 0) != -1 {
+    if pathfinding2d_cell_x(route, 5,-1) != -1 ||
+    pathfinding2d_cell_y(route, 5, 7) != -1 ||
+    pathfinding2d_cell_x(route, 0, 0) != -1 {
         print("N++ pathfinding2d: FAIL bounds")
         pathfinding2d_destroy(route)
         let _ = tilemap_destroy(map)
@@ -60,8 +60,8 @@ fn main() {
         let _ = tilemap_destroy(map)
         return
     }
-    if pathfinding2d_find(map, 5, 3, -1, 1, 4, 1, 1) != 0 ||
-       pathfinding2d_find(map, 5, 3, 0, 1, 4, 1, 2) != 0 {
+    if pathfinding2d_find(map, 5, 3,-1, 1, 4, 1, 1) != 0 ||
+    pathfinding2d_find(map, 5, 3, 0, 1, 4, 1, 2) != 0 {
         print("N++ pathfinding2d: FAIL invalid endpoints")
         let _ = tilemap_destroy(map)
         return
