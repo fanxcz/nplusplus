@@ -1,0 +1,494 @@
+// IRON FRONT — native 2D tower-defense prototype, written entirely in N++.
+// 1/2/3 select a turret, left-click grass to build, P pauses, ESC exits.
+import std.engine2d
+import std.tilemap
+import std.pathfinding2d
+import std.math
+
+fn add_enemy(xs: i64, ys: i64, hp_list: i64, speeds: i64, route_indices: i64,
+rewards: i64, alive: i64, x_fp: i64, y_fp: i64, hp: i64,
+speed: i64, reward: i64) -> bool {
+    if ! ilist_push_checked(xs, x_fp) { return false }
+    if ! ilist_push_checked(ys, y_fp) { return false }
+    if ! ilist_push_checked(hp_list, hp) { return false }
+    if ! ilist_push_checked(speeds, speed) { return false }
+    if ! ilist_push_checked(route_indices, 1) { return false }
+    if ! ilist_push_checked(rewards, reward) { return false }
+    if ! ilist_push_checked(alive, 1) { return false }
+    return true
+}
+
+fn add_tower(xs: i64, ys: i64, ranges: i64, cooldowns: i64,
+rates: i64, damages: i64, kinds: i64, targets: i64,
+x: i64, y: i64, range: i64, rate: i64, damage: i64, kind: i64) -> bool {
+    if ! ilist_push_checked(xs, x) { return false }
+    if ! ilist_push_checked(ys, y) { return false }
+    if ! ilist_push_checked(ranges, range) { return false }
+    if ! ilist_push_checked(cooldowns, 0) { return false }
+    if ! ilist_push_checked(rates, rate) { return false }
+    if ! ilist_push_checked(damages, damage) { return false }
+    if ! ilist_push_checked(kinds, kind) { return false }
+    if ! ilist_push_checked(targets, -1) { return false }
+    return true
+}
+
+fn release_lists(ex: i64, ey: i64, ehp: i64, espeed: i64, epath: i64,
+ereward: i64, ealive: i64, tx: i64, ty: i64, trange: i64,
+tcooldown: i64, trate: i64, tdamage: i64, tkind: i64, ttarget: i64) {
+    if ex > 0 { let _ = ilist_free(ex) }
+    if ey > 0 { let _ = ilist_free(ey) }
+    if ehp > 0 { let _ = ilist_free(ehp) }
+    if espeed > 0 { let _ = ilist_free(espeed) }
+    if epath > 0 { let _ = ilist_free(epath) }
+    if ereward > 0 { let _ = ilist_free(ereward) }
+    if ealive > 0 { let _ = ilist_free(ealive) }
+    if tx > 0 { let _ = ilist_free(tx) }
+    if ty > 0 { let _ = ilist_free(ty) }
+    if trange > 0 { let _ = ilist_free(trange) }
+    if tcooldown > 0 { let _ = ilist_free(tcooldown) }
+    if trate > 0 { let _ = ilist_free(trate) }
+    if tdamage > 0 { let _ = ilist_free(tdamage) }
+    if tkind > 0 { let _ = ilist_free(tkind) }
+    if ttarget > 0 { let _ = ilist_free(ttarget) }
+}
+
+fn main() {
+    let map_width: i64 = 16
+    let map_height: i64 = 10
+    let tile: i64 = 48
+    let map_x: i64 = 30
+    let map_y: i64 = 120
+
+    let map = tilemap_create(map_width, map_height)
+    if map <= 0 { print("IRON FRONT: battlefield allocation failed"); return }
+    let _ = tilemap_fill(map, map_width, map_height, 1)
+
+    // Road route: west entrance, northern bend, eastern loop, southern exit.
+    let mut x = 0
+    while x <= 4 { tilemap_set(map, map_width, map_height, x, 5, 2); x = x + 1 }
+    let mut y = 1
+    while y <= 5 { tilemap_set(map, map_width, map_height, 4, y, 2); y = y + 1 }
+    x = 4
+    while x <= 10 { tilemap_set(map, map_width, map_height, x, 1, 2); x = x + 1 }
+    y = 1
+    while y <= 8 { tilemap_set(map, map_width, map_height, 10, y, 2); y = y + 1 }
+    x = 10
+    while x <= 15 { tilemap_set(map, map_width, map_height, x, 8, 2); x = x + 1 }
+    y = 5
+    while y <= 8 { tilemap_set(map, map_width, map_height, 15, y, 2); y = y + 1 }
+
+    let route = pathfinding2d_find(map, map_width, map_height, 0, 5, 15, 5, 1)
+    if route <= 0 {
+        print("IRON FRONT: route generation failed")
+        let _ = tilemap_destroy(map)
+        return
+    }
+    let route_length = pathfinding2d_length(route)
+
+    let ex = ilist_new()
+    let ey = ilist_new()
+    let ehp = ilist_new()
+    let espeed = ilist_new()
+    let epath = ilist_new()
+    let ereward = ilist_new()
+    let ealive = ilist_new()
+    let tx = ilist_new()
+    let ty = ilist_new()
+    let trange = ilist_new()
+    let tcooldown = ilist_new()
+    let trate = ilist_new()
+    let tdamage = ilist_new()
+    let tkind = ilist_new()
+    let ttarget = ilist_new()
+
+    if ex <= 0 || ey <= 0 || ehp <= 0 || espeed <= 0 || epath <= 0 ||
+       ereward <= 0 || ealive <= 0 || tx <= 0 || ty <= 0 ||
+       trange <= 0 || tcooldown <= 0 || trate <= 0 ||
+       tdamage <= 0 || tkind <= 0 || ttarget <= 0 {
+        release_lists(ex, ey, ehp, espeed, epath, ereward, ealive,
+        tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget)
+        pathfinding2d_destroy(route)
+        let _ = tilemap_destroy(map)
+        print("IRON FRONT: simulation storage allocation failed")
+        return
+    }
+
+    if ! engine2d_init(1280, 720, "IRON FRONT - Defense Command") {
+        print("IRON FRONT graphics unavailable: " + gfx_error())
+        release_lists(ex, ey, ehp, espeed, epath, ereward, ealive,
+        tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget)
+        pathfinding2d_destroy(route)
+        let _ = tilemap_destroy(map)
+        return
+    }
+    engine2d_vsync(true)
+
+    let mut started = false
+    let mut paused = false
+    let mut game_over = false
+    let mut running = true
+    let mut wave: i64 = 1
+    let mut wave_total: i64 = 8
+    let mut spawned: i64 = 0
+    let mut lives: i64 = 20
+    let mut credits: i64 = 240
+    let mut kills: i64 = 0
+    let mut selected: i64 = 1
+    let mut spawn_ms: i64 = 700
+    let mut status_ms: i64 = 0
+    let mut status = "Select a turret, then click grass to deploy it."
+
+    while running && ! engine2d_should_close() {
+        engine2d_begin_frame(0.018, 0.026, 0.038, 1.0)
+        let dt = engine2d_delta_time()
+        let frame_ms = to_i64(dt * 1000.0)
+
+        if engine2d_key_pressed("ESC") { running = false }
+        if engine2d_key_pressed("1") { selected = 1 }
+        if engine2d_key_pressed("2") { selected = 2 }
+        if engine2d_key_pressed("3") { selected = 3 }
+        if engine2d_key_pressed("P") && started && !game_over { paused = !paused }
+
+        if engine2d_mouse_clicked_in(850.0, 238.0, 360.0, 54.0) { selected = 1 }
+        if engine2d_mouse_clicked_in(850.0, 302.0, 360.0, 54.0) { selected = 2 }
+        if engine2d_mouse_clicked_in(850.0, 366.0, 360.0, 54.0) { selected = 3 }
+        if !started && engine2d_key_pressed("ENTER") { started = true }
+
+        if game_over && engine2d_key_pressed("ENTER") {
+            let _ = ilist_clear(ex)
+            let _ = ilist_clear(ey)
+            let _ = ilist_clear(ehp)
+            let _ = ilist_clear(espeed)
+            let _ = ilist_clear(epath)
+            let _ = ilist_clear(ereward)
+            let _ = ilist_clear(ealive)
+            let _ = ilist_clear(tx)
+            let _ = ilist_clear(ty)
+            let _ = ilist_clear(trange)
+            let _ = ilist_clear(tcooldown)
+            let _ = ilist_clear(trate)
+            let _ = ilist_clear(tdamage)
+            let _ = ilist_clear(tkind)
+            let _ = ilist_clear(ttarget)
+            wave = 1
+            wave_total = 8
+            spawned = 0
+            lives = 20
+            credits = 240
+            kills = 0
+            spawn_ms = 700
+            game_over = false
+            paused = false
+            started = true
+            status = "New operation started. Hold the road."
+        }
+
+        if status_ms > 0 { status_ms = status_ms - frame_ms }
+        if status_ms <= 0 { status = "Select a turret, then click grass to deploy it." }
+
+        if started && !paused && !game_over {
+            // Deploy on unoccupied grass. The supply route is never buildable.
+            if engine2d_mouse_clicked(1) {
+                let mx = engine2d_mouse_x()
+                let my = engine2d_mouse_y()
+                if mx >= to_f64(map_x) && my >= to_f64(map_y) &&
+                   mx < to_f64(map_x + map_width * tile) &&
+                   my < to_f64(map_y + map_height * tile) {
+                    let gx = math_floor((mx - to_f64(map_x)) / to_f64(tile))
+                    let gy = math_floor((my - to_f64(map_y)) / to_f64(tile))
+                    if tilemap_get(map, map_width, map_height, gx, gy) == 1 {
+                        let mut occupied = false
+                        let mut tower_index = 0
+                        let place_x = map_x + gx * tile + tile / 2
+                        let place_y = map_y + gy * tile + tile / 2
+                        while tower_index < ilist_len(tx) {
+                            if ilist_get(tx, tower_index) == place_x &&
+                               ilist_get(ty, tower_index) == place_y { occupied = true }
+                            tower_index = tower_index + 1
+                        }
+                        if occupied {
+                            status = "That deployment square is already occupied."
+                            status_ms = 1500
+                        } else {
+                            let mut cost: i64 = 70
+                            let mut range: i64 = 145
+                            let mut rate: i64 = 650
+                            let mut damage: i64 = 2
+                            if selected == 2 {
+                                cost = 55
+                                range = 108
+                                rate = 190
+                                damage = 1
+                            } else if selected == 3 {
+                                cost = 130
+                                range = 215
+                                rate = 1250
+                                damage = 6
+                            }
+                            if credits < cost {
+                                status = "Not enough credits. Destroy more hostiles."
+                                status_ms = 1800
+                            } else {
+                                if add_tower(tx, ty, trange, tcooldown, trate,
+                                tdamage, tkind, ttarget, place_x, place_y,
+                                range, rate, damage, selected) {
+                                    credits = credits - cost
+                                    status = "Turret deployed. Defend the supply route."
+                                    status_ms = 1600
+                                } else {
+                                    status = "Deployment failed: memory allocation error."
+                                    status_ms = 2000
+                                }
+                            }
+                        }
+                    } else {
+                        status = "Build only on open grass. Keep the road clear."
+                        status_ms = 1800
+                    }
+                }
+            }
+
+            // Spawn wave units at the first path node.
+            if spawned < wave_total {
+                spawn_ms = spawn_ms - frame_ms
+                if spawn_ms <= 0 {
+                    let sx = to_f64(map_x + pathfinding2d_cell_x(route, map_width, 0) * tile + tile / 2)
+                    let sy = to_f64(map_y + pathfinding2d_cell_y(route, map_width, 0) * tile + tile / 2)
+                    if add_enemy(ex, ey, ehp, espeed, epath, ereward, ealive,
+                    to_i64(sx * 100.0), to_i64(sy * 100.0),
+                    5 + wave * 2, 42 + wave * 2, 10 + wave) {
+                        spawned = spawned + 1
+                    }
+                    spawn_ms = 900 - wave * 25
+                    if spawn_ms < 300 { spawn_ms = 300 }
+                }
+            }
+
+            // Move each enemy along the route, using hundredth-pixel fixed point.
+            let mut enemy_index = 0
+            while enemy_index < ilist_len(ex) {
+                if ilist_get(ealive, enemy_index) == 1 {
+                    let path_index = ilist_get(epath, enemy_index)
+                    if path_index >= route_length {
+                        let _ = ilist_set_checked(ealive, enemy_index, 0)
+                        lives = lives - 1
+                    } else {
+                        let px = to_f64(ilist_get(ex, enemy_index)) / 100.0
+                        let py = to_f64(ilist_get(ey, enemy_index)) / 100.0
+                        let cx = pathfinding2d_cell_x(route, map_width, path_index)
+                        let cy = pathfinding2d_cell_y(route, map_width, path_index)
+                        let target_x = to_f64(map_x + cx * tile + tile / 2)
+                        let target_y = to_f64(map_y + cy * tile + tile / 2)
+                        let dx = target_x - px
+                        let dy = target_y - py
+                        let distance = sqrt(dx * dx + dy * dy)
+                        let step = to_f64(ilist_get(espeed, enemy_index)) * dt
+                        if distance <= step || distance <= 0.001 {
+                            let _ = ilist_set_checked(ex, enemy_index, to_i64(target_x * 100.0))
+                            let _ = ilist_set_checked(ey, enemy_index, to_i64(target_y * 100.0))
+                            let _ = ilist_set_checked(epath, enemy_index, path_index + 1)
+                        } else {
+                            let next_x = px + dx / distance * step
+                            let next_y = py + dy / distance * step
+                            let _ = ilist_set_checked(ex, enemy_index, to_i64(next_x * 100.0))
+                            let _ = ilist_set_checked(ey, enemy_index, to_i64(next_y * 100.0))
+                        }
+                    }
+                }
+                enemy_index = enemy_index + 1
+            }
+
+            // Turrets choose the closest living enemy and apply damage on cooldown.
+            let mut tower_index = 0
+            while tower_index < ilist_len(tx) {
+                let remaining = ilist_get(tcooldown, tower_index) - frame_ms
+                let _ = ilist_set_checked(ttarget, tower_index, -1)
+                if remaining > 0 {
+                    let _ = ilist_set_checked(tcooldown, tower_index, remaining)
+                } else {
+                    let turret_x = to_f64(ilist_get(tx, tower_index))
+                    let turret_y = to_f64(ilist_get(ty, tower_index))
+                    let turret_range = to_f64(ilist_get(trange, tower_index))
+                    let mut best_enemy: i64 = -1
+                    let mut best_distance = turret_range * turret_range
+                    let mut target_index = 0
+                    while target_index < ilist_len(ex) {
+                        if ilist_get(ealive, target_index) == 1 {
+                            let enemy_x = to_f64(ilist_get(ex, target_index)) / 100.0
+                            let enemy_y = to_f64(ilist_get(ey, target_index)) / 100.0
+                            let dx = enemy_x - turret_x
+                            let dy = enemy_y - turret_y
+                            let distance_squared = dx * dx + dy * dy
+                            if distance_squared <= best_distance {
+                                best_distance = distance_squared
+                                best_enemy = target_index
+                            }
+                        }
+                        target_index = target_index + 1
+                    }
+                    if best_enemy >= 0 {
+                        let new_hp = ilist_get(ehp, best_enemy) - ilist_get(tdamage, tower_index)
+                        let _ = ilist_set_checked(ttarget, tower_index, best_enemy)
+                        let _ = ilist_set_checked(tcooldown, tower_index, ilist_get(trate, tower_index))
+                        let _ = ilist_set_checked(ehp, best_enemy, new_hp)
+                        if new_hp <= 0 {
+                            let _ = ilist_set_checked(ealive, best_enemy, 0)
+                            credits = credits + ilist_get(ereward, best_enemy)
+                            kills = kills + 1
+                        }
+                    } else {
+                        let _ = ilist_set_checked(tcooldown, tower_index, 0)
+                    }
+                }
+                tower_index = tower_index + 1
+            }
+
+            let mut living = 0
+            enemy_index = 0
+            while enemy_index < ilist_len(ealive) {
+                if ilist_get(ealive, enemy_index) == 1 { living = living + 1 }
+                enemy_index = enemy_index + 1
+            }
+            if spawned >= wave_total && living == 0 {
+                wave = wave + 1
+                wave_total = 6 + wave * 2
+                spawned = 0
+                spawn_ms = 1600
+                credits = credits + 60 + wave * 5
+                status = "Wave cleared. Reinforcements credited."
+                status_ms = 2200
+            }
+            if lives <= 0 { lives = 0; game_over = true }
+        }
+
+        // Battlefield header and map.
+        engine2d_draw_rect(0.0, 0.0, 1280.0, 82.0, 0.025, 0.04, 0.065, 1.0)
+        engine2d_draw_text(30.0, 22.0, 2.5, "IRON FRONT", 0.82, 0.88, 0.80, 1.0)
+        engine2d_draw_text(300.0, 29.0, 1.15, "DEFENSE COMMAND  /  SECTOR 07", 0.43, 0.55, 0.53, 1.0)
+        engine2d_draw_text(32.0, 91.0, 1.1, "TACTICAL GRID  -  PLACE TURRETS ON GRASS", 0.55, 0.66, 0.62, 1.0)
+
+        let mut row = 0
+        while row < map_height {
+            let mut col = 0
+            while col < map_width {
+                let cell_x = to_f64(map_x + col * tile)
+                let cell_y = to_f64(map_y + row * tile)
+                let tile_id = tilemap_get(map, map_width, map_height, col, row)
+                if tile_id == 2 {
+                    engine2d_draw_rect(cell_x, cell_y, 47.0, 47.0, 0.24, 0.25, 0.22, 1.0)
+                    engine2d_draw_rect(cell_x + 5.0, cell_y + 5.0, 37.0, 37.0, 0.28, 0.29, 0.25, 1.0)
+                    engine2d_draw_rect(cell_x + 22.0, cell_y + 7.0, 3.0, 33.0, 0.43, 0.42, 0.34, 0.65)
+                } else {
+                    let shade = 0.12 + to_f64((col + row) % 2) * 0.018
+                    engine2d_draw_rect(cell_x, cell_y, 47.0, 47.0, 0.07, shade + 0.09, 0.105, 1.0)
+                    engine2d_draw_rect(cell_x + 2.0, cell_y + 2.0, 43.0, 43.0, 0.075, shade + 0.10, 0.11, 1.0)
+                }
+                col = col + 1
+            }
+            row = row + 1
+        }
+
+        // Towers and brief muzzle beams.
+        tower_index = 0
+        while tower_index < ilist_len(tx) {
+            let turret_x = to_f64(ilist_get(tx, tower_index))
+            let turret_y = to_f64(ilist_get(ty, tower_index))
+            let kind = ilist_get(tkind, tower_index)
+            engine2d_draw_circle(turret_x, turret_y, 19.0, 0.035, 0.055, 0.065, 1.0)
+            if kind == 1 {
+                engine2d_draw_circle(turret_x, turret_y, 13.0, 0.72, 0.58, 0.24, 1.0)
+                engine2d_draw_rect(turret_x - 4.0, turret_y - 20.0, 8.0, 24.0, 0.82, 0.72, 0.43, 1.0)
+            } else if kind == 2 {
+                engine2d_draw_circle(turret_x, turret_y, 12.0, 0.28, 0.72, 0.57, 1.0)
+                engine2d_draw_rect(turret_x - 3.0, turret_y - 18.0, 6.0, 23.0, 0.45, 0.88, 0.72, 1.0)
+            } else {
+                engine2d_draw_circle(turret_x, turret_y, 14.0, 0.65, 0.38, 0.25, 1.0)
+                engine2d_draw_rect(turret_x - 5.0, turret_y - 24.0, 10.0, 29.0, 0.86, 0.58, 0.35, 1.0)
+            }
+            let target = ilist_get(ttarget, tower_index)
+            if target >= 0 && target < ilist_len(ex) {
+                let target_x = to_f64(ilist_get(ex, target)) / 100.0
+                let target_y = to_f64(ilist_get(ey, target)) / 100.0
+                engine2d_draw_line(turret_x, turret_y, target_x, target_y, 2.0, 0.95, 0.78, 0.38, 0.75)
+            }
+            tower_index = tower_index + 1
+        }
+
+        // Hostiles and health bars.
+        enemy_index = 0
+        while enemy_index < ilist_len(ex) {
+            if ilist_get(ealive, enemy_index) == 1 {
+                let enemy_x = to_f64(ilist_get(ex, enemy_index)) / 100.0
+                let enemy_y = to_f64(ilist_get(ey, enemy_index)) / 100.0
+                let health = ilist_get(ehp, enemy_index)
+                engine2d_draw_circle(enemy_x, enemy_y, 15.0, 0.23, 0.035, 0.03, 1.0)
+                engine2d_draw_circle(enemy_x, enemy_y, 10.0, 0.78, 0.16, 0.10, 1.0)
+                engine2d_draw_rect(enemy_x - 15.0, enemy_y - 23.0, 30.0, 4.0, 0.04, 0.045, 0.04, 1.0)
+                let health_width = math_clamp(to_f64(health) * 3.0, 0.0, 30.0)
+                engine2d_draw_rect(enemy_x - 15.0, enemy_y - 23.0, health_width, 4.0, 0.82, 0.22, 0.13, 1.0)
+            }
+            enemy_index = enemy_index + 1
+        }
+
+        // Side command panel.
+        engine2d_draw_rect(830.0, 105.0, 420.0, 550.0, 0.035, 0.052, 0.065, 1.0)
+        engine2d_draw_text(856.0, 128.0, 1.6, "COMMAND STATUS", 0.73, 0.82, 0.76, 1.0)
+        engine2d_draw_text(856.0, 164.0, 1.3, "WAVE   " + str_i64(wave), 0.92, 0.82, 0.58, 1.0)
+        engine2d_draw_text(1030.0, 164.0, 1.3, "LEFT   " + str_i64(wave_total - spawned), 0.82, 0.57, 0.48, 1.0)
+        engine2d_draw_text(856.0, 194.0, 1.3, "CREDITS   " + str_i64(credits), 0.55, 0.84, 0.66, 1.0)
+        engine2d_draw_text(1030.0, 194.0, 1.3, "LIVES   " + str_i64(lives), 0.92, 0.55, 0.48, 1.0)
+        engine2d_draw_text(856.0, 220.0, 1.15, "DEPLOYMENT", 0.48, 0.61, 0.57, 1.0)
+
+        let mut c1r = 0.07
+        let mut c1g = 0.09
+        let mut c1b = 0.11
+        let mut c2r = 0.07
+        let mut c2g = 0.09
+        let mut c2b = 0.11
+        let mut c3r = 0.07
+        let mut c3g = 0.09
+        let mut c3b = 0.11
+        if selected == 1 { c1r = 0.16; c1g = 0.20; c1b = 0.17 }
+        if selected == 2 { c2r = 0.12; c2g = 0.20; c2b = 0.15 }
+        if selected == 3 { c3r = 0.20; c3g = 0.14; c3b = 0.10 }
+        engine2d_draw_rect(850.0, 238.0, 360.0, 54.0, c1r, c1g, c1b, 1.0)
+        engine2d_draw_text(868.0, 254.0, 1.25, "1  /  GUNNER       70 CR", 0.88, 0.78, 0.49, 1.0)
+        engine2d_draw_rect(850.0, 302.0, 360.0, 54.0, c2r, c2g, c2b, 1.0)
+        engine2d_draw_text(868.0, 318.0, 1.25, "2  /  RAPID         55 CR", 0.52, 0.85, 0.69, 1.0)
+        engine2d_draw_rect(850.0, 366.0, 360.0, 54.0, c3r, c3g, c3b, 1.0)
+        engine2d_draw_text(868.0, 382.0, 1.25, "3  /  ARTILLERY    130 CR", 0.87, 0.59, 0.40, 1.0)
+
+        engine2d_draw_text(856.0, 454.0, 1.2, "OPERATION NOTES", 0.48, 0.61, 0.57, 1.0)
+        engine2d_draw_text(856.0, 482.0, 1.05, "GUNNER   Balanced range and damage", 0.73, 0.78, 0.72, 1.0)
+        engine2d_draw_text(856.0, 508.0, 1.05, "RAPID      Fast fire, short range", 0.73, 0.78, 0.72, 1.0)
+        engine2d_draw_text(856.0, 534.0, 1.05, "ARTILLERY  Heavy damage, slow reload", 0.73, 0.78, 0.72, 1.0)
+        engine2d_draw_text(856.0, 582.0, 1.0, "P pause   |   ESC exit   |   ENTER start/retry", 0.45, 0.56, 0.55, 1.0)
+        engine2d_draw_text(856.0, 620.0, 1.05, status, 0.87, 0.83, 0.64, 1.0)
+
+        if !started {
+            engine2d_draw_rect(170.0, 250.0, 500.0, 150.0, 0.025, 0.04, 0.05, 0.94)
+            engine2d_draw_text(220.0, 282.0, 2.1, "IRON FRONT", 0.88, 0.78, 0.51, 1.0)
+            engine2d_draw_text(220.0, 326.0, 1.25, "Deploy defenses. Stop every hostile convoy.", 0.78, 0.83, 0.77, 1.0)
+            engine2d_draw_text(220.0, 360.0, 1.4, "PRESS ENTER TO BEGIN", 0.54, 0.86, 0.68, 1.0)
+        }
+        if paused {
+            engine2d_draw_rect(265.0, 310.0, 360.0, 90.0, 0.025, 0.04, 0.05, 0.96)
+            engine2d_draw_text(370.0, 342.0, 2.0, "PAUSED", 0.85, 0.81, 0.63, 1.0)
+            engine2d_draw_text(322.0, 375.0, 1.0, "Press P to resume", 0.75, 0.82, 0.76, 1.0)
+        }
+        if game_over {
+            engine2d_draw_rect(240.0, 285.0, 410.0, 150.0, 0.045, 0.025, 0.025, 0.97)
+            engine2d_draw_text(315.0, 312.0, 2.0, "SECTOR LOST", 0.92, 0.36, 0.26, 1.0)
+            engine2d_draw_text(315.0, 355.0, 1.15, "Waves held: " + str_i64(wave - 1) + "   Kills: " + str_i64(kills), 0.82, 0.82, 0.75, 1.0)
+            engine2d_draw_text(315.0, 390.0, 1.1, "PRESS ENTER TO RETRY", 0.77, 0.82, 0.70, 1.0)
+        }
+
+        engine2d_end_frame()
+    }
+
+    engine2d_shutdown()
+    release_lists(ex, ey, ehp, espeed, epath, ereward, ealive,
+    tx, ty, trange, tcooldown, trate, tdamage, tkind, ttarget)
+    pathfinding2d_destroy(route)
+    let _ = tilemap_destroy(map)
+}
