@@ -27,6 +27,8 @@ namespace npp {
                    "[--emit-ir] [--release]\n"
                 << "  run [file.npp] [--target TRIPLE] [--backend auto|native|llvm] [--release]\n"
                 << "      Modes: --interp=tree, --vm (default), --compile, --jit (opt-in build)\n"
+                << "      An explicit --backend selects compiled execution unless a mode is set.\n"
+                << "      Directly launching a .npp file uses the auto backend.\n"
                 << "  export [--target TRIPLE] [--backend auto|native|llvm] [-o output]\n"
                 << "  check [file.npp]\n"
                 << "  targets\n"

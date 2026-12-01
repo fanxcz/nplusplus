@@ -360,8 +360,10 @@ namespace npp {
                 bool release = false;
 
                 bool useInterp = false;
-                bool useVM = cmd == "run";
+                bool useVM = cmd == "run" && !directFileInvocation;
                 bool useJIT = false;
+                bool explicitRunMode = false;
+                bool explicitBackend = false;
 
                 std::string backend = "auto";
 
@@ -376,22 +378,26 @@ namespace npp {
                         release = true;
 
                     else if (a == "--interp" || a == "--interp=tree") {
+                        explicitRunMode = true;
                         useInterp = true;
                         useVM = false;
                     }
 
                     else if (a == "--vm") {
+                        explicitRunMode = true;
                         useVM = true;
                         useInterp = false;
                     }
 
                     else if (a == "--jit") {
+                        explicitRunMode = true;
                         useJIT = true;
                         useVM = true;
                         useInterp = false;
                     }
 
                     else if (a == "--compile") {
+                        explicitRunMode = true;
                         useInterp = false;
                         useVM = false;
                     }
@@ -405,14 +411,26 @@ namespace npp {
                     else if (a == "--target" && i + 1 < argc)
                         target = argv[++i];
 
-                    else if (a.rfind("--backend=", 0) == 0)
+                    else if (a.rfind("--backend=", 0) == 0) {
                         backend = a.substr(10);
+                        explicitBackend = true;
+                    }
 
-                    else if (a == "--backend" && i + 1 < argc)
+                    else if (a == "--backend" && i + 1 < argc) {
                         backend = argv[++i];
+                        explicitBackend = true;
+                    }
 
                     else
                         throw std::runtime_error("unknown option: " + a);
+                }
+
+                // An explicit backend request means "compile with this
+                // backend". Keep explicitly selected VM/interpreter/JIT modes
+                // authoritative when the caller asks for one.
+                if (explicitBackend && !explicitRunMode) {
+                    useVM = false;
+                    useInterp = false;
                 }
 
                 if (useJIT && !jit::available())
