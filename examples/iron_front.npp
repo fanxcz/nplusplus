@@ -9,6 +9,30 @@ import std.projectile2d
 fn add_enemy(xs: i64, ys: i64, hp_list: i64, speeds: i64, route_indices: i64,
 rewards: i64, alive: i64, x_fp: i64, y_fp: i64, hp: i64,
 speed: i64, reward: i64) -> bool {
+    // Reuse dead slots so endless waves do not grow the arrays forever.
+    let mut slot = 0
+    while slot < ilist_len(alive) {
+        if ilist_get(alive, slot) == 0 {
+            return ilist_set_checked(xs, slot, x_fp) &&
+                   ilist_set_checked(ys, slot, y_fp) &&
+                   ilist_set_checked(hp_list, slot, hp) &&
+                   ilist_set_checked(speeds, slot, speed) &&
+                   ilist_set_checked(route_indices, slot, 1) &&
+                   ilist_set_checked(rewards, slot, reward) &&
+                   ilist_set_checked(alive, slot, 1)
+        }
+        slot = slot + 1
+    }
+    let next_length = ilist_len(alive) + 1
+    if !ilist_reserve(xs, next_length) ||
+       !ilist_reserve(ys, next_length) ||
+       !ilist_reserve(hp_list, next_length) ||
+       !ilist_reserve(speeds, next_length) ||
+       !ilist_reserve(route_indices, next_length) ||
+       !ilist_reserve(rewards, next_length) ||
+       !ilist_reserve(alive, next_length) {
+        return false
+    }
     if ! ilist_push_checked(xs, x_fp) { return false }
     if ! ilist_push_checked(ys, y_fp) { return false }
     if ! ilist_push_checked(hp_list, hp) { return false }
@@ -36,6 +60,30 @@ x: i64, y: i64, range: i64, rate: i64, damage: i64, kind: i64) -> bool {
 fn add_projectile(xs: i64, ys: i64, vxs: i64, vys: i64,
 damages: i64, lifetimes: i64, alive: i64,
 x_fp: i64, y_fp: i64, vx_fp: i64, vy_fp: i64, damage: i64) -> bool {
+    // Dead projectiles are recycled; this keeps memory stable during long games.
+    let mut slot = 0
+    while slot < ilist_len(alive) {
+        if ilist_get(alive, slot) == 0 {
+            return ilist_set_checked(xs, slot, x_fp) &&
+                   ilist_set_checked(ys, slot, y_fp) &&
+                   ilist_set_checked(vxs, slot, vx_fp) &&
+                   ilist_set_checked(vys, slot, vy_fp) &&
+                   ilist_set_checked(damages, slot, damage) &&
+                   ilist_set_checked(lifetimes, slot, 1800) &&
+                   ilist_set_checked(alive, slot, 1)
+        }
+        slot = slot + 1
+    }
+    let next_length = ilist_len(alive) + 1
+    if !ilist_reserve(xs, next_length) ||
+       !ilist_reserve(ys, next_length) ||
+       !ilist_reserve(vxs, next_length) ||
+       !ilist_reserve(vys, next_length) ||
+       !ilist_reserve(damages, next_length) ||
+       !ilist_reserve(lifetimes, next_length) ||
+       !ilist_reserve(alive, next_length) {
+        return false
+    }
     if ! ilist_push_checked(xs, x_fp) { return false }
     if ! ilist_push_checked(ys, y_fp) { return false }
     if ! ilist_push_checked(vxs, vx_fp) { return false }
