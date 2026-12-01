@@ -48,3 +48,8 @@ npp run examples/vector_lab.npp
 - `examples/npp_paint.npp`: native raster painting tool; documented under [Paint Template](../templates/paint.md).
 
 These examples are meant to show what the compiler/runtime currently supports. Check source and backend requirements before relying on a capability in your own application.
+
+
+## IRON FRONT
+
+[IRON FRONT](../../examples/iron_front.npp) is a native 2D tower-defense prototype. It uses [std.pathfinding2d](../std/pathfinding2d.md) to route enemy waves over a grid, and the existing 2D runtime to draw the battlefield, build cards, turrets, enemies and HUD. See [the prototype guide](../games/iron-front.md) for controls and current scope.
