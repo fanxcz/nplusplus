@@ -34,10 +34,10 @@ fn fx_new() -> fx_Book {
     let blank = fx_empty()
     return fx_Book {
         items: [
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank
         ],
         count: 0
     }

@@ -36,14 +36,14 @@ fn asset_new() -> asset_Book {
     let blank = asset_empty()
     return asset_Book {
         items: [
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank
         ],
         count: 0
     }

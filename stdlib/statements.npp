@@ -43,22 +43,22 @@ fn stmt_new() -> stmt_Balance {
     let blank = stmt_Row { code: "", name: "", debit: 0, credit: 0, balance: 0 }
     return stmt_Balance {
         rows: [
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank
         ],
         count: 0
     }
@@ -239,7 +239,7 @@ fn stmt_total_equity(j: led_Journal, chart: Chart) -> i64 {
 fn stmt_is_balanced_sheet(j: led_Journal, chart: Chart) -> bool {
     let left = stmt_total_assets(j, chart)
     let right = stmt_total_liabilities(j, chart) + stmt_total_equity(j, chart) +
-                stmt_net_profit(j, chart)
+    stmt_net_profit(j, chart)
     if left == right { return true }
     return false
 }

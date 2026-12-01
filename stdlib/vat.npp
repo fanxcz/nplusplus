@@ -40,22 +40,22 @@ fn vat_new() -> vat_Book {
     let blank = vat_empty_line()
     return vat_Book {
         lines: [
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank,
-            blank, blank, blank, blank, blank, blank, blank, blank
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank
         ],
         count: 0
     }

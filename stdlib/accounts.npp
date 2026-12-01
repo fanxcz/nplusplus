@@ -25,11 +25,11 @@ import std.money
 // These mirror the top-level sections of the Russian plan schetov. N++ module
 // files cannot declare top-level constants, so each value is exposed through
 // a tiny accessor function. The numeric values are part of the public API.
-fn acc_kind_asset() -> i64 { return 1 }      // assets, e.g. 01 and 50
-fn acc_kind_liability() -> i64 { return 2 }  // liabilities, e.g. 60
-fn acc_kind_equity() -> i64 { return 3 }     // equity, e.g. 80
-fn acc_kind_revenue() -> i64 { return 4 }    // revenue, e.g. 90
-fn acc_kind_expense() -> i64 { return 5 }    // expenses, e.g. 20 and 44
+fn acc_kind_asset() -> i64 { return 1 } // assets, e.g. 01 and 50
+fn acc_kind_liability() -> i64 { return 2 } // liabilities, e.g. 60
+fn acc_kind_equity() -> i64 { return 3 } // equity, e.g. 80
+fn acc_kind_revenue() -> i64 { return 4 } // revenue, e.g. 90
+fn acc_kind_expense() -> i64 { return 5 } // expenses, e.g. 20 and 44
 
 // Fixed capacity of a Chart, exposed so callers can reason about the limit.
 fn acc_max() -> i64 { return 128 }
@@ -57,22 +57,22 @@ struct Chart {
 fn acc_chart_new() -> Chart {
     let blank = Account { code: "", name: "", kind: 0 }
     let items: [Account; 128] = [
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank,
-        blank, blank, blank, blank, blank, blank, blank, blank
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank,
+    blank, blank, blank, blank, blank, blank, blank, blank
     ]
     return Chart { items: items, count: 0 }
 }
@@ -244,7 +244,7 @@ fn acc_code_number(code: string) -> i64 {
     let n = string.len(code)
     while i < n {
         let byte = string.byte_at(code, i)
-        value = value * 10 + (byte - 48)
+        value = value * 10 +(byte - 48)
         i = i + 1
     }
     return value
