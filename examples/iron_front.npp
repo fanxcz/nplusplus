@@ -231,13 +231,15 @@ px: i64, py: i64, pvx: i64, pvy: i64, pdmg: i64, plife: i64, palive: i64) {
 fn build_sector_route(map: i64, width: i64, height: i64, stage: i64) -> i64 {
     // Every stage receives a deterministic, procedurally generated winding route.
     let _ = tilemap_fill(map, width, height, 1)
-    let seed = stage
-    let x1 = 2 + seed % 3
-    let x2 = 6 + (seed * 5) % 4
-    let x3 = 11 + (seed * 11) % 3
-    let y1 = 1 + (seed * 3) % 8
-    let y2 = 1 + (seed * 7 + 2) % 8
-    let y3 = 1 + (seed * 13 + 3) % 8
+    // Two deterministic integer-hash passes produce 100 distinct route layouts.
+    let seed_a = (stage * 1103515245 + 12345) % 2147483647
+    let seed_b = (seed_a * 1103515245 + 12345) % 2147483647
+    let x1 = 2 + seed_a % 3
+    let x2 = 6 + seed_b % 4
+    let x3 = 11 + (seed_a / 7 + seed_b) % 3
+    let y1 = 1 + (seed_a / 13) % 8
+    let y2 = 1 + (seed_b / 17) % 8
+    let y3 = 1 + (seed_a / 19 + seed_b / 23) % 8
     let mut x = 0
     let mut y = 0
 
