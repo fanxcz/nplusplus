@@ -17,7 +17,7 @@ struct Projectile2D {
 fn projectile2d_create(x: f64, y: f64, velocity_x: f64, velocity_y: f64,
 radius: f64, damage: i64, lifetime: f64) -> Projectile2D {
     let valid_circle = collision2d_circle(x, y, radius, x, y, 0.0)
-    if !valid_circle || damage <= 0 || lifetime <= 0.0 {
+    if ! valid_circle || damage <= 0 || lifetime <= 0.0 {
         return Projectile2D {
             x: x, y: y, velocity_x: velocity_x, velocity_y: velocity_y,
             radius: radius, damage: 0, remaining: 0.0, active: false
@@ -34,7 +34,7 @@ radius: f64, damage: i64, lifetime: f64) -> Projectile2D {
 // The final step is shortened to the remaining lifetime, then the projectile expires.
 fn projectile2d_step(projectile: Projectile2D, dt: f64,
 acceleration_x: f64, acceleration_y: f64) -> Projectile2D {
-    if !projectile.active || dt <= 0.0 {
+    if ! projectile.active || dt <= 0.0 {
         return projectile
     }
     let frame_time = math_clamp(dt, 0.0, 0.05)
@@ -49,9 +49,9 @@ acceleration_x: f64, acceleration_y: f64) -> Projectile2D {
     }
 
     let next_x = projectile.x + projectile.velocity_x * step_time +
-                 0.5 * acceleration_x * step_time * step_time
+    0.5 * acceleration_x * step_time * step_time
     let next_y = projectile.y + projectile.velocity_y * step_time +
-                 0.5 * acceleration_y * step_time * step_time
+    0.5 * acceleration_y * step_time * step_time
     let next_vx = projectile.velocity_x + acceleration_x * step_time
     let next_vy = projectile.velocity_y + acceleration_y * step_time
     let next_remaining = projectile.remaining - step_time
@@ -69,14 +69,14 @@ fn projectile2d_is_active(projectile: Projectile2D) -> bool {
 
 fn projectile2d_hits_circle(projectile: Projectile2D,
 target_x: f64, target_y: f64, target_radius: f64) -> bool {
-    if !projectile2d_is_active(projectile) { return false }
+    if ! projectile2d_is_active(projectile) { return false }
     return collision2d_circle(projectile.x, projectile.y, projectile.radius,
     target_x, target_y, target_radius)
 }
 
 fn projectile2d_hits_aabb(projectile: Projectile2D,
 x: f64, y: f64, width: f64, height: f64) -> bool {
-    if !projectile2d_is_active(projectile) { return false }
+    if ! projectile2d_is_active(projectile) { return false }
     return collision2d_circle_aabb(projectile.x, projectile.y, projectile.radius,
     x, y, width, height)
 }
