@@ -12,6 +12,7 @@ For the broader feature guides, start at [the examples documentation](../docs/ex
 - [`new_features_demo.npp`](new_features_demo.npp) — compact feature showcase.
 - [`native_graphics_game.npp`](native_graphics_game.npp) — simple native 2D game loop.
 - [`game2d_platformer.npp`](game2d_platformer.npp) — tilemap-based platformer.
+- [`iron_front.npp`](iron_front.npp) — native tower-defense prototype built with `std.pathfinding2d`.
 
 ## Language basics
 
@@ -22,6 +23,7 @@ Small, focused source files cover arrays, loops, branching, functions, structs, 
 - [`game2d_starter.npp`](game2d_starter.npp) — an asset-free platformer sandbox demonstrating tilemap, collision, physics, camera and animation helpers.
 
 - [`neon_survivor.npp`](neon_survivor.npp) — arena survival game.
+- [`iron_front.npp`](iron_front.npp) — grid-path tower defense with waves, turret classes and credits.
 - [`game2d_platformer.npp`](game2d_platformer.npp) — 2D tilemap platformer.
 - [`npp_arena.npp`](npp_arena.npp) and [`terminal_game.npp`](terminal_game.npp) — terminal game examples.
 - [`audio_demo.npp`](audio_demo.npp), [`fonts_demo.npp`](fonts_demo.npp), [`model_demo.npp`](model_demo.npp), [`native_3d.npp`](native_3d.npp), and [`particles_demo.npp`](particles_demo.npp) — focused runtime demonstrations.
