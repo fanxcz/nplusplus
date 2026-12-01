@@ -149,9 +149,9 @@ fn main() {
         return
     }
     if pathfinding2d_cell_x(route, 5, 0) != 0 ||
-       pathfinding2d_cell_y(route, 5, 0) != 1 ||
-       pathfinding2d_cell_x(route, 5, 6) != 4 ||
-       pathfinding2d_cell_y(route, 5, 6) != 1 {
+    pathfinding2d_cell_y(route, 5, 0) != 1 ||
+    pathfinding2d_cell_x(route, 5, 6) != 4 ||
+    pathfinding2d_cell_y(route, 5, 6) != 1 {
         print("N++ game libraries: FAIL pathfinding coordinates")
         pathfinding2d_destroy(route)
         let _ = tilemap_destroy(nav)
@@ -168,16 +168,16 @@ fn main() {
 
     let projectile = projectile2d_create(0.0, 0.0, 100.0, 0.0, 3.0, 7, 1.0)
     let moved_projectile = projectile2d_step(projectile, 0.05, 0.0, 0.0)
-    if !projectile2d_is_active(moved_projectile) ||
-       moved_projectile.damage != 7 ||
-       moved_projectile.x < 4.99 || moved_projectile.x > 5.01 ||
-       !projectile2d_hits_circle(moved_projectile, 10.0, 0.0, 2.0) {
+    if ! projectile2d_is_active(moved_projectile) ||
+    moved_projectile.damage != 7 ||
+    moved_projectile.x < 4.99 || moved_projectile.x > 5.01 ||
+    !projectile2d_hits_circle(moved_projectile, 10.0, 0.0, 2.0) {
         print("N++ game libraries: FAIL projectile integration")
         return
     }
     let expired_projectile = projectile2d_step(
-        projectile2d_create(0.0, 0.0, 100.0, 0.0, 1.0, 1, 0.02),
-        0.05, 0.0, 0.0)
+    projectile2d_create(0.0, 0.0, 100.0, 0.0, 1.0, 1, 0.02),
+    0.05, 0.0, 0.0)
     if projectile2d_is_active(expired_projectile) {
         print("N++ game libraries: FAIL projectile lifetime")
         return
@@ -185,3 +185,4 @@ fn main() {
 
     print("N++ game libraries: PASS")
 }
+
