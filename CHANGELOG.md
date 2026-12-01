@@ -35,6 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for concatenation and equality, and string equality compares text instead of
   integer fields.
 - Tree interpreter compares string and scalar match values by type.
+- `npp run file.npp --backend llvm|native|auto` now executes the selected
+  compiled backend instead of falling through to the default VM. Direct
+  `.npp` launches use backend auto; explicitly selected `--vm`, `--interp`
+  and `--jit` modes remain available.
 
 - IRON FRONT now declares rendering-loop indices in their own scope; CI checks the example immediately after building the compiler.
 - Release CI can build from a dedicated `release/*` branch and creates the matching tag at the exact tested commit.

@@ -4,7 +4,7 @@ IRON FRONT is a native 2D tower-defense prototype written in N++ with .npp sourc
 
 ## Run
 
-From the repository root with N++ and its optional SDL graphics runtime installed:
+From the repository root with N++ and its optional SDL graphics runtime installed. The explicit LLVM backend selects compiled execution; direct `.npp` launches also use automatic backend selection rather than the VM:
 
 ```sh
 npp check examples/iron_front.npp --backend llvm

@@ -854,6 +854,14 @@ if (NPP_BUILD_TESTS)
     set_tests_properties(npp_app_game_llvm_examples_smoke PROPERTIES
         ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}"
         TIMEOUT 120)
+    add_test(NAME npp_backend_option_run_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DNPP_BIN=$<TARGET_FILE:npp>
+            -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -P ${CMAKE_SOURCE_DIR}/tests/run_backend_option_smoke.cmake)
+    set_tests_properties(npp_backend_option_run_smoke PROPERTIES
+        ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}"
+        TIMEOUT 120)
     add_test(NAME npp_string_iteration_smoke
         COMMAND ${CMAKE_COMMAND}
             -DNPP_BIN=$<TARGET_FILE:npp>
