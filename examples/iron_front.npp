@@ -777,6 +777,9 @@ fn main() {
                     selected_sector = 3
                 }
                 if sfx_level_clear > 0 { gfx_sound_play(sfx_level_clear, false) }
+                menu_open = true
+                started = false
+                paused = false
                 wave = wave + 1
                 spawned = 0
                 spawn_ms = 1600
