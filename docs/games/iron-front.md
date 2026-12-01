@@ -1,6 +1,6 @@
-# IRON FRONT — game prototype
+# IRON FRONT — 100-level campaign
 
-IRON FRONT is a native 2D tower-defense prototype written in N++ with .npp source files. This first gameplay slice is asset-free: battlefield tiles, turret silhouettes, hostile units, status panels and firing effects are drawn through the shipped 2D runtime.
+IRON FRONT is a native 2D tower-defense campaign written in N++ with .npp source files. It opens a 1920×1080 Full HD window and uses a 1280×720 logical layout for consistent scaling. Units and emplacements are layered procedural models drawn by the shipped 2D runtime; no external art pack is currently required.
 
 ## Run
 
@@ -15,12 +15,15 @@ npp run examples/iron_front.npp --backend llvm
 
 - A winding, grid-based supply road is generated at startup.
 - Enemy routes are found through std.pathfinding2d; grass is impassable and road cells are walkable.
-- Enemies spawn in increasingly large waves, move along the returned route and damage the base when they escape.
+- The campaign contains 100 sequential levels with increasing enemy counts, health, speed and rewards.
+- Four sector road layouts rotate every ten levels; routes are rebuilt with std.pathfinding2d.
+- Scout, fast, heavy and boss vehicle classes have different silhouettes and combat stats. A boss convoy appears on every tenth level.
+- Enemies move along the active route and damage the base when they escape.
 - Three turret classes can be selected with 1/2/3 or the deployment cards and placed on unoccupied grass.
 - Turrets acquire the nearest living enemy in range and launch moving shells with individual cooldowns. Shells advance through `std.projectile2d`, can miss moving targets, and apply damage only on collision.
 - Inactive enemy and projectile slots are recycled to keep memory usage bounded during long wave runs.
 - Kills award credits; clearing a wave grants a reinforcement bonus.
-- Credits, lives, wave counter, pause, defeat and retry are implemented.
+- Credits, lives, level counter, pause, defeat, campaign victory and retry are implemented.
 
 ## Controls
 
