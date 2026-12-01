@@ -24,7 +24,7 @@ foreach(SOURCE_FILE IN LISTS EXAMPLE_SOURCES)
     ERROR_VARIABLE err
   )
   if(NOT rc EQUAL 0 OR NOT out MATCHES "check: OK")
-    message(FATAL_ERROR "N++ example failed semantic check: ${SOURCE_FILE}\n${out}\n${err}")
+    message(FATAL_ERROR "N++ example failed semantic check (exit ${rc}): ${SOURCE_FILE}\nstdout:\n${out}\nstderr:\n${err}")
   endif()
   message(STATUS "PASS example ${SOURCE_NAME}")
 endforeach()
