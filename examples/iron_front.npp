@@ -955,6 +955,8 @@ fn main() {
             let mut mission_status = "LOCKED"
             if selected_level < highest_unlocked { mission_status = "COMPLETED" }
             if selected_level == highest_unlocked { mission_status = "READY TO DEPLOY" }
+            if game_over { mission_status = "MISSION FAILED" }
+            if campaign_won { mission_status = "CAMPAIGN SECURED" }
             ui_text(body_font, heading_font, 55.0, 449.0, 1.25, mission_status, 0.69, 0.82, 0.63, 1.0)
             ui_text(body_font, heading_font, 55.0, 492.0, 1.0, "Clear a mission to unlock the next one.", 0.72, 0.77, 0.70, 1.0)
             ui_text(body_font, heading_font, 55.0, 519.0, 1.0, "Choose any completed stage to replay it.", 0.72, 0.77, 0.70, 1.0)
