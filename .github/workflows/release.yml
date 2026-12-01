@@ -1,6 +1,7 @@
 name: Release N++
 
 on:
+  # Build release/* branches first; publish the version tag only after every platform package succeeds.
   push:
     tags: ['v*']
     branches: ['release/**']
