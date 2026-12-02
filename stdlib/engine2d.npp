@@ -51,6 +51,30 @@ fn engine2d_mouse_clicked(button: i64) -> bool {
     return gfx_mouse_clicked(button)
 }
 
+// False when the OS moves focus to another window. Games can auto-pause on it.
+fn engine2d_has_focus() -> bool {
+    return gfx_window_focused()
+}
+
+// Optional game controller support. Buttons use SDL controller button indices
+// (0 = A/Cross, 1 = B/Circle, 2 = X/Square, 7 = Start). Axes use SDL axes
+// (0 = left stick X, 1 = left stick Y, 3 = right stick X, 4 = right stick Y).
+fn engine2d_gamepad_count() -> i64 {
+    return gfx_gamepad_count()
+}
+
+fn engine2d_gamepad_connected(index: i64) -> bool {
+    return gfx_gamepad_connected(index)
+}
+
+fn engine2d_gamepad_axis(index: i64, axis: i64) -> f64 {
+    return gfx_gamepad_axis(index, axis)
+}
+
+fn engine2d_gamepad_button(index: i64, button: i64) -> bool {
+    return gfx_gamepad_button(index, button)
+}
+
 fn engine2d_mouse_over(x: f64, y: f64, width: f64, height: f64) -> bool {
     let mx = gfx_mouse_x()
     let my = gfx_mouse_y()

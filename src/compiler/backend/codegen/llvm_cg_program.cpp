@@ -163,6 +163,12 @@ namespace npp {
 
         emitModule("declare i64 @npp_gfx_height()");
 
+        emitModule("declare i1 @npp_gfx_window_focused()");
+        emitModule("declare i64 @npp_gfx_gamepad_count()");
+        emitModule("declare i1 @npp_gfx_gamepad_connected(i64)");
+        emitModule("declare double @npp_gfx_gamepad_axis(i64,i64)");
+        emitModule("declare i1 @npp_gfx_gamepad_button(i64,i64)");
+
         emitModule("declare void @npp_gfx_set_ui_resolution(double,double)");
 
         emitModule("declare i1 @npp_gfx_vsync(i1)");

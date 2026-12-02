@@ -10,6 +10,9 @@
 
     static SDL_Window* gWindow = nullptr;
 
+    // First connected SDL game controller, opened lazily by init_graphics().
+    static void* gGamepad = nullptr;
+
     // Cache visibility to avoid redundant SDL cursor-state changes.
     static int gCursorVisibleState = -1;
 

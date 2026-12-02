@@ -16,7 +16,9 @@
             SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
             SDL_SetHint("SDL_WINDOWS_DPI_SCALING", "0");
         }
-        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) {
+        // 0x2000 == SDL_INIT_GAMECONTROLLER; declared numerically because the
+        // runtime loads SDL dynamically and does not include SDL.h.
+        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | 0x00002000u) != 0) {
             gGraphicsError = std::string("SDL_Init failed: ") + sdl_error();
             return false;
         }
@@ -32,6 +34,12 @@
             gGraphicsError = std::string("SDL_CreateWindow failed: ") + sdl_error();
             SDL_Quit();
             return false;
+        }
+        // Controllers are optional: hot-plugging is not required, and the
+        // first connected game controller is enough for single-player games.
+        if (SDL_NumJoysticks && SDL_IsGameController && SDL_GameControllerOpen &&
+            SDL_NumJoysticks() > 0 && SDL_IsGameController(0)) {
+            gGamepad = SDL_GameControllerOpen(0);
         }
         // The 2D backend intentionally starts with SDL's software renderer.
         // This avoids driver-dependent OpenGL/fixed-pipeline issues and makes
@@ -161,6 +169,10 @@
         if (gRenderer && SDL_DestroyRenderer)
             SDL_DestroyRenderer(gRenderer);
         gRenderer = nullptr;
+        if (gGamepad && SDL_GameControllerClose) {
+            SDL_GameControllerClose(gGamepad);
+            gGamepad = nullptr;
+        }
         if (gWindow && SDL_DestroyWindow)
             SDL_DestroyWindow(gWindow);
         gWindow = nullptr;

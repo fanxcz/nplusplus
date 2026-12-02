@@ -95,3 +95,7 @@ jobs:
       - name: Run std.platform smoke test
         shell: bash
         run: ctest --test-dir build --output-on-failure -R npp_platform_smoke
+
+      - name: Run focus/gamepad smoke test
+        shell: bash
+        run: ctest --test-dir build --output-on-failure -R npp_gfx_input_smoke

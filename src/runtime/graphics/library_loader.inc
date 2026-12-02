@@ -153,6 +153,13 @@
         LOAD_REQUIRED_SDL(SDL_SetWindowTitle);
         LOAD_REQUIRED_SDL(SDL_GetWindowSize);
         LOAD_OPTIONAL_SDL(SDL_GetWindowFlags);
+        LOAD_OPTIONAL_SDL(SDL_NumJoysticks);
+        LOAD_OPTIONAL_SDL(SDL_IsGameController);
+        LOAD_OPTIONAL_SDL(SDL_GameControllerOpen);
+        LOAD_OPTIONAL_SDL(SDL_GameControllerClose);
+        LOAD_OPTIONAL_SDL(SDL_GameControllerGetAxis);
+        LOAD_OPTIONAL_SDL(SDL_GameControllerGetButton);
+        LOAD_OPTIONAL_SDL(SDL_GameControllerUpdate);
         LOAD_OPTIONAL_SDL(SDL_SetWindowFullscreen);
         LOAD_OPTIONAL_SDL(SDL_MaximizeWindow);
         LOAD_OPTIONAL_SDL(SDL_RestoreWindow);

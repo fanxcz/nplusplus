@@ -47,6 +47,16 @@
                 return 69;
             return -1;
         }
+        // Volume and menu shortcuts used by games; SDL scancodes for
+        // '-'/'+' and the bracket keys are stable on all layouts.
+        if (s == "-" || s == "MINUS")
+            return 45;
+        if (s == "+" || s == "EQUALS")
+            return 46;
+        if (s == "[")
+            return 47;
+        if (s == "]")
+            return 48;
         if (s == "SHIFT")
             return 225;
         if (s == "CTRL" || s == "CONTROL")

@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Graphics runtime gains `gfx_window_focused` for auto-pause on focus loss,
+  optional SDL game controller queries (`gfx_gamepad_count`,
+  `gfx_gamepad_connected`, `gfx_gamepad_axis`, `gfx_gamepad_button`) exposed by
+  `std.engine2d`, and `+`, `-`, `[`, `]` key-name aliases. Game controller
+  support is optional: a missing SDL game-controller subsystem only disables
+  these queries, not window/rendering features.
 - `std.platform` adds pure-N++ host detection (`platform_os`, `platform_arch`,
   Windows/Linux/macOS predicates) and portable path helpers (`platform_join`,
   `platform_normalize_path`, `platform_asset_path`, `platform_data_dir`,
