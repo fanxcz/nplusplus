@@ -2,91 +2,91 @@
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
-This directory contains the language reference, user guides, backend notes, runtime documentation, tool references, and contributor information for the N++ repository.
+This is the documentation index for N++ 2.1.x. It describes the implementation in this repository, not an aspirational language design. A parser accepting syntax does not prove that every interpreter, compiler backend, runtime, or target supports it.
 
-Documentation describes the current implementation unless a page is explicitly labelled as a design, roadmap, or proposal. Backend coverage and target support are not interchangeable: a feature may parse and type-check while remaining unavailable in one execution mode or target. Use the source and tests linked from the relevant page as the final evidence.
+When documentation and executable behavior disagree, treat the source code and regression tests as authoritative and report the discrepancy.
 
 ## Start here
 
-| Page | Purpose |
+| Guide | What it covers |
 |---|---|
-| Getting started | Install N++, create a project, and run a first program |
-| Language specification | Syntax and language rules |
-| Manual | Guided reference for common language and CLI tasks |
-| Defined behavior | Arithmetic, strings, arrays, pointers, and runtime behavior |
-| Backend support matrix | Feature-by-feature native and LLVM coverage |
-| Platform support | Host CI coverage, output targets, and platform constraints |
-| Troubleshooting | Common build, runtime, and tooling problems |
+| [Main README](../README.md) | Installation, first program, execution modes, platforms and build |
+| [Language specification](language-spec.md) | Normative syntax and language behavior |
+| [Language overview](language/overview.md) | Core language model |
+| [Syntax reference](language/syntax.md) | Tokens, expressions and declarations |
+| [Types](language/types.md) | Scalars, strings, arrays, slices, structs and enums |
+| [Functions](language/functions.md) | Functions, parameters and return values |
+| [Control flow](language/control-flow.md) | Branches, loops, loop control and match |
+| [Modules and imports](language/modules.md) | Standard and local imports |
+| [Error handling](language/error-handling.md) | Current Option/Result helpers and propagation limits |
+| [Defined semantics](language/semantics.md) | Defined behavior and restrictions |
 
-## Language
+## Compiler and execution
 
-| Page | Contents |
+| Guide | What it covers |
 |---|---|
-| Language overview | Language model and goals |
-| Syntax | Tokens, grammar, and expression syntax |
-| Types | Numeric, string, pointer, array, slice, struct, and enum types |
-| Functions | Function declarations, arguments, returns, and generic functions |
-| Control flow | Branches, loops, break, continue, and match |
-| Modules | Standard-library and local-file imports |
-| Error handling | Current Option, Result, ?, and cleanup conventions |
-| FFI | Interoperability with host functions |
-| Generics | Function-template monomorphization and limitations |
-| Semantics | Defined behavior and restrictions |
+| [Backend support matrix](backend-support-matrix.md) | Feature coverage by backend |
+| [Backend handbook](handbook/backends.md) | Backend architecture and selection |
+| [Native backend](tooling/native-backend.md) | Built-in x86-64 emitter and current subset |
+| [Backend explainer](tooling/backend-explainer.md) | How `npp explain-backend` reports a decision |
+| [Platform support](development/platform-support.md) | Host builds versus executable target support |
+| [Interpreter design](handbook/interpreter.md) | Tree interpreter behavior |
+| [VM guide](handbook/vm.md) | Bytecode execution model |
+| [JIT guide](handbook/jit.md) | Optional JIT scope and constraints |
+| [Memory model](architecture/memory-model.md) | Allocation, pointers and lifetime limitations |
 
-## Standard library
+## Standard library and runtime
 
-The stdlib/ directory is the authoritative list of N++ modules. Start with the overview, error conventions, and stdlib/README.md.
+The module inventory and limitations are maintained in [stdlib/README.md](../stdlib/README.md). A module being present does not imply that it is available in every backend or on every operating system.
 
-| Area | References |
+| Area | Reference |
 |---|---|
-| I/O, files, environment, process | I/O, filesystem, environment, OS helpers, system, shell |
-| Text, strings, time, math | text, strings, time, math, datetime |
-| Data and storage | JSON, database, memory, collections, map, set, deque |
-| Randomness and identifiers | random, UUID, base64, crypto |
-| Vectors and 2D helpers | vec2, vec3, physics2d, tilemap, pathfinding2d, UI, audio |
-| Accounting helpers | accounting handbook |
+| Files, processes and environment | [Standard library overview](../stdlib/README.md) |
+| Strings and text | [Standard library overview](../stdlib/README.md) |
+| JSON, TOML and YAML | [Standard library overview](../stdlib/README.md) |
+| Math, random and identifiers | [Standard library overview](../stdlib/README.md) |
+| Collections and data structures | [Standard library overview](../stdlib/README.md) |
+| Graphics, input, audio and UI | [Standard library overview](../stdlib/README.md) |
+| Native runtime implementation | [Runtime source guide](../src/runtime/README.md) |
+| Standard-library usage patterns | [Stdlib cookbook](handbook/stdlib-cookbook.md) |
 
-Not every module is available through every backend. In particular, host-library-backed networking, database, graphics, audio, and UI APIs require their runtime dependencies and may be outside the built-in native subset.
+Host-library-backed features may require SDL, SQLite, zlib, or other platform dependencies. Consult the module documentation and run the relevant checks on the actual target before relying on them.
 
-## Runtime and applications
+## CLI and developer tools
 
-| Area | References |
+| Tool | Reference |
 |---|---|
-| Runtime overview | Runtime architecture |
-| Graphics | 2D graphics and 3D graphics |
-| Interaction | Input, UI, audio |
-| Simulation | Physics, particles, ECS, scenes |
-| Application examples | Examples index, game examples, graphics examples, audio examples |
-| Project templates | Templates |
+| Command-line interface | [CLI reference](cli.md) |
+| Formatter and linter | [Formatting and linting](tooling/format-lint.md) |
+| Documentation generator | [Documentation generation](tooling/documentation.md) |
+| Language server | [LSP guide](tooling/lsp.md) |
+| Package manifests and local vendoring | [Packages guide](packages/README.md) |
+| Benchmarking | [Performance guide](handbook/performance.md) |
+| Diagnostics | [Error codes](error-codes.md) |
+| Embedding | [Embedding guide](handbook/embedding.md) |
 
-## Tools and integration
+## Examples and integrations
 
-| Page | Purpose |
-|---|---|
-| CLI commands | npp command reference |
-| Formatter and linter | Source formatting and checks |
-| Documentation generator | npp doc behavior |
-| Language server | LSP capabilities and limitations |
-| VS Code extension | Editor installation and configuration |
-| Backend explainer | npp explain-backend |
-| Benchmarks | npp bench and performance measurement |
-| Embedding | Embed N++ in another application |
-| Packages | Local package manifests and vendoring |
+- [Examples index](../examples/README.md)
+- [Shared example assets](../examples/assets/README.md)
+- [Godot 4 embedding template](../examples/templates/godot/README.md)
+- [raylib embedding template](../examples/templates/raylib/README.md)
+- [VS Code extension](../editors/vscode/README.md)
 
-## Internals and contributors
+Examples are demonstrations, not guarantees of production readiness. Graphics and audio examples may require optional native libraries and a suitable desktop environment.
 
-| Page | Purpose |
-|---|---|
-| Architecture and repository layout | Code organization |
-| Compiler pipeline | Front end to code generation |
-| Memory model | Value storage and pointer constraints |
-| Interpreter design, VM guide, JIT guide | Execution modes |
-| Native backend and backend handbook | Code generation and limitations |
-| Building | CMake and dependencies |
-| Testing | CTest inventory and test strategy |
-| Debugging | Compiler diagnostics |
-| Roadmap | Planned work, not a feature guarantee |
-| Contributing | Development workflow |
-| Release notes | Version 2.1.3 changes |
+## Building, testing and contributing
 
-Other reference pages are grouped under build/, guides/, handbook/, packages/, templates/, and runtime/.
+- [Build from source](build/building.md)
+- [Testing strategy](development/testing.md)
+- [Platform support](development/platform-support.md)
+- [Architecture](architecture/README.md)
+- [Contributing](../CONTRIBUTING.md)
+- [Security policy](../SECURITY.md)
+- [Changelog](../CHANGELOG.md)
+
+For compiler changes, run the focused regression test first, then the full CTest suite. Do not mark a platform or backend as supported solely because the host compiler itself builds there.
+
+## Project authorship
+
+N++ is authored and maintained by **[fanxcz](https://github.com/fanxcz)**. Contributions and issue reports should follow the repository's [contribution guidelines](../CONTRIBUTING.md).
