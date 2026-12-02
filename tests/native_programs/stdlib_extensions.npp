@@ -1,6 +1,7 @@
 import std.cli
 import std.json
 import std.log
+import std.regex
 import std.test
 import std.toml
 import std.yaml
@@ -37,6 +38,13 @@ fn main() {
     if ! test_assert_string(json_encode_bool(true), "true", "JSON boolean encoder") { ok = false }
     if ! test_assert_string(json_encode_i64(42), "42", "JSON integer encoder") { ok = false }
     if ! test_assert_string(json_encode_null(), "null", "JSON null encoder") { ok = false }
+
+    if ! test_assert_true(regex_match("^ab+c$", "abbbc"), "regex plus and anchors") { ok = false }
+    if ! test_assert_true(regex_match("a.*c", "abbbc"), "regex dot star") { ok = false }
+    if ! test_assert_true(regex_match("a?b", "b"), "regex optional zero") { ok = false }
+    if ! test_assert_true(regex_match("file\\.npp", "file.npp"), "regex escaped dot") { ok = false }
+    if ! test_assert_i64(regex_search("b+", "xxbbz"), 2, "regex search offset") { ok = false }
+    if ! test_assert_false(regex_match("a+", "bbb"), "regex failure") { ok = false }
 
     log_info("stdlib extension smoke")
     if ok {

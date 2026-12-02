@@ -191,7 +191,8 @@ runtime systems as complete.
   values and object-member fragments.
 - Game/runtime facades: `std.ecs`, `std.image`, `std.audio`, `std.input`,
   `std.navigation`; deterministic value/gradient Perlin and fBm helpers in
-  `std.noise`; deterministic seeded helpers in `std.random`.
+  `std.noise`; deterministic seeded helpers in `std.random`; and bounded
+  byte-oriented regex matching in `std.regex`.
 
 ### Next implementation stages
 

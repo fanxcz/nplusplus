@@ -18,6 +18,7 @@ The current checked-in standard library consists of small wrapper modules. Impor
 | [`std.input`](input.md) | Keyboard, mouse and window events | Requires the graphics window event loop |
 | [`std.navigation`](navigation.md) | Find and inspect paths | Facade over `std.pathfinding2d` |
 | [`std.noise`](noise.md) | 1D value, 2D value, gradient Perlin and fBm noise | Seeded pure N++; no Simplex implementation |
+| [`std.regex`](regex.md) | Literal, dot, quantifier, anchor and escape matching | Bounded byte-oriented subset; no groups/classes/alternation |
 | [`std.cli`](cli.md) | Argument access, flags and `--key=value` options | OS argument access |
 | [`std.log`](log.md) | DEBUG/INFO/WARN/ERROR console messages | No file sink or global filter |
 | [`std.process`](process.md) | `process_run`, `process_capture` | Shell-free; capture is LLVM-runtime-only |
@@ -60,4 +61,4 @@ Built-ins such as `print`, `input`, `input_i64`, `file_read`, `http_get` and `sq
 
 ## Limitations
 
-The current library does not include the larger APIs previously described in some pages, such as a full JSON object model, complete TOML/YAML parsers, regex engine, recursive directory iterator, TCP/UDP socket types, HTTP server, WebSocket, SQL query-row abstraction, cryptographic RNG, thread/async primitives, compression, or arena/pool allocators. The pages in this section document the implemented wrappers only; use the compiler's actual built-ins and runtime sources as the source of truth for additional functionality.
+The current library does not include the larger APIs previously described in some pages, such as a full JSON object model, complete TOML/YAML parsers, a full-featured regex engine, recursive directory iterator, TCP/UDP socket types, HTTP server, WebSocket, SQL query-row abstraction, cryptographic RNG, thread/async primitives, compression, or arena/pool allocators. The pages in this section document the implemented wrappers only; use the compiler's actual built-ins and runtime sources as the source of truth for additional functionality.

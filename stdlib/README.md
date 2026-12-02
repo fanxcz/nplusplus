@@ -50,7 +50,8 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | periods | Accounting period helpers |
 | physics2d | 2D motion and physics helpers |
 | projectile2d | 2D projectile motion and collision helpers |
-| random | Random-number helpers |
+| random | Runtime and deterministic seeded random helpers |
+| regex | Bounded byte-oriented regular-expression subset |
 | result | Concrete Result enum helpers |
 | set | Set helpers |
 | shell | Process and shell helpers |
@@ -72,6 +73,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 
 - std.net currently exposes an HTTP text-fetch helper; it is not a full TCP/UDP socket API, HTTP server, or WebSocket implementation.
 - std.toml and std.yaml intentionally parse only documented flat/scalar subsets; they are not complete format implementations.
+- std.regex is a bounded byte-oriented regex subset, not PCRE/ECMAScript.
 - std.log writes to the console only. File sinks need append-safe runtime I/O.
 - std.process uses shell-free argv execution; captured output is available only through the LLVM runtime.
 - std.crypto currently focuses on SHA-256. Do not treat it as a complete cryptographic library.
