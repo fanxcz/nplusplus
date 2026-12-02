@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   entity store, not a generic component registry.
 - `std.regex` adds a bounded, byte-oriented regex subset with literals, dot,
   anchors, escapes and `*`, `+`, `?` quantifiers; it is not PCRE compatible.
+- `std.datetime` adds validated UTC ISO-8601 parsing, civil-date to epoch-ms
+  conversion and UTC component accessors. `std.particles` exposes the existing
+  particle runtime with creation, update, lifetime, draw and cleanup helpers.
 
 
 ## [2.1.3] - 2026-12-02
