@@ -447,8 +447,10 @@ namespace npp {
                     if (!isIntegerType(type.kind))
                         throw std::runtime_error("power operands must be numeric");
                     const auto converted = next();
-                    const auto conversion = isUnsignedIntegerType(type.kind) ? "uitofp " : "sitofp ";
-                    emit(converted + " = " + conversion + llvmType(type) + " " + value + " to double");
+                    const auto conversion =
+                        isUnsignedIntegerType(type.kind) ? "uitofp " : "sitofp ";
+                    emit(converted + " = " + conversion + llvmType(type) + " " + value +
+                         " to double");
                     return converted;
                 };
                 left = asDouble(left, leftType);

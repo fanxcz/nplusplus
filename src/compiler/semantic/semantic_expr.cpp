@@ -12,8 +12,9 @@
 
 namespace npp {
 
-    std::optional<Type> SemanticAnalyzer::provenanceType(
-        const Expr* e, const std::unordered_map<std::string, Symbol>& env) const {
+    std::optional<Type>
+    SemanticAnalyzer::provenanceType(const Expr* e,
+                                     const std::unordered_map<std::string, Symbol>& env) const {
         if (!e)
             return std::nullopt;
 
@@ -48,8 +49,7 @@ namespace npp {
                 return Type::ptr(*inner);
             if (unary->op == TokenKind::KwMut && inner->kind == TypeKind::Slice && inner->element)
                 return Type::mutableSlice(*inner->element);
-            if (unary->op == TokenKind::Star &&
-                inner->kind == TypeKind::Pointer && inner->pointee)
+            if (unary->op == TokenKind::Star && inner->kind == TypeKind::Pointer && inner->pointee)
                 return *inner->pointee;
             return inner;
         }
@@ -127,9 +127,10 @@ namespace npp {
         return std::nullopt;
     }
 
-    std::optional<ManagedAllocationState> SemanticAnalyzer::managedAllocationOrigin(
-        const Expr* e, const std::unordered_map<std::string, Symbol>& env,
-        bool trackAllocationSite) const {
+    std::optional<ManagedAllocationState>
+    SemanticAnalyzer::managedAllocationOrigin(const Expr* e,
+                                              const std::unordered_map<std::string, Symbol>& env,
+                                              bool trackAllocationSite) const {
         if (!e)
             return std::nullopt;
 
@@ -181,16 +182,17 @@ namespace npp {
         return std::nullopt;
     }
 
-    void SemanticAnalyzer::checkManagedAllocationUse(
-        const Expr* e, const std::unordered_map<std::string, Symbol>& env,
-        const std::string& operation) const {
+    void
+    SemanticAnalyzer::checkManagedAllocationUse(const Expr* e,
+                                                const std::unordered_map<std::string, Symbol>& env,
+                                                const std::string& operation) const {
         const auto managed = managedAllocationOrigin(e, env, true);
         if (!managed || !managed->freed)
             return;
         const auto* variable = dynamic_cast<const VarExpr*>(e);
         const std::string name = variable ? "'" + variable->name + "'" : "returned handle";
-        throw std::runtime_error("use after mem_free of managed allocation " + name +
-                                 " in " + operation);
+        throw std::runtime_error("use after mem_free of managed allocation " + name + " in " +
+                                 operation);
     }
 
     void SemanticAnalyzer::recordManagedAllocationUse(
@@ -200,8 +202,9 @@ namespace npp {
             currentFunctionUsedManagedParams_.push_back(*managed->parameter);
     }
 
-    void SemanticAnalyzer::releaseManagedAllocation(
-        const Expr* e, std::unordered_map<std::string, Symbol>& env, bool deferred) {
+    void SemanticAnalyzer::releaseManagedAllocation(const Expr* e,
+                                                    std::unordered_map<std::string, Symbol>& env,
+                                                    bool deferred) {
         const auto managed = managedAllocationOrigin(e, env, true);
         if (!managed)
             return;
@@ -224,8 +227,9 @@ namespace npp {
         }
     }
 
-    std::optional<BorrowOrigin> SemanticAnalyzer::pointerOrigin(
-        const Expr* e, const std::unordered_map<std::string, Symbol>& env) const {
+    std::optional<BorrowOrigin>
+    SemanticAnalyzer::pointerOrigin(const Expr* e,
+                                    const std::unordered_map<std::string, Symbol>& env) const {
         if (!e)
             return std::nullopt;
 
@@ -245,7 +249,8 @@ namespace npp {
             // Slicing an existing slice preserves its original owner rather than
             // replacing it with the local alias used to name the view.
             if ((it->second.type.kind == TypeKind::Slice ||
-                 it->second.type.kind == TypeKind::MutableSlice) && it->second.borrowedFrom)
+                 it->second.type.kind == TypeKind::MutableSlice) &&
+                it->second.borrowedFrom)
                 return it->second.borrowedFrom;
 
             // Parameters are represented as depth-zero borrow origins. A local
@@ -418,7 +423,8 @@ namespace npp {
         if (auto* t = dynamic_cast<TryExpr*>(e)) {
             const auto inner = expr(t->expr.get(), env);
             if (inner.kind != TypeKind::Enum)
-                throw std::runtime_error("operator '?' requires an enum with Some/None or Ok/Err variants");
+                throw std::runtime_error(
+                    "operator '?' requires an enum with Some/None or Ok/Err variants");
 
             const auto& en = getEnum(inner.name);
             const EnumVariant* success = nullptr;
@@ -426,24 +432,29 @@ namespace npp {
             for (const auto& variant : en.variants) {
                 if (variant.name == "Some" || variant.name == "Ok") {
                     if (success)
-                        throw std::runtime_error("operator '?' is ambiguous for enum '" + en.name + "'");
+                        throw std::runtime_error("operator '?' is ambiguous for enum '" + en.name +
+                                                 "'");
                     success = &variant;
                 }
                 if (variant.name == "None" || variant.name == "Err") {
                     if (failure)
-                        throw std::runtime_error("operator '?' is ambiguous for enum '" + en.name + "'");
+                        throw std::runtime_error("operator '?' is ambiguous for enum '" + en.name +
+                                                 "'");
                     failure = &variant;
                 }
             }
             if (!success || !success->payload || !failure)
-                throw std::runtime_error("operator '?' requires an enum with Some(T)/None or Ok(T)/Err variants");
+                throw std::runtime_error(
+                    "operator '?' requires an enum with Some(T)/None or Ok(T)/Err variants");
             if ((success->name == "Some" && failure->name != "None") ||
                 (success->name == "Ok" && failure->name != "Err"))
-                throw std::runtime_error("operator '?' requires matching Some/None or Ok/Err variants");
+                throw std::runtime_error(
+                    "operator '?' requires matching Some/None or Ok/Err variants");
             if (currentFunctionReturnType_.kind != TypeKind::Enum ||
                 currentFunctionReturnType_.name != inner.name)
-                throw std::runtime_error("operator '?' requires the enclosing function to return '" +
-                                         describeType(inner) + "'");
+                throw std::runtime_error(
+                    "operator '?' requires the enclosing function to return '" +
+                    describeType(inner) + "'");
             return *success->payload;
         }
         if (auto* a = dynamic_cast<ArrayExpr*>(e)) {
@@ -470,8 +481,8 @@ namespace npp {
                 !objectType.element)
                 throw std::runtime_error("slice expression requires an array or slice");
             if (objectType.kind == TypeKind::MutableSlice)
-                throw std::runtime_error(
-                    "reborrowing a mutable slice is not supported; slice its original array only when no borrow is active");
+                throw std::runtime_error("reborrowing a mutable slice is not supported; slice its "
+                                         "original array only when no borrow is active");
 
             const auto startType = expr(slice->start.get(), env);
             if (startType.kind != TypeKind::I64)
@@ -502,11 +513,13 @@ namespace npp {
         if (auto* ix = dynamic_cast<IndexExpr*>(e)) {
             auto ot = expr(ix->object.get(), env);
             if ((ot.kind != TypeKind::Array && ot.kind != TypeKind::Slice &&
-                 ot.kind != TypeKind::MutableSlice) || !ot.element)
+                 ot.kind != TypeKind::MutableSlice) ||
+                !ot.element)
                 throw std::runtime_error("indexing requires an array or slice");
             if (expr(ix->index.get(), env).kind != TypeKind::I64)
                 throw std::runtime_error("array or slice index must be i64");
-            if (ot.kind == TypeKind::Array && constantIndexOutOfBounds(ix->index.get(), ot.arraySize))
+            if (ot.kind == TypeKind::Array &&
+                constantIndexOutOfBounds(ix->index.get(), ot.arraySize))
                 throw std::runtime_error("array index is out of bounds");
             return *ot.element;
         }
@@ -515,27 +528,30 @@ namespace npp {
             if (u->op == TokenKind::KwMut) {
                 const auto* slice = dynamic_cast<const SliceExpr*>(u->rhs.get());
                 if (!slice)
-                    throw std::runtime_error("mutable borrow requires an array slice expression: mut values[start..end]");
+                    throw std::runtime_error("mutable borrow requires an array slice expression: "
+                                             "mut values[start..end]");
                 const auto* root = lvalueRootVariable(slice->object.get());
                 if (!root)
                     throw std::runtime_error("mutable slice source must be a named mutable array");
                 const auto owner = env.find(root->name);
                 if (owner == env.end() || !owner->second.mut)
-                    throw std::runtime_error("mutable slice requires an array declared with 'let mut'");
+                    throw std::runtime_error(
+                        "mutable slice requires an array declared with 'let mut'");
                 if (owner->second.type.kind != TypeKind::Array)
-                    throw std::runtime_error("mutable reborrowing an existing slice is not supported yet");
+                    throw std::runtime_error(
+                        "mutable reborrowing an existing slice is not supported yet");
                 for (const auto& [borrowName, borrowed] : env) {
                     if ((borrowed.type.kind == TypeKind::Slice ||
-                         borrowed.type.kind == TypeKind::MutableSlice) && borrowed.borrowedFrom &&
-                        borrowed.borrowedFrom->binding == root->name) {
+                         borrowed.type.kind == TypeKind::MutableSlice) &&
+                        borrowed.borrowedFrom && borrowed.borrowedFrom->binding == root->name) {
                         throw std::runtime_error("cannot create mutable slice while slice '" +
-                                                 borrowName + "' already borrows '" + root->name + "'");
+                                                 borrowName + "' already borrows '" + root->name +
+                                                 "'");
                     }
                 }
                 return Type::mutableSlice(*t.element);
             }
-            if (u->op == TokenKind::Minus &&
-                (!isSignedIntegerType(t.kind) && !isFloatType(t.kind)))
+            if (u->op == TokenKind::Minus && (!isSignedIntegerType(t.kind) && !isFloatType(t.kind)))
                 throw std::runtime_error("unary '-' requires a signed number");
             if (u->op == TokenKind::Bang && t.kind != TypeKind::Bool)
                 throw std::runtime_error("'!' requires bool");
@@ -683,8 +699,7 @@ namespace npp {
                 if (c->args.size() != 1)
                     throw std::runtime_error("len expects exactly one argument");
                 const auto argumentType = expr(c->args[0].get(), env);
-                if (argumentType.kind != TypeKind::Array &&
-                    argumentType.kind != TypeKind::Slice &&
+                if (argumentType.kind != TypeKind::Array && argumentType.kind != TypeKind::Slice &&
                     argumentType.kind != TypeKind::MutableSlice &&
                     argumentType.kind != TypeKind::String)
                     throw std::runtime_error("len expects a string, array, or slice");
@@ -694,8 +709,8 @@ namespace npp {
                 if (c->args.size() != 1)
                     throw std::runtime_error("print expects one argument");
                 auto t = expr(c->args[0].get(), env);
-                if (!isNumericType(t.kind) &&
-                    t.kind != TypeKind::Bool && t.kind != TypeKind::String)
+                if (!isNumericType(t.kind) && t.kind != TypeKind::Bool &&
+                    t.kind != TypeKind::String)
                     throw std::runtime_error("print: unsupported type");
                 return Type::void_();
             }
@@ -733,17 +748,18 @@ namespace npp {
             for (size_t i = 0; i < c->args.size(); ++i) {
                 applyNumericLiteralType(c->args[i].get(), f->params[i].type);
                 auto actual = expr(c->args[i].get(), env);
-                const bool currentMutableSlice =
-                    f->params[i].type.kind == TypeKind::MutableSlice;
+                const bool currentMutableSlice = f->params[i].type.kind == TypeKind::MutableSlice;
                 const bool currentReadOnlySlice = f->params[i].type.kind == TypeKind::Slice;
                 if (currentMutableSlice) {
                     const auto* mutableBorrow = dynamic_cast<const UnaryExpr*>(c->args[i].get());
-                    const auto* slice = mutableBorrow && mutableBorrow->op == TokenKind::KwMut
-                                            ? dynamic_cast<const SliceExpr*>(mutableBorrow->rhs.get())
-                                            : nullptr;
+                    const auto* slice =
+                        mutableBorrow && mutableBorrow->op == TokenKind::KwMut
+                            ? dynamic_cast<const SliceExpr*>(mutableBorrow->rhs.get())
+                            : nullptr;
                     if (!slice || !lvalueRootVariable(slice->object.get()))
-                        throw std::runtime_error("argument '" + f->params[i].name +
-                                                 "' requires an explicit mutable slice: mut array[start..end]");
+                        throw std::runtime_error(
+                            "argument '" + f->params[i].name +
+                            "' requires an explicit mutable slice: mut array[start..end]");
                 }
                 if (currentMutableSlice || currentReadOnlySlice) {
                     const auto currentOrigin = pointerOrigin(c->args[i].get(), env);
@@ -753,8 +769,7 @@ namespace npp {
                             if (previousKind != TypeKind::Slice &&
                                 previousKind != TypeKind::MutableSlice)
                                 continue;
-                            if (!currentMutableSlice &&
-                                previousKind != TypeKind::MutableSlice)
+                            if (!currentMutableSlice && previousKind != TypeKind::MutableSlice)
                                 continue;
                             const auto previousOrigin = pointerOrigin(c->args[previous].get(), env);
                             if (previousOrigin &&

@@ -338,14 +338,16 @@ namespace npp::native {
                     if (isSignedIntegerType(leftType.kind))
                         out_.cvtsi2sdXmm0Rax();
                     else if (leftType.kind != TypeKind::F64)
-                        throw std::runtime_error("native exponentiation requires i64 or f64 operands");
+                        throw std::runtime_error(
+                            "native exponentiation requires i64 or f64 operands");
                     out_.subRsp(16);
                     out_.movsdXmm0ToRsp();
                     genExpr(b->rhs.get());
                     if (isSignedIntegerType(rightType.kind))
                         out_.cvtsi2sdXmm0Rax();
                     else if (rightType.kind != TypeKind::F64)
-                        throw std::runtime_error("native exponentiation requires i64 or f64 operands");
+                        throw std::runtime_error(
+                            "native exponentiation requires i64 or f64 operands");
                     out_.movsdXmm1Xmm0();
                     out_.movsdXmm0FromRsp();
                     out_.addRsp(16);
