@@ -1,18 +1,18 @@
-# Бенчмарки
+# Benchmarks
 
-Цифры ниже — локальный Windows x64, Clang 23.1.3, один и тот же бинарник `npp`. Замер включал запуск процесса, поэтому относительный выигрыш от VM занижен.
+The figures below were measured locally on Windows x64 with Clang 23.1.3, using the same `npp` executable. Measurements include process startup, which understates the VM's relative advantage.
 
-| Режим | 200 000 итераций цикла |
+| Mode | 200,000 loop iterations |
 |---|---|
-| tree-walking (`--interp=tree`) | 193 мс |
-| стековый VM (`--vm`) | 57 мс |
+| tree-walking (`--interp=tree`) | 193 ms |
+| stack-based VM (`--vm`) | 57 ms |
 
-Отношение: примерно 3.4× в пользу VM. Исходник: `tests/vm_bench.npp`.
+Ratio: approximately 3.4× in favor of the VM. Source: `tests/vm_bench.npp`.
 
-Что не измерено:
+Not measured:
 
-- JIT пока компилирует только `fn add(a: i64, b: i64) -> i64 { a + b }`; выборки для сравнения с VM недостаточно.
-- Нативный бэкенд не участвует: он компилирует, а не интерпретирует.
-- SDL-графика и ввод не бенчмаркились.
+- The JIT currently compiles only `fn add(a: i64, b: i64) -> i64 { a + b }`; there are not enough samples for a reliable comparison with the VM.
+- The native backend is not included because it compiles programs rather than interpreting them.
+- SDL graphics and input have not been benchmarked.
 
-Для повторения: собрать проект, затем замерить `npp run tests/vm_bench.npp --interp=tree` и `npp run tests/vm_bench.npp --vm`.
+To reproduce: build the project, then measure `npp run tests/vm_bench.npp --interp=tree` and `npp run tests/vm_bench.npp --vm`.
