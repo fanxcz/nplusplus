@@ -18,7 +18,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | animation2d | Time-based frame and easing helpers |
 | assets | Resource and asset helpers |
 | audio2d | Sound and tone helpers over the native audio runtime |
-| base64 | Base64 encoding and decoding helpers |
+| base64 | Strict UTF-8 text Base64 encoding and decoding helpers |
 | camera2d | 2D camera transforms and bounds helpers |
 | collections | Collection/list utility functions |
 | collision2d | 2D overlap and movement collision helpers |
@@ -75,6 +75,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 - std.net currently exposes an HTTP text-fetch helper; it is not a full TCP/UDP socket API, HTTP server, or WebSocket implementation.
 - std.toml and std.yaml intentionally parse only documented flat/scalar subsets; they are not complete format implementations.
 - std.regex is a bounded byte-oriented regex subset, not PCRE/ECMAScript.
+- std.base64 handles UTF-8 text only; N++ strings cannot represent arbitrary binary buffers or embedded NUL.
 - std.log writes to the console only. File sinks need append-safe runtime I/O.
 - std.process uses shell-free argv execution; captured output is available only through the LLVM runtime.
 - std.crypto currently focuses on SHA-256. Do not treat it as a complete cryptographic library.
