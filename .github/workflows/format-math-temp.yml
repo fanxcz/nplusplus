@@ -6,7 +6,7 @@ on:
       - "format-math/*"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   format-and-export:
@@ -40,6 +40,13 @@ jobs:
             mkdir -p "formatted/$(dirname "$file")"
             cp "$file" "formatted/$file"
           done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${files[@]}"
+          if ! git diff --cached --quiet; then
+            git commit -m "Format math C++ changes with clang-format"
+            git push origin HEAD
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: formatted-math-cpp
