@@ -173,23 +173,21 @@ namespace npp {
                     continue;
                 }
 
-                static constexpr std::string_view doubleOperators[] = {
-                    "**",
-                    "==",
-                    "!=",
-                    "<=",
-                    ">=",
-                    "+=",
-                    "-=",
-                    "*=",
-                    "/=",
-                    "%=",
-                    "->",
-                    "=>",
-                    "&&",
-                    "||",
-                    "..",
-                    "::"};
+                static constexpr std::string_view doubleOperators[] = {"**",
+                                                                       "!=",
+                                                                       "<=",
+                                                                       ">=",
+                                                                       "+=",
+                                                                       "-=",
+                                                                       "*=",
+                                                                       "/=",
+                                                                       "%=",
+                                                                       "->",
+                                                                       "=>",
+                                                                       "&&",
+                                                                       "||",
+                                                                       "..",
+                                                                       "::"};
                 bool matched = false;
                 for (const auto op : doubleOperators) {
                     if (line.compare(i, op.size(), op) == 0) {
