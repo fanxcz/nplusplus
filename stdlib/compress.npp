@@ -17,7 +17,7 @@ fn decompress_zlib_text(encoded_hex: string, max_output_bytes: i64) -> string {
 }
 
 fn decompress_zlib_text_checked(encoded_hex: string, max_output_bytes: i64,
-                                 out: *string) -> bool {
+out: *string) -> bool {
     return zlib_decompress_hex_checked(encoded_hex, max_output_bytes, out)
 }
 
@@ -34,6 +34,6 @@ fn decompress_gzip_text(encoded_hex: string, max_output_bytes: i64) -> string {
 }
 
 fn decompress_gzip_text_checked(encoded_hex: string, max_output_bytes: i64,
-                                 out: *string) -> bool {
+out: *string) -> bool {
     return gzip_decompress_hex_checked(encoded_hex, max_output_bytes, out)
 }
