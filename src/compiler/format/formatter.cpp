@@ -173,7 +173,7 @@ namespace npp {
                     continue;
                 }
 
-                static constexpr std::string_view doubleOperators[] = {"==",
+                static constexpr std::string_view doubleOperators[] = {"**", "==",
                                                                        "!=",
                                                                        "<=",
                                                                        ">=",

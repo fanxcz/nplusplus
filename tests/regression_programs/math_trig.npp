@@ -89,8 +89,8 @@ fn main() {
         return
     }
     if exp2(5.0) != 32.0 || log2(32.0) != 5.0 ||
-       log10(1000.0) != 3.0 || log(math_e()) < 0.99999 ||
-       log(math_e()) > 1.00001 {
+       log10(1000.0) != 3.0 || ln(math_e()) < 0.99999 ||
+       ln(math_e()) > 1.00001 {
         print("exponential/logarithm functions failed")
         return
     }
