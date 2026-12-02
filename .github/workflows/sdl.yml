@@ -91,3 +91,7 @@ jobs:
       - name: Run SDL runtime smoke test
         shell: bash
         run: ctest --test-dir build --output-on-failure -R npp_sdl_runtime_smoke
+
+      - name: Run std.platform smoke test
+        shell: bash
+        run: ctest --test-dir build --output-on-failure -R npp_platform_smoke

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `std.platform` adds pure-N++ host detection (`platform_os`, `platform_arch`,
+  Windows/Linux/macOS predicates) and portable path helpers (`platform_join`,
+  `platform_normalize_path`, `platform_asset_path`, `platform_data_dir`,
+  `platform_save_path`, `platform_newline`) so games and tools can ship one
+  source file across Windows, Linux and macOS without new runtime APIs.
 - `ln` is the built-in natural logarithm; `std.math.math_log` wraps it without reserving the common user-defined name `log`.
 
 - Mathematical expansion: right-associative `**` exponentiation across the parser, interpreter, VM, LLVM and native backend, plus extended scalar math built-ins and `std.math` wrappers for powers, roots, logarithms, trigonometry, hyperbolic functions, rounding, IEEE-754 classification and special functions.

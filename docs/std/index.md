@@ -16,6 +16,7 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.crypto](crypto.md) | SHA-256 and HMAC-SHA-256 (pure N++) |
 | [std.compress](compress.md) | Optional zlib/GZIP compression for text (LLVM runtime) |
 | [std.os](os.md) | `args_count`, `args_get` |
+| [std.platform](platform.md) | Host/arch detection and portable path helpers |
 | [std.string](string.md) | `len`, `byte_at`, `char_count`, `valid_utf8`, … |
 | [std.sys](sys.md) | `sys_exit`, `sys_beep`, console key input |
 | [std.math](math.md) | Powers, roots, trigonometry, logarithms, rounding and IEEE-754 helpers |
