@@ -68,21 +68,26 @@ if ($Icon -match '^(.*),(\d+)$') {
     $iconRef = '"' + $Icon + '"'
 }
 $exe = '"' + $NppExe + '"'
+$runner = Join-Path (Split-Path -Parent $NppExe) 'npp-run.cmd'
+$runnerSource = Join-Path $PSScriptRoot 'npp-run.cmd'
+if (-not (Test-Path $runnerSource)) { throw "Console launcher template not found: $runnerSource" }
+Copy-Item -LiteralPath $runnerSource -Destination $runner -Force
+$runnerCommand = '"' + $runner + '" "%1"'
 
 Reg-Default 'Software\Classes\.npp' 'NPP.SourceFile'
 Reg-Value  'Software\Classes\.npp' 'Content Type' 'text/plain'
 
 Reg-Default 'Software\Classes\NPP.SourceFile' 'N++ source file'
 Reg-Value  'Software\Classes\NPP.SourceFile' 'DefaultIcon' $iconRef
-Reg-Default 'Software\Classes\NPP.SourceFile\shell\open\command' "$exe `"%1`""
+Reg-Default 'Software\\Classes\\NPP.SourceFile\\shell\\open\\command' $runnerCommand
 Reg-Default 'Software\Classes\NPP.SourceFile\shell\run' 'Run with N++'
 Reg-Value  'Software\Classes\NPP.SourceFile\shell\run' 'Icon' $iconRef
-Reg-Default 'Software\Classes\NPP.SourceFile\shell\run\command' "$exe run `"%1`""
+Reg-Default 'Software\\Classes\\NPP.SourceFile\\shell\\run\\command' $runnerCommand
 
 # Refresh Explorer so the new icon shows up without a reboot.
 ie4uinit.exe -show 2>$null | Out-Null
 
 Write-Host "Associated .npp with N++:"
-Write-Host "  open : $exe `"%1`""
-Write-Host "  run  : $exe run `"%1`""
+Write-Host "  open : $runnerCommand"
+Write-Host "  run  : $runnerCommand"
 Write-Host "  icon : $Icon"
