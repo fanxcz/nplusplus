@@ -15,15 +15,13 @@ namespace npp {
             return BuiltinSignature{name, {T::string()}, T::string(), "npp_http_get"};
 
         if (name == "json_get")
-            return BuiltinSignature{
-                name, {T::string(), T::string()}, T::string(), "npp_json_get"};
+            return BuiltinSignature{name, {T::string(), T::string()}, T::string(), "npp_json_get"};
 
         if (name == "json_valid")
             return BuiltinSignature{name, {T::string()}, T::boolean(), "npp_json_valid"};
 
         if (name == "json_type")
-            return BuiltinSignature{
-                name, {T::string(), T::string()}, T::string(), "npp_json_type"};
+            return BuiltinSignature{name, {T::string(), T::string()}, T::string(), "npp_json_type"};
 
         if (name == "json_array_len")
             return BuiltinSignature{
@@ -57,10 +55,9 @@ namespace npp {
                 name, {T::string(), T::i64()}, T::string(), "npp_zlib_decompress_hex"};
 
         if (name == "zlib_decompress_hex_checked")
-            return BuiltinSignature{name,
-                                    {T::string(), T::i64(), T::ptr(T::string())},
-                                    T::boolean(),
-                                    "npp_zlib_decompress_hex_checked"};
+            return BuiltinSignature{
+                name, {T::string(), T::i64(), T::ptr(T::string())}, T::boolean(),
+                "npp_zlib_decompress_hex_checked"};
 
 
         return std::nullopt;
