@@ -71,6 +71,10 @@ jobs:
         run: .\build\npp.exe check examples/vector_lab.npp
 
 
+      - name: Run project-level npp test command (Linux)
+        if: runner.os == 'Linux'
+        run: ./build/npp test
+
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
