@@ -22,7 +22,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | camera2d | 2D camera transforms and bounds helpers |
 | collections | Collection/list utility functions |
 | collision2d | 2D overlap and movement collision helpers |
-| crypto | SHA-256 helpers |
+| crypto | SHA-256 and HMAC-SHA-256 helpers |
 | datetime | Calendar/date utilities |
 | db | SQLite runtime bindings |
 | deque | Double-ended queue helpers |
