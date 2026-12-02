@@ -64,9 +64,8 @@ Section "Install"
   WriteRegStr HKCU "Software\NPP" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\NPP" "Version" "${NPP_VERSION}"
 
-  ; Associate .npp files: double-click compiles and runs the program via
-  ; `npp <file>` (direct file invocation). `run` is registered as an
-  ; explicit verb as well for clarity in the shell menu.
+  ; Associate .npp files with the console wrapper. The wrapper invokes
+  ; `npp run <file>` and waits for Enter so Explorer output stays visible.
   WriteRegStr HKCU "Software\Classes\.npp" "" "NPP.SourceFile"
   WriteRegStr HKCU "Software\Classes\.npp" "Content Type" "text/plain"
   WriteRegStr HKCU "Software\Classes\NPP.SourceFile" "" "N++ source file"
