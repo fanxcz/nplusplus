@@ -16,10 +16,7 @@ namespace npp::vm {
 
         using interp::Value;
 
-
-        bool vmMathBuiltin(const std::string& name,
-                           const std::vector<Value>& args,
-                           Value& result) {
+        bool vmMathBuiltin(const std::string& name, const std::vector<Value>& args, Value& result) {
             const auto isNumber = [](const Value& value) {
                 return value.kind == Value::Kind::I64 || value.kind == Value::Kind::F64;
             };
@@ -28,64 +25,106 @@ namespace npp::vm {
             };
             if (args.size() == 1 && isNumber(args[0])) {
                 const double x = number(args[0]);
-                if (name == "sqrt") result = Value::f64(std::sqrt(x));
-                else if (name == "abs") result = Value::f64(std::fabs(x));
-                else if (name == "cbrt") result = Value::f64(std::cbrt(x));
-                else if (name == "sin") result = Value::f64(std::sin(x));
-                else if (name == "cos") result = Value::f64(std::cos(x));
-                else if (name == "tan") result = Value::f64(std::tan(x));
-                else if (name == "asin") result = Value::f64(std::asin(x));
-                else if (name == "acos") result = Value::f64(std::acos(x));
-                else if (name == "atan") result = Value::f64(std::atan(x));
-                else if (name == "sinh") result = Value::f64(std::sinh(x));
-                else if (name == "cosh") result = Value::f64(std::cosh(x));
-                else if (name == "tanh") result = Value::f64(std::tanh(x));
-                else if (name == "asinh") result = Value::f64(std::asinh(x));
-                else if (name == "acosh") result = Value::f64(std::acosh(x));
-                else if (name == "atanh") result = Value::f64(std::atanh(x));
-                else if (name == "exp") result = Value::f64(std::exp(x));
-                else if (name == "exp2") result = Value::f64(std::exp2(x));
-                else if (name == "log" || name == "ln") result = Value::f64(std::log(x));
-                else if (name == "log2") result = Value::f64(std::log2(x));
-                else if (name == "log10") result = Value::f64(std::log10(x));
-                else if (name == "floor") result = Value::f64(std::floor(x));
-                else if (name == "ceil") result = Value::f64(std::ceil(x));
-                else if (name == "trunc") result = Value::f64(std::trunc(x));
-                else if (name == "round") result = Value::f64(std::round(x));
-                else if (name == "erf") result = Value::f64(std::erf(x));
-                else if (name == "erfc") result = Value::f64(std::erfc(x));
-                else if (name == "tgamma") result = Value::f64(std::tgamma(x));
-                else if (name == "lgamma") result = Value::f64(std::lgamma(x));
-                else if (name == "square") result = Value::f64(x * x);
-                else if (name == "cube") result = Value::f64(x * x * x);
-                else if (name == "is_nan") result = Value::boolean(std::isnan(x));
-                else if (name == "is_finite") result = Value::boolean(std::isfinite(x));
-                else if (name == "is_infinite") result = Value::boolean(std::isinf(x));
-                else if (name == "signbit") result = Value::boolean(std::signbit(x));
-                else return false;
+                if (name == "sqrt")
+                    result = Value::f64(std::sqrt(x));
+                else if (name == "abs")
+                    result = Value::f64(std::fabs(x));
+                else if (name == "cbrt")
+                    result = Value::f64(std::cbrt(x));
+                else if (name == "sin")
+                    result = Value::f64(std::sin(x));
+                else if (name == "cos")
+                    result = Value::f64(std::cos(x));
+                else if (name == "tan")
+                    result = Value::f64(std::tan(x));
+                else if (name == "asin")
+                    result = Value::f64(std::asin(x));
+                else if (name == "acos")
+                    result = Value::f64(std::acos(x));
+                else if (name == "atan")
+                    result = Value::f64(std::atan(x));
+                else if (name == "sinh")
+                    result = Value::f64(std::sinh(x));
+                else if (name == "cosh")
+                    result = Value::f64(std::cosh(x));
+                else if (name == "tanh")
+                    result = Value::f64(std::tanh(x));
+                else if (name == "asinh")
+                    result = Value::f64(std::asinh(x));
+                else if (name == "acosh")
+                    result = Value::f64(std::acosh(x));
+                else if (name == "atanh")
+                    result = Value::f64(std::atanh(x));
+                else if (name == "exp")
+                    result = Value::f64(std::exp(x));
+                else if (name == "exp2")
+                    result = Value::f64(std::exp2(x));
+                else if (name == "log" || name == "ln")
+                    result = Value::f64(std::log(x));
+                else if (name == "log2")
+                    result = Value::f64(std::log2(x));
+                else if (name == "log10")
+                    result = Value::f64(std::log10(x));
+                else if (name == "floor")
+                    result = Value::f64(std::floor(x));
+                else if (name == "ceil")
+                    result = Value::f64(std::ceil(x));
+                else if (name == "trunc")
+                    result = Value::f64(std::trunc(x));
+                else if (name == "round")
+                    result = Value::f64(std::round(x));
+                else if (name == "erf")
+                    result = Value::f64(std::erf(x));
+                else if (name == "erfc")
+                    result = Value::f64(std::erfc(x));
+                else if (name == "tgamma")
+                    result = Value::f64(std::tgamma(x));
+                else if (name == "lgamma")
+                    result = Value::f64(std::lgamma(x));
+                else if (name == "square")
+                    result = Value::f64(x * x);
+                else if (name == "cube")
+                    result = Value::f64(x * x * x);
+                else if (name == "is_nan")
+                    result = Value::boolean(std::isnan(x));
+                else if (name == "is_finite")
+                    result = Value::boolean(std::isfinite(x));
+                else if (name == "is_infinite")
+                    result = Value::boolean(std::isinf(x));
+                else if (name == "signbit")
+                    result = Value::boolean(std::signbit(x));
+                else
+                    return false;
                 return true;
             }
             if (args.size() == 2 && isNumber(args[0]) && isNumber(args[1])) {
                 const double x = number(args[0]);
                 const double y = number(args[1]);
-                if (name == "pow") result = Value::f64(std::pow(x, y));
-                else if (name == "atan2") result = Value::f64(std::atan2(x, y));
-                else if (name == "hypot") result = Value::f64(std::hypot(x, y));
-                else if (name == "fmod") result = Value::f64(std::fmod(x, y));
-                else if (name == "remainder") result = Value::f64(std::remainder(x, y));
-                else if (name == "copysign") result = Value::f64(std::copysign(x, y));
-                else if (name == "nextafter") result = Value::f64(std::nextafter(x, y));
-                else return false;
+                if (name == "pow")
+                    result = Value::f64(std::pow(x, y));
+                else if (name == "atan2")
+                    result = Value::f64(std::atan2(x, y));
+                else if (name == "hypot")
+                    result = Value::f64(std::hypot(x, y));
+                else if (name == "fmod")
+                    result = Value::f64(std::fmod(x, y));
+                else if (name == "remainder")
+                    result = Value::f64(std::remainder(x, y));
+                else if (name == "copysign")
+                    result = Value::f64(std::copysign(x, y));
+                else if (name == "nextafter")
+                    result = Value::f64(std::nextafter(x, y));
+                else
+                    return false;
                 return true;
             }
-            if (args.size() == 3 && name == "fma" &&
-                isNumber(args[0]) && isNumber(args[1]) && isNumber(args[2])) {
+            if (args.size() == 3 && name == "fma" && isNumber(args[0]) && isNumber(args[1]) &&
+                isNumber(args[2])) {
                 result = Value::f64(std::fma(number(args[0]), number(args[1]), number(args[2])));
                 return true;
             }
             return false;
         }
-
 
         jit::BinaryOp jitBinaryOp(TokenKind op) {
             switch (op) {
@@ -1009,8 +1048,10 @@ namespace npp::vm {
                 stack.pop_back();
                 Value& lhs = stack.back();
                 if (op == TokenKind::Power) {
-                    const double left = lhs.kind == Value::Kind::F64 ? lhs.f : static_cast<double>(lhs.i);
-                    const double right = rhs.kind == Value::Kind::F64 ? rhs.f : static_cast<double>(rhs.i);
+                    const double left =
+                        lhs.kind == Value::Kind::F64 ? lhs.f : static_cast<double>(lhs.i);
+                    const double right =
+                        rhs.kind == Value::Kind::F64 ? rhs.f : static_cast<double>(rhs.i);
                     lhs = Value::f64(std::pow(left, right));
                 } else if (lhs.kind == Value::Kind::F64 && rhs.kind == Value::Kind::F64) {
                     switch (op) {
