@@ -1125,11 +1125,11 @@ namespace npp::vm {
                         copy_value((*object.items)[base + static_cast<std::size_t>(index)]));
                 } else if (object.kind == Value::Kind::Str) {
                     std::size_t offset = 0;
-                    for (std::int64_t current = 0;
-                         current < index && offset < object.s.size();
-                         ++current) {
+                    std::int64_t current = 0;
+                    while (current < index && offset < object.s.size()) {
                         const unsigned char lead = static_cast<unsigned char>(object.s[offset]);
                         offset += utf8Width(lead);
+                        ++current;
                     }
                     if (offset >= object.s.size())
                         throw std::runtime_error("VM: iteration index out of range");
