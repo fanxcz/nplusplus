@@ -363,3 +363,46 @@ fn json_array_item(json: string, key: string, index: i64) -> string {
     }
     return ""
 }
+
+
+// JSON serialization primitives. These helpers make safe JSON strings and
+// scalar values; callers compose object and array delimiters explicitly.
+fn json_hex_digit(value: i64) -> string {
+    let alphabet = "0123456789abcdef"
+    if value < 0 || value > 15 { return "0" }
+    return string.from_char(string.byte_at(alphabet, value))
+}
+
+fn json_hex_byte(value: i64) -> string {
+    return json_hex_digit((value >> 4) & 15) + json_hex_digit(value & 15)
+}
+
+fn json_quote(value: string) -> string {
+    let mut out = "\""
+    let count = string.chars(value)
+    let mut i = 0
+    while i < count {
+        let cp = string.char_at(value, i)
+        if cp == 34 { out += "\\\"" }
+        else if cp == 92 { out += "\\\\" }
+        else if cp == 8 { out += "\\b" }
+        else if cp == 9 { out += "\\t" }
+        else if cp == 10 { out += "\\n" }
+        else if cp == 12 { out += "\\f" }
+        else if cp == 13 { out += "\\r" }
+        else if cp < 32 { out += "\\u00" + json_hex_byte(cp) }
+        else { out += string.from_char(cp) }
+        i += 1
+    }
+    return out + "\""
+}
+
+fn json_encode_string(value: string) -> string { return json_quote(value) }
+fn json_encode_i64(value: i64) -> string { return str_i64(value) }
+fn json_encode_f64(value: f64) -> string { return str_f64(value) }
+fn json_encode_bool(value: bool) -> string { return str_bool(value) }
+fn json_encode_null() -> string { return "null" }
+
+fn json_member(key: string, encoded_value: string) -> string {
+    return json_quote(key) + ":" + encoded_value
+}

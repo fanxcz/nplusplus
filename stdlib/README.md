@@ -9,6 +9,8 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | Module | Current subject |
 |---|---|
 | accounts | Account and chart-of-accounts helpers |
+| cli | Command-line arguments, flags and typed scalar options |
+| log | Console log levels and message formatting |
 | animation2d | Time-based frame and easing helpers |
 | assets | Resource and asset helpers |
 | audio2d | Sound and tone helpers over the native audio runtime |
@@ -35,6 +37,10 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | option | Concrete Option enum helpers |
 | os | Command-line arguments and operating-system helpers |
 | pathfinding2d | Grid-based 2D pathfinding |
+| process | Shell-free process launch and stdout capture |
+| test | Lightweight assertion helpers for executable tests |
+| toml | Flat scalar TOML configuration reader |
+| yaml | Flat scalar YAML mapping reader |
 | periods | Accounting period helpers |
 | physics2d | 2D motion and physics helpers |
 | projectile2d | 2D projectile motion and collision helpers |
@@ -59,6 +65,9 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 ## Important limitations
 
 - std.net currently exposes an HTTP text-fetch helper; it is not a full TCP/UDP socket API, HTTP server, or WebSocket implementation.
+- std.toml and std.yaml intentionally parse only documented flat/scalar subsets; they are not complete format implementations.
+- std.log writes to the console only. File sinks need append-safe runtime I/O.
+- std.process uses shell-free argv execution; captured output is available only through the LLVM runtime.
 - std.crypto currently focuses on SHA-256. Do not treat it as a complete cryptographic library.
 - std.json provides concrete JSON helpers; it is not a general schema-driven serialization framework.
 - std.db depends on the SQLite native runtime binding being present in the build.

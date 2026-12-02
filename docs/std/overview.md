@@ -12,7 +12,13 @@ The current checked-in standard library consists of small wrapper modules. Impor
 | [`std.option`](option.md) | `option_some`, `option_none`, `option_try_unwrap`, `option_unwrap_or` | Concrete i64 payload; not generic |
 | [`std.result`](result.md) | `result_ok`, `result_err`, `result_try_unwrap`, `result_unwrap_or`, `result_try_error` | i64 success payload and string error; not generic |
 | [`std.net`](net.md) | `http_get_text` | One simple HTTP GET text helper |
-| [`std.json`](json.md) | `json_field` | Simple scalar field extraction |
+| [`std.cli`](cli.md) | Argument access, flags and `--key=value` options | OS argument access |
+| [`std.log`](log.md) | DEBUG/INFO/WARN/ERROR console messages | No file sink or global filter |
+| [`std.process`](process.md) | `process_run`, `process_capture` | Shell-free; capture is LLVM-runtime-only |
+| [`std.test`](test.md) | Boolean, integer and string assertions | Assertions print failures and return a boolean |
+| [`std.toml`](toml.md) | Root keys and one-level section scalar access | Flat subset, not full TOML |
+| [`std.yaml`](yaml.md) | Root-level scalar mapping access | Flat subset, not full YAML |
+| [`std.json`](json.md) | `json_field`, `json_quote`, scalar encoders | Inspection plus escaped scalar serialization |
 | [`std.db`](db.md) | `db_open`, `db_exec`, `db_close` | Open SQLite, execute SQL and close |
 | [`std.memory`](memory.md) | `memory_alloc`, `memory_free` | Low-level allocation helpers |
 | [`std.crypto`](crypto.md) | `hash_sha256` | SHA-256 hex digest for a string |
@@ -48,4 +54,4 @@ Built-ins such as `print`, `input`, `input_i64`, `file_read`, `http_get` and `sq
 
 ## Limitations
 
-The current library does not include the larger APIs previously described in some pages, such as a full JSON object model, recursive directory iterator, TCP/UDP socket types, SQL query-row abstraction, cryptographic RNG, or arena/pool allocators. The pages in this section document the implemented wrappers only; use the compiler's actual built-ins and runtime sources as the source of truth for additional functionality.
+The current library does not include the larger APIs previously described in some pages, such as a full JSON object model, complete TOML/YAML parsers, regex engine, recursive directory iterator, TCP/UDP socket types, HTTP server, WebSocket, SQL query-row abstraction, cryptographic RNG, thread/async primitives, compression, or arena/pool allocators. The pages in this section document the implemented wrappers only; use the compiler's actual built-ins and runtime sources as the source of truth for additional functionality.

@@ -10,7 +10,7 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.io](io.md) | `read_line`, `read_i64`, `read_f64` |
 | [std.fs](fs.md) | `fs_read`, `fs_read_checked`, `fs_write`, `fs_exists` |
 | [std.net](net.md) | `http_get_text` |
-| [std.json](json.md) | `json_field` |
+| [std.json](json.md) | JSON inspection and escaped scalar serialization |
 | [std.db](db.md) | `db_open`, `db_exec`, `db_close` |
 | [std.memory](memory.md) | `memory_alloc`, `memory_free` |
 | [std.crypto](crypto.md) | `hash_sha256` |
@@ -46,6 +46,12 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.base64](base64.md) | RFC 4648 base64 encode/decode (native-safe) |
 | [std.uuid](uuid.md) | Version-4 UUID generation and validation (native-safe) |
 | [std.datetime](datetime.md) | Epoch-ms to UTC date/time formatting (native-safe) |
+| [std.cli](cli.md) | Command-line arguments, flags and scalar options |
+| [std.log](log.md) | Console logging levels |
+| [std.process](process.md) | Shell-free process execution (LLVM runtime) |
+| [std.test](test.md) | Assertion helpers for test programs |
+| [std.toml](toml.md) | Flat scalar TOML configuration parsing |
+| [std.yaml](yaml.md) | Flat scalar YAML mapping parsing |
 
 ## Combined example
 
