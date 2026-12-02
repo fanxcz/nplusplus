@@ -8,7 +8,7 @@ import std.yaml
 
 fn main() {
     let mut ok = true
-    let toml = "app = \"N++\"\nport = 8080\n[server]\nhost = \"localhost\"\nsecure = true\nnote = \"keep # inside\""
+    let toml = "app = \"N++\"\nport = 8080\nempty = \"\"\n[server]\nhost = \"localhost\"\nsecure = true\nnote = \"keep # inside\""
 
     if ! test_assert_string(toml_get(toml, "app"), "N++", "TOML root string") { ok = false }
     if ! test_assert_i64(toml_get_i64(toml, "port", -1), 8080, "TOML integer") { ok = false }
@@ -17,14 +17,17 @@ fn main() {
     if ! test_assert_string(toml_get_section(toml, "server", "note"), "keep # inside", "TOML section quoted comment marker") { ok = false }
     if ! test_assert_string(toml_value_type(toml, "app"), "string", "TOML type") { ok = false }
     if ! test_assert_false(toml_has(toml, "missing"), "TOML missing key") { ok = false }
+    if ! test_assert_true(toml_has(toml, "empty"), "TOML empty value is present") { ok = false }
 
-    let yaml = "name: N++\nport: 9000\nenabled: true\nmessage: \"hello: world\"\nquoted_hash: \"keep # inside\""
+    let yaml = "name: N++\nport: 9000\nenabled: true\nempty: \"\"\nmessage: \"hello: world\"\nquoted_hash: \"keep # inside\""
     if ! test_assert_string(yaml_get(yaml, "name"), "N++", "YAML string") { ok = false }
     if ! test_assert_i64(yaml_get_i64(yaml, "port", -1), 9000, "YAML integer") { ok = false }
     if ! test_assert_true(yaml_get_bool(yaml, "enabled", false), "YAML boolean") { ok = false }
     if ! test_assert_string(yaml_get(yaml, "message"), "hello: world", "YAML quoted colon") { ok = false }
     if ! test_assert_string(yaml_get(yaml, "quoted_hash"), "keep # inside", "YAML quoted comment marker") { ok = false }
     if ! test_assert_true(yaml_is_flat_mapping(yaml), "YAML flat mapping check") { ok = false }
+    if ! test_assert_true(yaml_has(yaml, "empty"), "YAML empty value is present") { ok = false }
+    if ! test_assert_false(yaml_has(yaml, "missing"), "YAML missing key") { ok = false }
     if ! test_assert_false(yaml_is_flat_mapping("root:\n  child: value"), "YAML nested subset rejection") { ok = false }
 
     if ! test_assert_string(cli_get_option("--__npp_missing_option__", "fallback"), "fallback", "CLI option fallback") { ok = false }

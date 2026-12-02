@@ -31,6 +31,6 @@ fn main() {
 
 This first implementation does not support groups, alternation, character
 classes, captures, backreferences, lookaround or Unicode categories.
-Backtracking is bounded to 4096 recursive steps; a complex or pathological
+All recursive matching and backtracking branches share a 4096-step work budget; a complex or pathological
 expression can return false instead of consuming unbounded time. Use a full
 regex engine when PCRE/ECMAScript compatibility is required.
