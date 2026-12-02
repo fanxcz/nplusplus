@@ -1,7 +1,7 @@
-// N++ Task Manager — интерактивный консольный диспетчер задач
-// Запуск: npp run examples/task_manager.npp --backend llvm
+// N++ Task Manager — interactive process management console
+// Run: npp run examples/task_manager.npp --backend llvm
 
-// system(command) -> i64 — встроенная функция N++ (выполняет команду ОС)
+// system(command) -> i64 is a built-in N++ function that runs an operating-system command.
 
 fn show_header() {
     print("==============================================")
@@ -11,14 +11,14 @@ fn show_header() {
 
 fn show_menu() {
     print("")
-    print("  1) ТОП-15 процессов по памяти")
-    print("  2) Показать подробности процесса (по имени)")
-    print("  3) Завершить процесс по имени")
-    print("  4) Завершить процесс по PID")
-    print("  5) Запустить программу (notepad, calc, ...)")
-    print("  6) Информация о системе")
-    print("  7) Поиск процесса по части имени")
-    print("  0) Выход")
+    print("  1) Top 15 processes by memory")
+    print("  2) Show process details (by name)")
+    print("  3) Terminate a process by name")
+    print("  4) Terminate a process by PID")
+    print("  5) Launch a program (notepad, calc, ...)")
+    print("  6) System information")
+    print("  7) Find a process by partial name")
+    print("  0) Exit")
     print("")
 }
 
@@ -104,7 +104,7 @@ fn print_top(count_max: i64) {
     let count = string.split_count(csv, "\n")
     let sorted = sort_lines(csv, count)
     print("")
-    print("   ПАМЯТЬ(KB)  ИМЯ ПРОЦЕССА")
+    print("   MEMORY (KB)  PROCESS NAME")
     print("  --------------------------")
     let mut i = 0
     while i < count_max && i < count {
@@ -117,11 +117,11 @@ fn print_top(count_max: i64) {
         i = i + 1
     }
     print("  --------------------------")
-    print("  Всего строк: " + count)
+    print("  Total rows: " + count)
 }
 
 fn find_process() {
-    let q = string.lower(string.trim(input("Поиск по имени (часть имени): ")))
+    let q = string.lower(string.trim(input("Search by name (partial match): ")))
     if q == "" {
         return
     }
@@ -132,24 +132,24 @@ fn find_process() {
     while i < count {
         let line = string.trim(string.split_at(csv, "\n", i))
         if string.len(line) > 0 && string.contains(string.lower(name_of(line)), q) {
-            print("  PID/строка: " + line)
+            print("  PID/row: " + line)
             shown = shown + 1
         }
         i = i + 1
     }
-    print("Найдено: " + shown)
+    print("Found: " + shown)
 }
 
 fn list_processes() {
     print("")
-    print("--- ТОП процессов по памяти ---")
+    print("--- TOP PROCESSES BY MEMORY ---")
     print_top(15)
 }
 
 fn process_details() {
-    let name = input("Имя процесса (например chrome.exe): ")
+    let name = input("Process name (for example, chrome.exe): ")
     if name == "" {
-        print("Имя не введено.")
+        print("No process name was entered.")
         return
     }
     print("")
@@ -157,51 +157,51 @@ fn process_details() {
 }
 
 fn kill_by_name() {
-    let name = input("Имя процесса для завершения (например notepad.exe): ")
+    let name = input("Process name to terminate (for example, notepad.exe): ")
     if name == "" {
-        print("Имя не введено.")
+        print("No process name was entered.")
         return
     }
-    print("Завершаю " + name + " ...")
+    print("Terminating " + name + " ...")
     let rc = system("taskkill /IM \"" + name + "\" /F")
     if rc == 0 {
-        print("Готово: процесс(ы) " + name + " завершён(ы).")
+        print("Done: process(es) " + name + " terminated.")
     } else {
-        print("Не удалось завершить (код " + str_i64(rc) + "). Возможно, нет прав или процесс не найден.")
+        print("Could not terminate (exit code " + str_i64(rc) + "). You may lack permission, or the process may not exist.")
     }
 }
 
 fn kill_by_pid() {
-    let pid_s = input("PID процесса: ")
+    let pid_s = input("Process PID: ")
     if pid_s == "" {
-        print("PID не введён.")
+        print("No PID was entered.")
         return
     }
     let rc = system("taskkill /PID " + pid_s + " /F")
     if rc == 0 {
-        print("Готово: процесс " + pid_s + " завершён.")
+        print("Done: process " + pid_s + " terminated.")
     } else {
-        print("Не удалось завершить (код " + str_i64(rc) + ").")
+        print("Could not terminate (exit code " + str_i64(rc) + ").")
     }
 }
 
 fn launch_program() {
-    let prog = input("Программа для запуска (notepad, calc, mspaint...): ")
+    let prog = input("Program to launch (notepad, calc, mspaint...): ")
     if prog == "" {
-        print("Ничего не введено.")
+        print("No input was entered.")
         return
     }
     let rc = system("start \"\" " + prog)
     if rc == 0 {
-        print("Запущено: " + prog)
+        print("Launched: " + prog)
     } else {
-        print("Не удалось запустить (код " + str_i64(rc) + ").")
+        print("Could not launch (exit code " + str_i64(rc) + ").")
     }
 }
 
 fn system_info() {
     print("")
-    print("--- Информация о системе ---")
+    print("--- System information ---")
     let _ = system("systeminfo | findstr /B /C:\"OS\" /C:\"Total\" /C:\"Available\"")
     print("-----------------------------")
 }
@@ -214,7 +214,7 @@ fn main() {
     let mut running = true
     while running {
         show_menu()
-        let choice = input("Выберите пункт: ")
+        let choice = input("Select an option: ")
         if choice == "1" {
             list_processes()
         } else if choice == "2" {
@@ -232,9 +232,9 @@ fn main() {
         } else if choice == "0" {
             running = false
         } else {
-            print("Неизвестный пункт: " + choice)
+            print("Unknown option: " + choice)
         }
     }
-    print("До встречи! Окно можно закрыть.")
-    let _ = input("Нажмите Enter для выхода...")
+    print("Goodbye! You can close this window.")
+    let _ = input("Press Enter to exit...")
 }

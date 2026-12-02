@@ -17,7 +17,7 @@ fn CHUNK() -> i64 { return 4194304 }
 fn MAX_HITS() -> i64 { return 64 }
 
 fn find_pid() -> i64 {
-    print("Процессы (первые 20 по памяти) и их PID:")
+    print("Processes (first 20 by memory usage) and their PIDs:")
     let csv = capture_output("tasklist /FO CSV /NH")
     let n = string.split_count(csv, "\n")
     let mut shown = 0
@@ -32,7 +32,7 @@ fn find_pid() -> i64 {
         }
         i = i + 1
     }
-    return input_i64("Введите PID процесса: ")
+    return input_i64("Enter process PID: ")
 }
 
 fn scan(proc: i64, value: i64) -> i64 {
@@ -82,9 +82,9 @@ fn scan(proc: i64, value: i64) -> i64 {
         }
         addr = addr + region_size
     }
-    print("Просмотрено регионов: " + regions)
+    print("Regions scanned: " + regions)
     let count = ilist_len(hits)
-    print("Найдено адресов со значением " + value + ": " + count)
+    print("Addresses found with value " + value + ": " + count)
     let mut i = 0
     while i < count {
         print("  [" + i + "] 0x" + ilist_get(hits, i))
@@ -101,30 +101,30 @@ fn main() {
     let pid = find_pid()
     let proc = OpenProcess(ACCESS_ALL(), 0, pid)
     if proc == 0 {
-        print("Не удалось открыть процесс (нужны права администратора?)")
+        print("Could not open the process (administrator privileges may be required).")
         return
     }
-    print("Процесс открыт, handle " + proc)
+    print("Process opened, handle " + proc)
     let mut running = true
     let mut hits = 0
     while running {
         print("")
-        print("1) Сканировать значение")
-        print("2) Записать новое значение по адресу")
-        print("0) Выход")
-        let choice = input("Выбор: ")
+        print("1) Scan for a value")
+        print("2) Write a new value to an address")
+        print("0) Exit")
+        let choice = input("Selection: ")
         if choice == "1" {
-            let value = input_i64("Искомое значение (i64): ")
+            let value = input_i64("Value to search for (i64): ")
             hits = scan(proc, value)
         } else if choice == "2" {
             if hits == 0 {
-                print("Сначала выполните сканирование.")
+                print("Run a scan first.")
             } else {
-                let idx = input_i64("Индекс адреса: ")
+                let idx = input_i64("Address index: ")
                 if idx < 0 || idx >= ilist_len(hits) {
-                    print("Неверный индекс")
+                    print("Invalid index")
                 } else {
-                    let new_value = input_i64("Новое значение: ")
+                    let new_value = input_i64("New value: ")
                     let cell = mem_alloc(8)
                     let written = mem_alloc(8)
                     mem_set(cell, 0, 8)
@@ -145,9 +145,9 @@ fn main() {
                     let ok = WriteProcessMemory(proc, target, cell, 8, written)
                     VirtualProtectEx(proc, target, 8, mem_read(old_prot) % 4294967296, old_prot)
                     if ok == 1 {
-                        print("Записано. Перепроверьте значение в игре/программе.")
+                        print("Value written. Verify the value in the game or application.")
                     } else {
-                        print("Запись не удалась")
+                        print("Write operation failed")
                     }
                 }
             }
@@ -156,5 +156,5 @@ fn main() {
         }
     }
     CloseHandle(proc)
-    print("До встречи.")
+    print("Goodbye.")
 }

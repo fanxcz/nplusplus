@@ -1,10 +1,10 @@
 # embed
 
-`npp new MyHost --template embed` создаёт минимальный C++-хост и скрипт `script.npp`.
+`npp new MyHost --template embed` creates a minimal C++ host and a script `script.npp`.
 
-Хост регистрирует нативную функцию `log`, задаёт бюджет инструкций, загружает N++-исходник и вызывает `score`.
+The host registers the native `log` function, sets an instruction budget, loads N++ source code, and calls `score`.
 
-Сборка после `cmake --install` N++:
+Build after installing N++ with `cmake --install`:
 
 ```
 cmake -S MyHost -B MyHost/build
@@ -12,4 +12,4 @@ cmake --build MyHost/build
 ./MyHost/build/embed_example
 ```
 
-Подробности API — в [docs/embedding.md](../embedding.md).
+See [docs/embedding.md](../embedding.md).

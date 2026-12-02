@@ -1,69 +1,69 @@
 # JIT
 
-JIT — опциональная фича. Основной бинарник не зависит от Rust или Cranelift и собирается как раньше.
+JIT is optional. The main executable does not depend on Rust or Cranelift and builds as before.
 
-## Граница
+## Boundary
 
 ```
-AST → bytecode (уже есть) → CLIF → cranelift-jit → machine code
+AST → bytecode (already available) → CLIF → cranelift-jit → machine code
 ```
 
-Один lowers-проход для VM и JIT: байткод остаётся общим IR. JIT не трогает семантику: те же `Value`, тот же формат ошибок, тот же golden-контракт.
+The VM and JIT share one lowering pass: bytecode remains their common IR. The JIT does not change language semantics: it uses the same `Value` representation, error format, and golden-test contract.
 
-## Вызовы рантайма
+## Runtime Calls
 
-JIT-код не владеет объектами. Все строковые и агрегатные операции идут через extern-функции рантайма:
+JIT code does not own objects. All string and aggregate operations go through runtime extern functions:
 
 - `npp_rt_print`, `npp_rt_str_concat`, `npp_rt_str_len`;
-- `npp_rt_alloc`, `npp_rt_gc_barrier` при необходимости;
+- `npp_rt_alloc`, `npp_rt_gc_barrier` when required;
 - `npp_rt_raise(code, span)` для `NX5001…NX5005`.
 
-Скаляры (`i64`, `f64`, `bool`) живут в регистрах. Указатели на `Value` передаются как `i64`.
+Scalars (`i64`, `f64`, `bool`) live in registers. Pointers to `Value` are passed as `i64`.
 
-## Типы CLIF
+## CLIF Types
 
 | N++ | CLIF |
 |---|---|
 | `i64` | `i64` |
 | `f64` | `f64` |
 | `bool` | `i8` |
-| `string`, `struct`, `array` | `i64` (указатель на рантайм-объект) |
+| `string`, `struct`, `array` | `i64` (pointer to a runtime object) |
 
-Мономорфизированные generics уже имеют конкретные типы после семантики, поэтому specialized-версии не требуют динамического вызова.
+Monomorphized generics already have concrete types after semantic analysis, so specialized versions do not require dynamic dispatch.
 
 ## Tiering
 
-- Каждая функция имеет счётчик вызовов в VM.
-- После N вызовов (по умолчанию 32) функция компилируется в CLIF и регистрируется в `JITModule`.
-- Следующие вызовы идут через JIT-указатель.
-- Если JIT не смог скомпилировать функцию (неподдерживаемый opcode), счётчик обнуляется, вызов остаётся в VM. Deopt: при несовпадении type guard возврат в VM с теми же аргументами.
+- Each function has a call counter in the VM.
+- After N calls (32 by default), the function is compiled to CLIF and registered in `JITModule`.
+- Subsequent calls go through the JIT function pointer.
+- If the JIT cannot compile a function (unsupported opcode), its counter is reset and calls remain in the VM. On a type-guard mismatch, execution deoptimizes to the VM with the same arguments.
 
-## Опкоды
+## Opcodes
 
-Первый набор: Push*, Load/Store, арифметика int/float, сравнения, Jmp/Jz, Call/Ret, Print. Остальные (struct, slice, defer, match) пока идут через VM-хелперы. Это упрощает первый проход без потери семантики.
+Initial opcode set: Push*, Load/Store, integer and floating-point arithmetic, comparisons, Jmp/Jz, Call/Ret, and Print. Other operations (struct, slice, defer, match) currently use VM helpers. This simplifies the initial implementation without changing semantics.
 
 ## CLI
 
-- `--jit` включает JIT для `npp run`.
-- `--profile=game` задаёт порог tiering и отключает редкие проверки в горячих функциях (только если golden не меняет результат).
-- `--no-jit` явно отключает даже при собранной опции.
+- `--jit` enables JIT for `npp run`.
+- `--profile=game` sets the tiering threshold and disables selected checks in hot functions (only when golden-test results remain unchanged).
+- `--no-jit` explicitly disables JIT even when it is built in.
 
-## Паритет
+## Parity
 
-`tests/golden/` прогоняется в четырёх режимах: compiler x86-64, LLVM, VM, JIT. Дифференциальный раннер сравнивает stdout, exit code и diagnostic-код. JIT считается готовым только при полном совпадении.
+`tests/golden/` runs in four modes: x86-64 compiler, LLVM, VM, and JIT. The differential runner compares stdout, exit code, and diagnostic code. JIT is considered ready only when all results match.
 
-## Сборка
+## Build
 
-- CMake-опция `NPP_ENABLE_JIT=OFF` по умолчанию.
-- При `ON`: CMake ищет `cargo`, собирает Rust-адаптер как статическую библиотеку через `ExternalProject`, линкует её только в отдельный таргет `npp-jit` или в основной бинарник по флагу.
-- Без `cargo` конфигурация остаётся зелёной, `--jit` выдаёт `NX3001`: «JIT не собран».
+- The CMake option `NPP_ENABLE_JIT` is `OFF` by default.
+- When enabled, CMake finds `cargo`, builds the Rust adapter as a static library through `ExternalProject`, and links it into the separate `npp-jit` target or the main executable when requested.
+- Without `cargo`, configuration still succeeds, but `--jit` reports `NX3001`: "JIT was not built."
 
-## Риски
+## Risks
 
-- Cranelift требует Rust toolchain и загрузку crates. Это тяжёлая зависимость, но она вне основного бинарника.
+- Cranelift requires a Rust toolchain and crate downloads. This is a substantial dependency, but it is kept outside the main executable.
 - extern-вызовы рантайма требуют стабильного C ABI и аккуратного владения `Value`.
-- Deopt по type guard без VM-кадра приведёт к расхождению `defer`; первый проход деоптимизирует только на границе функции.
+- Deoptimization on a type-guard mismatch without a VM frame would cause `defer` behavior to diverge; the initial implementation deoptimizes only at function boundaries.
 
-## Оценка
+## Estimate
 
-Каркас JIT (C API + CLIF lowering + tiering): около 1000 строк Rust/C++ и отдельный CI-джоб. Без установленного Rust реализацию начать нельзя.
+JIT scaffolding (C API + CLIF lowering + tiering) is estimated at approximately 1,000 lines of Rust/C++ and a separate CI job. Implementation requires an installed Rust toolchain.
