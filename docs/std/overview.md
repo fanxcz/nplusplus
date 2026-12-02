@@ -12,6 +12,7 @@ The current checked-in standard library consists of small wrapper modules. Impor
 | [`std.option`](option.md) | `option_some`, `option_none`, `option_try_unwrap`, `option_unwrap_or` | Concrete i64 payload; not generic |
 | [`std.result`](result.md) | `result_ok`, `result_err`, `result_try_unwrap`, `result_unwrap_or`, `result_try_error` | i64 success payload and string error; not generic |
 | [`std.net`](net.md) | `http_get_text` | One simple HTTP GET text helper |
+| [`std.base64`](base64.md) | Canonical Base64 encode/decode for UTF-8 text | Strict padding and UTF-8 validation; no binary buffer support |
 | [`std.audio`](audio.md) | Sound/music playback, volume and tone | Optional SDL audio runtime |
 | [`std.ecs`](ecs.md) | Entity creation, transforms, movement, collision, draw | Fixed component fields only; optional graphics runtime |
 | [`std.image`](image.md) | Load/unload/query/draw/filter textures | Optional SDL/OpenGL runtime and image loader support |

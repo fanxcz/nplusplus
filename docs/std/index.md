@@ -43,7 +43,7 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.projectile2d](projectile2d.md) | Value-based projectile movement, gravity and hit tests |
 | [std.pathfinding2d](pathfinding2d.md) | Deterministic four-way grid pathfinding |
 | [std.audio2d](audio2d.md) | Optional audio wrappers |
-| [std.base64](base64.md) | RFC 4648 base64 encode/decode (native-safe) |
+| [std.base64](base64.md) | Strict RFC 4648 encoding/decoding for UTF-8 text (native-safe) |
 | [std.uuid](uuid.md) | Version-4 UUID generation and validation (native-safe) |
 | [std.datetime](datetime.md) | UTC epoch parsing, formatting and components |
 | [std.particles](particles.md) | Optional particle runtime helpers |
