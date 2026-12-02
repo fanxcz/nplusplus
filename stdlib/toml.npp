@@ -121,11 +121,11 @@ fn toml_get_section(source: string, section: string, key: string) -> string {
 }
 
 fn toml_has(source: string, key: string) -> bool {
-    return toml_get_raw(source, key) != ""
+    return toml_contains(source, "", key)
 }
 
 fn toml_has_section(source: string, section: string, key: string) -> bool {
-    return toml_find_raw(source, section, key) != ""
+    return toml_contains(source, section, key)
 }
 
 fn toml_get_bool(source: string, key: string, fallback: bool) -> bool {
@@ -163,4 +163,29 @@ fn toml_get_section_bool(source: string, section: string, key: string, fallback:
 
 fn toml_get_section_i64(source: string, section: string, key: string, fallback: i64) -> i64 {
     return toml_parse_i64(toml_find_raw(source, section, key), fallback)
+}
+
+// Presence checks are separate from value retrieval so empty strings remain
+// distinguishable from missing keys.
+fn toml_contains(source: string, section: string, key: string) -> bool {
+    let line_count = string.split_count(source, "\n")
+    let mut current_section = ""
+    let mut line_index = 0
+    while line_index < line_count {
+        let line = string.trim(toml_strip_comment(
+            string.split_at(source, "\n", line_index)))
+        let n = string.len(line)
+        if n >= 2 && string.byte_at(line, 0) == 91 &&
+           string.byte_at(line, n - 1) == 93 {
+            current_section = string.trim(string.slice(line, 1, n - 1))
+        } else if current_section == section {
+            let equals = string.find(line, "=")
+            if equals > 0 &&
+               string.trim(string.slice(line, 0, equals)) == key {
+                return true
+            }
+        }
+        line_index += 1
+    }
+    return false
 }

@@ -99,7 +99,7 @@ fn yaml_get(source: string, key: string) -> string {
 }
 
 fn yaml_has(source: string, key: string) -> bool {
-    return yaml_get_raw(source, key) != ""
+    return yaml_contains(source, key)
 }
 
 fn yaml_get_bool(source: string, key: string, fallback: bool) -> bool {
@@ -140,4 +140,24 @@ fn yaml_is_flat_mapping(source: string) -> bool {
         line_index += 1
     }
     return true
+}
+
+// Presence is checked from the key delimiter, so an empty scalar is present.
+fn yaml_contains(source: string, key: string) -> bool {
+    let line_count = string.split_count(source, "\n")
+    let mut line_index = 0
+    while line_index < line_count {
+        let original = string.split_at(source, "\n", line_index)
+        let first = string.byte_at(original, 0)
+        if first != 32 && first != 9 {
+            let line = string.trim(yaml_strip_comment(original))
+            let colon = string.find(line, ":")
+            if colon > 0 &&
+               string.trim(string.slice(line, 0, colon)) == key {
+                return true
+            }
+        }
+        line_index += 1
+    }
+    return false
 }
