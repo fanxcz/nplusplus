@@ -33,6 +33,7 @@ namespace npp {
         bool isOperator(std::string_view text) {
             return text == "=" || text == "==" || text == "!=" || text == "<" || text == "<=" ||
                    text == ">" || text == ">=" || text == "+" || text == "-" || text == "*" ||
+                   text == "**" ||
                    text == "/" || text == "%" || text == "+=" || text == "-=" || text == "*=" ||
                    text == "/=" || text == "%=" || text == "&&" || text == "||" || text == "&" ||
                    text == "|" || text == "^" || text == "<<" || text == ">>" || text == "&=" ||

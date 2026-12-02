@@ -49,7 +49,7 @@ namespace npp {
         if (name == "exp2")
             return BuiltinSignature{name, {T::f64()}, T::f64(), "npp_exp2"};
 
-        if (name == "log")
+        if (name == "ln")
             return BuiltinSignature{name, {T::f64()}, T::f64(), "npp_log"};
 
         if (name == "log2")

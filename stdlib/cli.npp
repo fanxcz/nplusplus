@@ -30,7 +30,7 @@ fn cli_get_option(name: string, fallback: string) -> string {
             return fallback
         }
         if string.len(arg) >= prefix_len &&
-           string.slice(arg, 0, prefix_len) == prefix {
+        string.slice(arg, 0, prefix_len) == prefix {
             return string.slice(arg, prefix_len, string.len(arg))
         }
         i += 1
@@ -56,7 +56,7 @@ fn cli_parse_i64(value: string, fallback: i64) -> i64 {
         if c < 48 || c > 57 { return fallback }
         let digit = c - 48
         if number > 922337203685477580 ||
-           (number == 922337203685477580 && digit > 7) {
+        (number == 922337203685477580 && digit > 7) {
             return fallback
         }
         number = number * 10 + digit

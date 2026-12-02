@@ -434,7 +434,7 @@ namespace npp::interp {
                 return Value::f64(std::exp(x));
             if (name == "exp2")
                 return Value::f64(std::exp2(x));
-            if (name == "log" || name == "ln")
+            if (name == "ln")
                 return Value::f64(std::log(x));
             if (name == "log2")
                 return Value::f64(std::log2(x));

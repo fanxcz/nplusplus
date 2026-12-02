@@ -72,6 +72,10 @@ fn main() {
         print("power operator precedence/associativity failed")
         return
     }
+    if 2 ** 3.0 != 8.0 || 2.0 ** 3 != 8.0 {
+        print("mixed numeric exponentiation failed")
+        return
+    }
     if -2 ** 2 != -4.0 || (-2) ** 2 != 4.0 || 2 ** -2 != 0.25 {
         print("power operator unary precedence failed")
         return

@@ -872,8 +872,8 @@ namespace npp::native {
                         return l;
                     break;
                 case TokenKind::Power:
-                    if ((same && isSignedIntegerType(l.kind)) ||
-                        (l.kind == TypeKind::F64 && r.kind == TypeKind::F64))
+                    if ((isSignedIntegerType(l.kind) || l.kind == TypeKind::F64) &&
+                        (isSignedIntegerType(r.kind) || r.kind == TypeKind::F64))
                         return f64T();
                     break;
                 case TokenKind::Ampersand:

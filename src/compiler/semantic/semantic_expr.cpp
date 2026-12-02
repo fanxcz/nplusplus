@@ -590,6 +590,15 @@ namespace npp {
             auto l = expr(b->lhs.get(), env);
             auto r = expr(b->rhs.get(), env);
 
+            // Exponentiation always produces f64 and may mix integer and
+            // floating-point operands. Do not force both operands to share a
+            // type before applying the operation.
+            if (b->op == TokenKind::Power) {
+                if (!isNumericType(l.kind) || !isNumericType(r.kind))
+                    throw std::runtime_error("power requires numeric operands");
+                return Type::f64();
+            }
+
             // Smart string concatenation: "text " + 42 becomes "text " + str_i64(42).
             if (b->op == TokenKind::Plus && !sameType(l, r)) {
                 auto toStrFn = [](const Type& t) -> const char* {
@@ -634,11 +643,6 @@ namespace npp {
                 if (l.kind == TypeKind::String || isNumericType(l.kind))
                     return l;
                 throw std::runtime_error("operator + requires numbers or strings");
-
-            case TokenKind::Power:
-                if (!isNumericType(l.kind))
-                    throw std::runtime_error("power requires numeric operands");
-                return Type::f64();
 
             case TokenKind::Minus:
             case TokenKind::Star:
