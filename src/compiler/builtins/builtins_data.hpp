@@ -45,6 +45,24 @@ namespace npp {
         if (name == "sha256")
             return BuiltinSignature{name, {T::string()}, T::string(), "npp_sha256"};
 
+        if (name == "zlib_available")
+            return BuiltinSignature{name, {}, T::boolean(), "npp_zlib_available"};
+
+        if (name == "zlib_compress_hex")
+            return BuiltinSignature{
+                name, {T::string(), T::i64()}, T::string(), "npp_zlib_compress_hex"};
+
+        if (name == "zlib_decompress_hex")
+            return BuiltinSignature{
+                name, {T::string(), T::i64()}, T::string(), "npp_zlib_decompress_hex"};
+
+        if (name == "zlib_decompress_hex_checked")
+            return BuiltinSignature{name,
+                                    {T::string(), T::i64(), T::ptr(T::string())},
+                                    T::boolean(),
+                                    "npp_zlib_decompress_hex_checked"};
+
+
         return std::nullopt;
     }
 

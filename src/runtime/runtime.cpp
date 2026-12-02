@@ -50,6 +50,7 @@ extern "C" {
 extern "C" {
 #include "core/os_args.inc"
 #include "strings/utf8.inc"
+#include "crypto/zlib.inc"
 #include "collections/lists.inc"
 #include "io/console.inc"
 #include "graphics/gfx_core.inc"

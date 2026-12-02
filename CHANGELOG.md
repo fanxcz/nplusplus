@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `std.datetime` adds validated UTC ISO-8601 parsing, civil-date to epoch-ms
   conversion and UTC component accessors. `std.particles` exposes the existing
   particle runtime with creation, update, lifetime, draw and cleanup helpers.
+- `std.crypto` adds pure-N++ HMAC-SHA-256 with RFC 4231 test vectors.
+- `std.compress` adds optional dynamically loaded zlib-wrapped DEFLATE for
+  UTF-8 text with hex transport, checked output limits and runtime availability
+  detection. ZIP/GZIP and arbitrary binary buffers remain unsupported.
 
 
 ## [2.1.3] - 2026-12-02
