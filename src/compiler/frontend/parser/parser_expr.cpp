@@ -255,7 +255,8 @@ namespace npp {
                     // Let parsePrimary() issue the normal source-located range diagnostic.
                 }
             }
-            return std::make_unique<UnaryExpr>(TokenKind::Minus, parseExpr(precedence(TokenKind::Power)));
+            return std::make_unique<UnaryExpr>(TokenKind::Minus,
+                                               parseExpr(precedence(TokenKind::Power)));
         }
         if (accept(TokenKind::Bang))
             return std::make_unique<UnaryExpr>(TokenKind::Bang, parseUnary());
