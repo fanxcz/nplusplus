@@ -43,6 +43,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | option | Concrete Option enum helpers |
 | os | Command-line arguments and operating-system helpers |
 | pathfinding2d | Grid-based 2D pathfinding |
+| particles | Particle creation, update, draw and lifetime helpers |
 | process | Shell-free process launch and stdout capture |
 | test | Lightweight assertion helpers for executable tests |
 | toml | Flat scalar TOML configuration reader |

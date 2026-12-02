@@ -17,6 +17,7 @@ import std.input
 import std.navigation
 import std.noise
 import std.random
+import std.particles
 
 fn main() {
     if math_floor(-0.2) != -1 || math_floor(1.9) != 1 {
@@ -190,6 +191,26 @@ fn main() {
         return
     }
 
+
+    // Particle handles are updated and expire without requiring a window.
+    let particle = particles_create(0.0, 0.0, 10.0, 0.0, 1.0, 2.0,
+                                    1.0, 0.5, 0.25, 1.0)
+    if !particles_alive(particle) {
+        print("N++ game libraries: FAIL particle create")
+        return
+    }
+    particles_update(0.5)
+    if !particles_alive(particle) {
+        print("N++ game libraries: FAIL particle update")
+        return
+    }
+    particles_update(0.6)
+    if particles_alive(particle) {
+        print("N++ game libraries: FAIL particle lifetime")
+        return
+    }
+    particles_destroy(particle)
+    particles_clear()
 
     // The seeded random API is deterministic for each (seed, counter) pair.
     let seeded_a = rand_seeded_range(1234, 99, 1, 100)

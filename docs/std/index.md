@@ -45,7 +45,8 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.audio2d](audio2d.md) | Optional audio wrappers |
 | [std.base64](base64.md) | RFC 4648 base64 encode/decode (native-safe) |
 | [std.uuid](uuid.md) | Version-4 UUID generation and validation (native-safe) |
-| [std.datetime](datetime.md) | Epoch-ms to UTC date/time formatting (native-safe) |
+| [std.datetime](datetime.md) | UTC epoch parsing, formatting and components |
+| [std.particles](particles.md) | Optional particle runtime helpers |
 | [std.audio](audio.md) | Optional sound and music runtime wrappers |
 | [std.ecs](ecs.md) | Fixed-field 2D entity store |
 | [std.image](image.md) | Texture loading, drawing and filtering |

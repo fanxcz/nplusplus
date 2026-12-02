@@ -17,6 +17,7 @@ The current checked-in standard library consists of small wrapper modules. Impor
 | [`std.image`](image.md) | Load/unload/query/draw/filter textures | Optional SDL/OpenGL runtime and image loader support |
 | [`std.input`](input.md) | Keyboard, mouse and window events | Requires the graphics window event loop |
 | [`std.navigation`](navigation.md) | Find and inspect paths | Facade over `std.pathfinding2d` |
+| [`std.particles`](particles.md) | Particle create/update/draw/lifetime management | Optional SDL/OpenGL graphics runtime |
 | [`std.noise`](noise.md) | 1D value, 2D value, gradient Perlin and fBm noise | Seeded pure N++; no Simplex implementation |
 | [`std.regex`](regex.md) | Literal, dot, quantifier, anchor and escape matching | Bounded byte-oriented subset; no groups/classes/alternation |
 | [`std.cli`](cli.md) | Argument access, flags and `--key=value` options | OS argument access |
