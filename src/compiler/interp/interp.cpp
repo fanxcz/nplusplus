@@ -102,9 +102,9 @@ namespace npp::interp {
             else
                 codepoint = lead & 0x07;
             for (std::size_t byte = 1; byte < width && offset + byte < value.size(); ++byte) {
-                const auto continuation =
-                    static_cast<unsigned char>(value[offset + byte]) & 0x3F;
-                codepoint = (codepoint << 6) | continuation;
+                const auto continuationByte =
+                    static_cast<unsigned char>(value[offset + byte]);
+                codepoint = (codepoint << 6) | (continuationByte & 0x3F);
             }
             return static_cast<std::int64_t>(codepoint);
         }
