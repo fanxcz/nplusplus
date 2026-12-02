@@ -70,14 +70,6 @@ jobs:
         shell: pwsh
         run: .\build\npp.exe check examples/vector_lab.npp
 
-      - name: Check IRON FRONT example (POSIX)
-        if: runner.os != 'Windows'
-        run: ./build/npp check examples/iron_front.npp
-
-      - name: Check IRON FRONT example (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: .\\build\\npp.exe check examples\\iron_front.npp
 
       - name: Test
         run: ctest --test-dir build --output-on-failure

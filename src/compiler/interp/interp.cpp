@@ -2,8 +2,10 @@
 
 #include "semantic/semantic_internal.hpp"
 
+#include <cstdint>
 #include <cstdio>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 namespace npp::interp {
@@ -61,6 +63,48 @@ namespace npp::interp {
             if (v.kind == Value::Kind::I64)
                 return v.i != 0;
             return false;
+        }
+
+        std::size_t utf8_width(unsigned char lead) {
+            if (lead < 0x80)
+                return 1;
+            if ((lead & 0xE0) == 0xC0)
+                return 2;
+            if ((lead & 0xF0) == 0xE0)
+                return 3;
+            return 4;
+        }
+
+        std::size_t utf8_count(const std::string& value) {
+            std::size_t count = 0;
+            for (unsigned char ch : value)
+                if ((ch & 0xC0) != 0x80)
+                    ++count;
+            return count;
+        }
+
+        std::int64_t utf8_at(const std::string& value, std::size_t index) {
+            std::size_t offset = 0;
+            for (std::size_t current = 0; current < index && offset < value.size(); ++current)
+                offset += utf8_width(static_cast<unsigned char>(value[offset]));
+            if (offset >= value.size())
+                return -1;
+
+            const auto lead = static_cast<unsigned char>(value[offset]);
+            std::uint32_t codepoint = 0;
+            const std::size_t width = utf8_width(lead);
+            if (width == 1)
+                codepoint = lead;
+            else if (width == 2)
+                codepoint = lead & 0x1F;
+            else if (width == 3)
+                codepoint = lead & 0x0F;
+            else
+                codepoint = lead & 0x07;
+            for (std::size_t byte = 1; byte < width && offset + byte < value.size(); ++byte)
+                codepoint = (codepoint << 6) |
+                            (static_cast<unsigned char>(value[offset + byte]) & 0x3F);
+            return static_cast<std::int64_t>(codepoint);
         }
 
     } // namespace
@@ -126,6 +170,10 @@ namespace npp::interp {
 
         if (auto* b = dynamic_cast<BinaryExpr*>(e)) {
             const Value l = eval(b->lhs.get());
+            if (b->op == TokenKind::AndAnd && !truthy(l))
+                return Value::boolean(false);
+            if (b->op == TokenKind::OrOr && truthy(l))
+                return Value::boolean(true);
             const Value r = eval(b->rhs.get());
 
             if (b->op == TokenKind::Plus && l.kind == Value::Kind::Str &&
@@ -170,11 +218,35 @@ namespace npp::interp {
                 case TokenKind::Slash:
                     if (r.i == 0)
                         fail("NX5001", "division by zero", b->span);
+                    if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
+                        fail("NX5001", "integer division overflow", b->span);
                     return Value::i64(l.i / r.i);
                 case TokenKind::Percent:
                     if (r.i == 0)
                         fail("NX5001", "division by zero", b->span);
+                    if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
+                        fail("NX5001", "integer remainder overflow", b->span);
                     return Value::i64(l.i % r.i);
+                case TokenKind::Ampersand:
+                    return Value::i64(static_cast<std::int64_t>(
+                        static_cast<std::uint64_t>(l.i) & static_cast<std::uint64_t>(r.i)));
+                case TokenKind::Pipe:
+                    return Value::i64(static_cast<std::int64_t>(
+                        static_cast<std::uint64_t>(l.i) | static_cast<std::uint64_t>(r.i)));
+                case TokenKind::Caret:
+                    return Value::i64(static_cast<std::int64_t>(
+                        static_cast<std::uint64_t>(l.i) ^ static_cast<std::uint64_t>(r.i)));
+                case TokenKind::ShiftLeft: {
+                    const unsigned shift =
+                        static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
+                    return Value::i64(static_cast<std::int64_t>(
+                        static_cast<std::uint64_t>(l.i) << shift));
+                }
+                case TokenKind::ShiftRight: {
+                    const unsigned shift =
+                        static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
+                    return Value::i64(l.i >> shift);
+                }
                 case TokenKind::Less:
                     return Value::boolean(l.i < r.i);
                 case TokenKind::Greater:
@@ -440,9 +512,24 @@ namespace npp::interp {
                 execBlock(branch->elseBlock.get());
             return;
         }
+        if (dynamic_cast<BreakStmt*>(s)) {
+            breaking_ = true;
+            return;
+        }
+        if (dynamic_cast<ContinueStmt*>(s)) {
+            continuing_ = true;
+            return;
+        }
         if (auto* loop = dynamic_cast<WhileStmt*>(s)) {
-            while (!returned_ && truthy(eval(loop->cond.get())))
+            while (!returned_ && truthy(eval(loop->cond.get()))) {
                 execBlock(loop->body.get());
+                if (breaking_) {
+                    breaking_ = false;
+                    break;
+                }
+                if (continuing_)
+                    continuing_ = false;
+            }
             return;
         }
         if (auto* loop = dynamic_cast<ForStmt*>(s)) {
@@ -452,18 +539,39 @@ namespace npp::interp {
                 for (std::int64_t v = from; v < to && !returned_; ++v) {
                     frames_.back()[loop->name] = std::make_shared<Value>(Value::i64(v));
                     execBlock(loop->body.get());
+                    if (breaking_) {
+                        breaking_ = false;
+                        break;
+                    }
+                    if (continuing_)
+                        continuing_ = false;
                 }
                 return;
             }
             Value items = eval(loop->collection.get());
-            if (items.kind != Value::Kind::Array && items.kind != Value::Kind::Slice)
-                fail("NX5000", "for-in needs an array or slice", loop->span);
+            if (items.kind != Value::Kind::Array && items.kind != Value::Kind::Slice &&
+                items.kind != Value::Kind::Str)
+                fail("NX5000", "for-in needs an array, slice, or string", loop->span);
             const std::size_t size =
-                items.kind == Value::Kind::Slice ? items.count : items.items->size();
+                items.kind == Value::Kind::Slice   ? items.count
+                : items.kind == Value::Kind::Array ? items.items->size()
+                                                   : utf8_count(items.s);
             const std::size_t base = items.kind == Value::Kind::Slice ? items.offset : 0;
             for (std::size_t i = 0; i < size && !returned_; ++i) {
-                frames_.back()[loop->name] = std::make_shared<Value>((*items.items)[base + i]);
+                if (items.kind == Value::Kind::Str) {
+                    frames_.back()[loop->name] =
+                        std::make_shared<Value>(Value::i64(utf8_at(items.s, i)));
+                } else {
+                    frames_.back()[loop->name] =
+                        std::make_shared<Value>((*items.items)[base + i]);
+                }
                 execBlock(loop->body.get());
+                if (breaking_) {
+                    breaking_ = false;
+                    break;
+                }
+                if (continuing_)
+                    continuing_ = false;
             }
             return;
         }
@@ -504,7 +612,7 @@ namespace npp::interp {
             return;
         for (auto& s : b->statements) {
             exec(s.get());
-            if (returned_)
+            if (returned_ || breaking_ || continuing_)
                 return;
         }
     }

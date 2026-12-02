@@ -1,0 +1,58 @@
+fn touch(label: string) -> bool {
+    print(label)
+    return true
+}
+
+fn main() {
+    let a: i64 = 17
+    print(a % 5)
+    print(a & 3)
+    print(a | 8)
+    print(a ^ 3)
+    print(1 << 5)
+    print(-8 >> 1)
+    print(a == 17)
+    print(a != 18)
+    print(a < 18)
+    print(a <= 17)
+    print(a > 16)
+    print(a >= 17)
+
+    let f: f64 = 2.5
+    let g: f64 = 3.0
+    print(-f)
+    print(f + g)
+    print(f == 2.5)
+    print(f < g)
+    print(f <= g)
+    print(g > f)
+    print(g >= f)
+    print(f != g)
+
+    let yes = true
+    let no = false
+    print(yes == true)
+    print(yes != no)
+    print("npp" != "vm")
+
+    print(false && touch("must-not-print-and"))
+    print(true || touch("must-not-print-or"))
+    print(true && touch("and-rhs"))
+    print(false || touch("or-rhs"))
+
+    for i in 0..5 {
+        if i == 2 { continue }
+        if i == 4 { break }
+        print(i)
+    }
+
+    let values = [10, 20, 30]
+    for value in values {
+        print(value)
+    }
+
+    let word = "Aé🙂"
+    for codepoint in word {
+        print(codepoint)
+    }
+}

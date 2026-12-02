@@ -1,55 +1,68 @@
-# N++ Language Support — VS Code extension
+# N++ Language Support for Visual Studio Code
 
-N++ Language Support registers `.npp` files as the **N++** language. It provides syntax highlighting, snippets and a language client that starts `npp lsp`.
+**Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
-## Language features
+This extension associates .npp files with the N++ language, provides syntax highlighting and snippets, and starts the language server through the npp lsp command.
 
-The current language server provides diagnostics, keyword/builtin completion, context-aware struct-field and enum-variant completion, signature help, hover, go-to-definition, references, rename, document outline, workspace symbol search, whole-document/range formatting and quick fixes for common unknown-name errors. Workspace symbol search is capped at 500 results.
+## Requirements
 
-Navigation and type-aware completion are best-effort rather than a full compiler-backed index. Imported aliases and complete type inference for arbitrary member-expression chains are not implemented. A debugger/debug adapter and inlay hints are not included.
+Install the N++ compiler separately. The extension does not contain npp, a runtime, or a compiler toolchain.
 
-## Install N++ first
+Make sure npp is available on PATH, or set npp.serverPath to the full executable or launcher path.
 
-The extension does not bundle the compiler. Install N++ separately and make sure the `npp` command is available on PATH, or set `npp.serverPath` to the full path of the executable/launcher.
+## Current language features
 
-## Build a VSIX
+The extension currently includes syntax highlighting, snippets, diagnostics, keyword and builtin completion, struct-field and enum-variant completion, signature help, hover, go-to-definition, references, rename, document symbols, workspace symbol search, document/range formatting, and quick fixes for common unknown-name diagnostics.
 
-Requirements: Node.js/npm and network access for the first dependency download.
+The language server is not a full compiler-backed semantic index. Resolution is best-effort; imported aliases and arbitrary nested member-expression type inference have limitations. A debugger adapter and inlay hints are not included.
 
-```sh
+## Install from a VSIX
+
+The extension is not currently published to the Visual Studio Code Marketplace. Build and install the VSIX locally.
+
+Requirements: Node.js and npm.
+
+~~~sh
+cd editors/vscode
 npm install
 npx --yes @vscode/vsce package
-```
+~~~
 
-The current package version is **1.0.0**. The resulting VSIX includes its production language-client dependency; it does not bundle the compiler.
+The package metadata currently declares version 2.1.2. The generated file is named according to the package manifest.
 
-## Install
+Install from the command line:
 
-1. Open VS Code.
-2. Press **Ctrl+Shift+P** (macOS: **Cmd+Shift+P**).
-3. Run **Extensions: Install from VSIX...**.
-4. Select `fanxcz.npp-language-1.0.0.vsix`.
-5. Reload the window and open a `.npp` source file.
-
-Or use:
-
-```sh
+~~~sh
 code --install-extension fanxcz.npp-language-1.0.0.vsix
-```
+~~~
 
-The extension is not yet published on the VS Code Marketplace; installing from VSIX is the available route.
+Or in VS Code:
 
-## Commands and settings
+1. Open the Command Palette.
+2. Select Extensions: Install from VSIX...
+3. Choose the generated .vsix.
+4. Reload the editor and open a .npp file.
 
-- **N++: Show Language Server Output** opens the N++ Language Server output channel.
-- `npp.serverPath` configures a custom compiler executable/launcher when `npp` is not on PATH.
+## Settings and commands
 
-Example settings JSON:
+npp.serverPath overrides the executable used to launch the language server.
 
-```json
+Example settings.json:
+
+~~~json
 {
-  "npp.serverPath": "C:\\N++\\npp.cmd"
+  "npp.serverPath": "C:\\N++\\npp.exe"
 }
-```
+~~~
 
-For startup failures, run `npp lsp` in a terminal and inspect the **N++ Language Server** output channel.
+The command N++: Show Language Server Output opens the language-server output channel. When startup fails, run npp lsp in a terminal and inspect the output channel.
+
+## Development
+
+~~~sh
+cd editors/vscode
+npm install
+npm test
+~~~
+
+The extension source is extension.js; the package metadata and dependencies are in package.json.

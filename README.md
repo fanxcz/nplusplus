@@ -1,53 +1,145 @@
-# N++
+# N++ 2.1.2
 
-![N++ mark](docs/assets/images/npp-n-2026.svg)
+**Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
-**N++ is an open-source, statically typed language for native applications, developer tools, and game prototypes.** Type, mutability, and exhaustiveness checks run before code generation; N++ does not yet provide Rust-style ownership or memory-safety guarantees — see the [memory model](docs/architecture/memory-model.md) and [defined behavior](docs/language/semantics.md). Its compiler is written in C++20 and combines a built-in x86-64 backend for a documented subset with an LLVM-based path for broader language support. The current tree includes fixed-width numeric types, checked read-only/mutable slices, an SDL-based 2D helper layer, and an experimental compatibility-OpenGL 3D path.
+N++ is a statically typed programming language with a C++20 compiler, an AST interpreter, a bytecode VM, a built-in x86-64 code emitter, and an LLVM-based compilation path. Source files use the .npp extension; the command-line executable is npp.
 
-[![CI](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml)
-[![Quality gates](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml)
-[![Version](https://img.shields.io/badge/version-2.1.2-informational.svg)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/fanxcz/nplusplus/blob/main/LICENSE)
-![C++20](https://img.shields.io/badge/C%2B%2B-20-blue.svg)
+This repository is the source of truth for the language. The documentation distinguishes implemented behavior from experimental facilities and roadmap work. A syntax feature being accepted by the parser does not automatically mean every execution mode or target supports it.
 
-**Repository:** https://github.com/fanxcz/nplusplus  
-**Language name:** N++ — sources use the `.npp` extension and the `npp` command-line tool.
+[![Build](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml)
+[![Quality](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml)
+[![Version](https://img.shields.io/badge/version-2.1.2-blue.svg)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## What N++ is
+## Start here
 
-N++ aims to make it practical to build native software with one language: small desktop tools, command-line utilities, creative applications, and game prototypes. The repository contains a minimal native-window app template, a CLI template, the N++ Paint application example, project tooling, a language server, and an interactive REPL.
+~~~npp
+fn add(a: i64, b: i64) -> i64 {
+    return a + b
+}
 
-Highlights:
+fn main() {
+    let answer = add(20, 22)
+    print(answer)
+}
+~~~
 
-- **Two backends.** `--backend native` emits machine code directly for a documented x86-64 subset with no external compiler; `--backend llvm` lowers the full language to LLVM IR and links through a configured C++ toolchain. `--backend auto` (default) picks automatically.
-- **Statically checked.** Types, ownership-style mutability rules, exhaustiveness-checked `match`, and compile-time diagnostics are enforced before code generation.
-- **Batteries included.** `stdlib/` provides modules for I/O, files, JSON, networking, SQLite, crypto, math, collections, UI, sprites, tilemaps, physics, particles, and audio.
-- **Self-hosting.** `selfhost/` contains lexer, parser, type-checker and codegen stages written in N++ itself.
-- **Tooling.** `npp new|build|run|check|fmt|lint|doc|bench|test|pkg|lsp|doctor|repl`, plus a VS Code extension in `editors/vscode/`.
+Save this as hello.npp, then run:
+
+~~~sh
+npp check hello.npp
+npp run hello.npp
+~~~
+
+For the first project:
+
+~~~sh
+npp new HelloNpp --template cli
+cd HelloNpp
+npp run
+~~~
+
+## Execution modes and compilation backends
+
+npp run file.npp uses the bytecode VM by default. Choose an interpreter explicitly when comparing behavior:
+
+~~~sh
+npp run file.npp --vm
+npp run file.npp --interp=tree
+npp run file.npp --jit
+~~~
+
+The JIT is optional at build time (-DNPP_ENABLE_JIT=ON) and currently accelerates only a very small recognized integer-binary function shape. It is not a general-purpose optimizing JIT.
+
+Compiled output uses one of two backends:
+
+| Backend | Output and requirements |
+|---|---|
+| --backend native | Built-in x86-64 emitter for Windows PE and Linux ELF, restricted to the documented native subset; no external C++ compiler is needed for programs in that subset |
+| --backend llvm | LLVM IR plus a compatible clang++-style driver (NPP_CXX may select it); covers a broader language subset, subject to the installed target toolchain |
+| --backend auto | Uses the built-in emitter when the program fits its subset; otherwise selects the LLVM path |
+
+Use npp explain-backend file.npp to see why auto selects a backend. Use npp check file.npp --backend native to test subset compatibility without invoking the external compiler. npp doctor reports detected toolchains and installed runtime files.
+
+The built-in emitter is not a cross-platform backend: it currently emits x86-64 Windows and Linux executables. macOS compiler builds are covered by CI, but the built-in emitter has no macOS output emitter. ARM64, Android, iOS and WebAssembly must not be treated as supported release targets merely because LLVM IR can be produced.
+
+## Language at a glance
+
+The current compiler front end and semantic analyzer include fixed-width integer and floating-point types, bool, string, pointers, fixed arrays, slices, structs, enums, generic function templates, imports, and explicit function signatures. Control flow includes if, while, range and collection for loops, break, continue, return, defer, and match.
+
+The standard type checker enforces declared types, mutability, function signatures, and supported match exhaustiveness rules. This is not a Rust-style ownership system: N++ does not promise general memory safety. Read the memory model and defined behavior before relying on pointer or lifetime behavior.
+
+The Option and Result modules currently provide concrete enum-based helpers; they are not yet general built-in generic algebraic data types. Generic functions are monomorphized by the analyzer, but this does not create generic runtime containers or trait/interface dispatch.
+
+## Standard library and runtime
+
+stdlib/ contains N++ modules for console and file I/O, environment and process helpers, time, strings, JSON, SQLite bindings, HTTP GET, SHA-256, math, random values, collections, UUIDs, and 2D game helpers. The exact module list and current API surface are in stdlib/README.md.
+
+Important scope notes:
+
+- std.net currently exposes an HTTP text-fetch helper; it is not a complete TCP/UDP networking stack or HTTP server framework.
+- std.crypto currently provides SHA-256 helpers; it is not a complete cryptographic suite.
+- std.json and the collection modules have concrete APIs; do not assume full JSON schema derivation or a standard-library-wide generic container ABI.
+- SDL-backed graphics, audio, font, and UI functions depend on optional native libraries. Availability varies with build and host dependencies.
+- std.db binds SQLite where the runtime was built with the corresponding dependency.
+- The 3D graphics path is experimental and should not be confused with a production game engine.
+
+src/runtime/ contains the host runtime implementation. It is compiled as a single translation unit through runtime.cpp; see its README before splitting or moving .inc fragments.
+
+## Developer tools
+
+The CLI includes project creation, build/run/check, formatting, linting, documentation generation, benchmarking, tests, package-manifest commands, an LSP server, backend explanation, target listing, diagnostics, and a REPL:
+
+~~~sh
+npp --help
+npp doctor
+npp check src/main.npp
+npp fmt --check src/main.npp
+npp lint src/main.npp
+npp doc
+npp bench src/main.npp --runs 10
+npp test
+npp self-test
+npp lsp
+~~~
+
+npp pkg supports local vendoring and local package archives. publish does not currently upload packages to a hosted public registry. npp export stages a project binary and project resources for the configured compilation target; it does not supply finished Android, iOS, or WebAssembly export templates.
+
+The VS Code extension is in editors/vscode/. It launches npp lsp and does not bundle the compiler.
+
+## Platform status
+
+| Host or target | Compiler / interpreter | Built-in native emitter | LLVM path / packaging |
+|---|---|---|---|
+| Windows x86-64 | CI build and tests | Windows x86-64 PE subset | LLVM path requires a compatible configured compiler; Windows x64 release packages are provided when attached to a release |
+| Linux x86-64 | CI build and tests | Linux x86-64 ELF subset | LLVM path requires a compatible configured compiler; Linux x64 release archives are provided when attached to a release |
+| macOS CI hosts | Compiler build and tests | No built-in macOS emitter | LLVM/Clang can be used where the installed SDK and linker support the target; check the current release assets for packaged binaries |
+| Linux / Windows ARM64 | Not a first-class tested host in the current CI matrix | No ARM64 built-in emitter | Requires target-specific LLVM toolchain and runtime verification |
+| Android | Not a first-class tested target | No | No complete supported export/runtime package |
+| iOS | Not a first-class tested target | No | No complete supported export/runtime package |
+| WebAssembly / WASI | Not a first-class tested target | No | No complete supported export/runtime package |
+
+Host compiler builds, generated executable targets, runtime APIs, and downloadable release packages are separate things. See the platform support page before selecting a deployment target.
 
 ## Install
 
-Prebuilt binaries are attached to every [GitHub Release](https://github.com/fanxcz/nplusplus/releases):
+Check the GitHub Releases page for the current downloadable artifacts and checksums. The repository provides installation scripts:
 
-- **Windows** — `npp-windows-x86_64.zip` or the `npp-setup-*-windows-x86_64.exe` installer (adds `npp` to your user PATH)
-- **Linux** — `npp-linux-x86_64.tar.gz`
-- **macOS (Apple Silicon)** — `npp-macos-arm64.tar.gz`
-
-Every archive ships `npp` plus `share/npp/` (runtime, stdlib, templates, assets) and a `.sha256` sidecar. Install scripts automate download, verification and PATH setup:
-
-```bash
-# Linux / macOS
+~~~sh
 curl -fsSL https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.sh | bash
+~~~
 
-# Windows (PowerShell)
+~~~powershell
 irm https://raw.githubusercontent.com/fanxcz/nplusplus/main/scripts/install.ps1 | iex
-```
+~~~
 
-Matching `scripts/uninstall.sh` / `uninstall.ps1` remove the installation.
+The exact available archive/installer names are release-specific. Do not assume an artifact exists for a platform unless it is attached to that release.
 
 ## Build from source
 
-```bash
+Requirements: CMake, a C++20 compiler, and the platform build tools. LLVM compilation of generated programs additionally needs a compatible clang++ driver. SDL2 and its companion libraries are optional and are required only for the corresponding graphics/audio runtime features.
+
+~~~sh
 git clone https://github.com/fanxcz/nplusplus.git
 cd nplusplus
 cmake --preset=release
@@ -55,57 +147,53 @@ cmake --build --preset=release
 
 ./build/npp --version
 ./build/npp self-test
-```
+ctest --test-dir build --output-on-failure
+~~~
 
-See [Installation](docs/getting-started/installation.md) for platform prerequisites and [the quickstart](docs/getting-started/quickstart.md) for your first program.
-
-```bash
-npp new HelloNpp --template cli
-cd HelloNpp
-npp run
-```
+See installation and prerequisites and building from source.
 
 ## Repository layout
 
-| Path | Contents |
+| Path | Purpose |
 |---|---|
-| `src/` | Compiler (C++20): lexer, parser, semantic analysis, LLVM and native backends, driver, LSP, REPL |
-| `src/runtime/` | Runtime linked into generated applications |
-| `stdlib/` | Standard library modules (`import std.io`, `std.fs`, …) |
-| `selfhost/` | Self-hosted compiler stages in N++ |
-| `examples/` | Runnable examples plus `templates/` used by `npp new` |
-| `tests/` | Unit tests, smoke tests, fixtures, fuzz harnesses |
-| `docs/` | Language reference, runtime docs, architecture, contributor guides |
-| `editors/vscode/` | VS Code extension |
-| `scripts/` | Repository maintenance scripts |
+| src/compiler/ | Lexer, parser, semantic analysis, interpreters, VM, JIT adapter, LLVM and native backends, CLI |
+| src/runtime/ | Native host runtime for I/O, data, graphics, audio, networking helpers and math |
+| src/embed/ | C embedding interface |
+| stdlib/ | Standard-library modules written in N++ |
+| selfhost/ | Partial compiler components written in N++; not a complete self-hosting compiler |
+| examples/ | Language, runtime, application and game examples |
+| tests/ | C++ unit tests, N++ fixtures, golden tests, parity tests and fuzz harnesses |
+| docs/ | Language, backend, runtime, platform and contributor documentation |
+| editors/vscode/ | VS Code language extension |
+| scripts/ | Installers, repository audits and documentation/site scripts |
 
-See [Repository architecture](docs/architecture/repository-layout.md) for details.
+## Tests
 
-## Documentation
+For a project, npp test runs source files under its tests/programs/ directory; it is not the same as the compiler repository's full suite. npp self-test runs a small compiler smoke test.
 
-Start at the [documentation index](docs/README.md).
+For compiler development, run the CMake/CTest suite:
 
-- [Language reference](docs/language-spec.md) and [manual](docs/manual.md)
-- [Language guide](docs/language/) — syntax, types, functions, control flow, modules, error handling, FFI
-- [Standard library](docs/std/) — per-module reference
-- [Runtime](docs/runtime/) — graphics, audio, input, UI, ECS, physics
-- [Tooling](docs/tooling/) — CLI commands, formatter, linter, LSP, benchmarks
-- [Building from source](docs/getting-started/installation.md) · [Contributing](CONTRIBUTING.md)
-
-## Examples
-
-`examples/` contains runnable programs covering the language and runtime: `hello.npp`, `control_flow.npp`, `structs.npp`, `enums_match.npp`, `memory.npp`, `ffi.npp`, `ui_playground.npp`, `npp_paint.npp`, `neon_survivor.npp`, and more. `examples/templates/` holds the `npp new` project templates (`cli`, `app`, `game`, `3d`, `paint`, `server`, `library`).
-
-## Development
-
-```bash
+~~~sh
 cmake --preset=release
 cmake --build --preset=release
 ctest --test-dir build --output-on-failure
-```
+~~~
 
-CI runs the full matrix on Ubuntu, Windows and macOS (`.github/workflows/build.yml`, `quality.yml`). See [contributing](docs/development/contributing.md) and [testing](docs/development/testing.md).
+Tests are only considered passed when those commands have actually completed successfully on the relevant host. The backend and platform matrices explain which test groups are conditional on operating system, toolchain, SDL, and optional JIT availability.
+
+## Documentation
+
+Start with docs/README.md. Key references:
+
+- Language specification
+- Manual
+- Backend support matrix
+- Platform support matrix
+- Standard library reference
+- Runtime reference
+- CLI commands
+- Build and testing
 
 ## License
 
-[MIT](LICENSE)
+N++ is distributed under the MIT License.
