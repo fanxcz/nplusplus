@@ -11,9 +11,12 @@ from any module; they do not require a separate import:
   `math_floor(x)` when you specifically need an `i64` rounded down.
 - `pow(base, exponent)` calculates a floating-point power.
 
-Angles are in radians. The runtime implements these functions for the LLVM
-compilation backend; the built-in native code generator currently supports a
-smaller language subset and does not emit these floating-point calls.
+Angles are in radians. The core `sqrt`, `sin`, `cos`, `tan`, `atan2`,
+`floor`, `ceil` and `pow` helpers are available to the LLVM and built-in
+native backends. The `**` operator is supported by the interpreter, VM, LLVM
+backend and built-in native backend. The extended functions listed below are
+available through the interpreter, VM, LLVM backend and interactive REPL; the
+built-in native backend does not yet emit every extended math call.
 
 - `math_clamp(value, minimum, maximum) -> f64`: clamps to the inclusive bounds; reversed bounds are normalized.
 - `math_min(a, b) -> f64` and `math_max(a, b) -> f64`.
@@ -39,3 +42,31 @@ fn main() {
 ```
 
 The module operates on `f64` values and does not currently define vector, matrix or random-number types.
+
+
+## Extended mathematics
+
+The built-in functions are also exposed through `std.math` wrappers:
+
+| Category | Functions |
+|---|---|
+| Powers and roots | `pow`, `math_square`, `math_cube`, `sqrt`, `cbrt` |
+| Exponential and logarithms | `exp`, `exp2`, `log`/`ln`, `log2`, `log10` |
+| Trigonometry | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2` |
+| Hyperbolic | `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
+| Rounding | `floor`, `ceil`, `trunc`, `round` |
+| Remainder and distance | `fmod`, `remainder`, `hypot`, `copysign`, `nextafter` |
+| Advanced | `fma`, `erf`, `erfc`, `tgamma`, `lgamma` |
+| Classification | `is_nan`, `is_finite`, `is_infinite`, `signbit` |
+
+`**` is the exponentiation operator. It binds more tightly than
+multiplication and is right-associative: `2 ** 3 ** 2` means
+`2 ** (3 ** 2)`. Exponentiation returns `f64`, including for integer
+literals. Unary minus is evaluated outside exponentiation, so `-2 ** 2`
+means `-(2 ** 2)`; use `(-2) ** 2` for a negative base.
+
+Angles are in radians. Use `math_degrees` and `math_radians` to convert.
+`round` uses halfway-away-from-zero semantics. `sqrt`, logarithms, inverse
+trigonometric functions, and gamma functions follow the host C++ math-library
+domain rules, returning NaN or infinity where the platform's IEEE-754 math
+library does so.

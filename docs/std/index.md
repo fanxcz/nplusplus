@@ -18,7 +18,7 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.os](os.md) | `args_count`, `args_get` |
 | [std.string](string.md) | `len`, `byte_at`, `char_count`, `valid_utf8`, … |
 | [std.sys](sys.md) | `sys_exit`, `sys_beep`, console key input |
-| [std.math](math.md) | Scalar math and trigonometry helpers |
+| [std.math](math.md) | Powers, roots, trigonometry, logarithms, rounding and IEEE-754 helpers |
 | [std.vec2](vec2.md) | Vec2 construction and 2D vector math |
 | [std.vec3](vec3.md) | Vec3 construction and 3D vector math |
 | [std.collections](collections.md) | Checked integer/string lists, shuffle and pick |

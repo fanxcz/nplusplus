@@ -51,7 +51,10 @@ namespace npp {
                     out.push_back({TokenKind::Minus, "-", p, pos_, true});
                 break;
             case '*':
-                if (peek() == '=') {
+                if (peek() == '*') {
+                    take();
+                    out.push_back({TokenKind::Power, "**", p, pos_, true});
+                } else if (peek() == '=') {
                     take();
                     out.push_back({TokenKind::StarEqual, "*=", p, pos_, true});
                 } else

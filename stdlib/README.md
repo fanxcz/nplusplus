@@ -35,7 +35,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | json | JSON value and field helpers |
 | ledger | Accounting ledger helpers |
 | map | Map/key-value helpers |
-| math | Scalar math helpers |
+| math | Powers, roots, logarithms, trigonometry and advanced scalar math |
 | memory | Memory allocation and release helpers |
 | money | Integer-minor-unit money operations |
 | navigation | Grid route facade over pathfinding2d |

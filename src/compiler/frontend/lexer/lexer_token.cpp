@@ -77,6 +77,8 @@ namespace npp {
             return "-";
         case TokenKind::Star:
             return "*";
+        case TokenKind::Power:
+            return "**";
         case TokenKind::Slash:
             return "/";
         case TokenKind::Percent:

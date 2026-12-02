@@ -82,6 +82,8 @@ namespace npp {
             return Type::slice(*objectType->element);
         }
         if (const auto* binary = dynamic_cast<const BinaryExpr*>(e)) {
+            if (binary->op == TokenKind::Power)
+                return Type::f64();
             switch (binary->op) {
             case TokenKind::EqualEqual:
             case TokenKind::BangEqual:
@@ -616,6 +618,11 @@ namespace npp {
                 if (l.kind == TypeKind::String || isNumericType(l.kind))
                     return l;
                 throw std::runtime_error("operator + requires numbers or strings");
+
+            case TokenKind::Power:
+                if (!isNumericType(l.kind))
+                    throw std::runtime_error("power requires numeric operands");
+                return Type::f64();
 
             case TokenKind::Minus:
             case TokenKind::Star:

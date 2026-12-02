@@ -14,6 +14,17 @@ file(WRITE "${input_file}"
 "value * 2\n"
 "value = value + 1\n"
 "value\n"
+"2 ** 3\n"
+"2 ** 3 ** 2\n"
+"-2 ** 2\n"
+"(-2) ** 2\n"
+"2 ** -2\n"
+"square(5)\n"
+"cube(3)\n"
+"sqrt(81)\n"
+"cbrt(27)\n"
+"log2(32)\n"
+"hypot(3, 4)\n"
 "\"NPP_\" + \"REPL_OK\"\n"
 "1 / 0\n"
 ":quit\n")
@@ -35,8 +46,11 @@ endif()
 
 if(NOT out MATCHES "4" OR NOT out MATCHES "10" OR
    NOT out MATCHES "true" OR NOT out MATCHES "42" OR
-   NOT out MATCHES "22" OR NOT out MATCHES "NPP_REPL_OK" OR
-   NOT err MATCHES "division by zero")
+   NOT out MATCHES "22" OR NOT out MATCHES "8" OR
+   NOT out MATCHES "512" OR NOT out MATCHES "-4" OR NOT out MATCHES "4" OR
+   NOT out MATCHES "0.25" OR NOT out MATCHES "25" OR NOT out MATCHES "27" OR
+   NOT out MATCHES "9" OR NOT out MATCHES "5" OR NOT out MATCHES "5" OR
+   NOT out MATCHES "NPP_REPL_OK" OR NOT err MATCHES "division by zero")
   message(FATAL_ERROR "N++ REPL did not evaluate arithmetic and retain bindings: ${out}\n${err}")
 endif()
 

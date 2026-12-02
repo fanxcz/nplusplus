@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Mathematical expansion: right-associative `**` exponentiation across the parser, interpreter, VM, LLVM and native backend, plus extended scalar math built-ins and `std.math` wrappers for powers, roots, logarithms, trigonometry, hyperbolic functions, rounding, IEEE-754 classification and special functions.
+
 - New standard-library modules: `std.cli` for argument and option parsing,
   `std.log` for console log levels, `std.test` for executable assertions,
   `std.toml` for flat scalar TOML settings, and `std.yaml` for flat scalar

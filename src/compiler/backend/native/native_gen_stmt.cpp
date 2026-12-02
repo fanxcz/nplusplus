@@ -329,6 +329,34 @@ namespace npp::native {
                     out_.def(end);
                     return;
                 }
+                // Exponentiation normalizes integer and f64 operands to f64 and
+                // reuses the same helper as the pow(base, exponent) builtin.
+                if (b->op == TokenKind::Power) {
+                    const Type leftType = exprType(b->lhs.get());
+                    const Type rightType = exprType(b->rhs.get());
+                    genExpr(b->lhs.get());
+                    if (isSignedIntegerType(leftType.kind))
+                        out_.cvtsi2sdXmm0Rax();
+                    else if (leftType.kind != TypeKind::F64)
+                        throw std::runtime_error("native exponentiation requires i64 or f64 operands");
+                    out_.subRsp(16);
+                    out_.movsdXmm0ToRsp();
+                    genExpr(b->rhs.get());
+                    if (isSignedIntegerType(rightType.kind))
+                        out_.cvtsi2sdXmm0Rax();
+                    else if (rightType.kind != TypeKind::F64)
+                        throw std::runtime_error("native exponentiation requires i64 or f64 operands");
+                    out_.movsdXmm1Xmm0();
+                    out_.movsdXmm0FromRsp();
+                    out_.addRsp(16);
+                    out_.movqRaxXmm0();
+                    out_.pushRax();
+                    out_.movqRaxXmm1();
+                    out_.pushRax();
+                    out_.call("__nx_math_pow");
+                    out_.addRsp(16);
+                    return;
+                }
                 // f64 arithmetic and comparisons run in xmm registers; the
                 // boolean result of a comparison still lands in rax.
                 if (exprKind(b->lhs.get()) == Kind::F64) {
@@ -1368,6 +1396,8 @@ namespace npp::native {
                 return exprType(u->rhs.get());
             }
             if (const auto* b = dynamic_cast<const BinaryExpr*>(e)) {
+                if (b->op == TokenKind::Power)
+                    return Type::f64();
                 switch (b->op) {
                 case TokenKind::EqualEqual:
                 case TokenKind::BangEqual:
