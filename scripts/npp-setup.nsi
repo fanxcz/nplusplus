@@ -37,7 +37,9 @@ SetCompressor /SOLID lzma
 Section "Install"
   SetOutPath "$INSTDIR"
   File /r "${DIST_DIR}\*.*"
-  File /oname=npp-run.cmd "scripts\npp-run.cmd"
+  SetOutPath "$INSTDIR\bin"
+  File "scripts\npp-run.cmd"
+  SetOutPath "$INSTDIR"
 
   ; Prepend <install>\bin to the user PATH, once.
   ; $R4 tracks whether the registry value changed.
