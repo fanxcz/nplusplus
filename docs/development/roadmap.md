@@ -189,6 +189,9 @@ runtime systems as complete.
   capture.
 - `std.json`: escaped JSON string and scalar encoders for manually composed
   values and object-member fragments.
+- Game/runtime facades: `std.ecs`, `std.image`, `std.audio`, `std.input`,
+  `std.navigation`; deterministic value/gradient Perlin and fBm helpers in
+  `std.noise`; deterministic seeded helpers in `std.random`.
 
 ### Next implementation stages
 

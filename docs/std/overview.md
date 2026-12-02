@@ -12,6 +12,12 @@ The current checked-in standard library consists of small wrapper modules. Impor
 | [`std.option`](option.md) | `option_some`, `option_none`, `option_try_unwrap`, `option_unwrap_or` | Concrete i64 payload; not generic |
 | [`std.result`](result.md) | `result_ok`, `result_err`, `result_try_unwrap`, `result_unwrap_or`, `result_try_error` | i64 success payload and string error; not generic |
 | [`std.net`](net.md) | `http_get_text` | One simple HTTP GET text helper |
+| [`std.audio`](audio.md) | Sound/music playback, volume and tone | Optional SDL audio runtime |
+| [`std.ecs`](ecs.md) | Entity creation, transforms, movement, collision, draw | Fixed component fields only; optional graphics runtime |
+| [`std.image`](image.md) | Load/unload/query/draw/filter textures | Optional SDL/OpenGL runtime and image loader support |
+| [`std.input`](input.md) | Keyboard, mouse and window events | Requires the graphics window event loop |
+| [`std.navigation`](navigation.md) | Find and inspect paths | Facade over `std.pathfinding2d` |
+| [`std.noise`](noise.md) | 1D value, 2D value, gradient Perlin and fBm noise | Seeded pure N++; no Simplex implementation |
 | [`std.cli`](cli.md) | Argument access, flags and `--key=value` options | OS argument access |
 | [`std.log`](log.md) | DEBUG/INFO/WARN/ERROR console messages | No file sink or global filter |
 | [`std.process`](process.md) | `process_run`, `process_capture` | Shell-free; capture is LLVM-runtime-only |

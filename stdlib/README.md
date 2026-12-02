@@ -9,6 +9,10 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | Module | Current subject |
 |---|---|
 | accounts | Account and chart-of-accounts helpers |
+| audio | Optional sound and music runtime wrappers |
+| ecs | Built-in 2D entity store and update/draw helpers |
+| image | Optional texture loading, drawing and filtering |
+| input | Keyboard, mouse and window-event helpers |
 | cli | Command-line arguments, flags and typed scalar options |
 | log | Console log levels and message formatting |
 | animation2d | Time-based frame and easing helpers |
@@ -33,6 +37,8 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | math | Scalar math helpers |
 | memory | Memory allocation and release helpers |
 | money | Integer-minor-unit money operations |
+| navigation | Grid route facade over pathfinding2d |
+| noise | Seeded 1D value, 2D value, Perlin and fBm noise |
 | net | HTTP text-fetch helper over the runtime |
 | option | Concrete Option enum helpers |
 | os | Command-line arguments and operating-system helpers |
@@ -71,7 +77,9 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 - std.crypto currently focuses on SHA-256. Do not treat it as a complete cryptographic library.
 - std.json provides concrete JSON helpers; it is not a general schema-driven serialization framework.
 - std.db depends on the SQLite native runtime binding being present in the build.
-- engine2d, audio2d, sprite2d, camera2d, tilemap_render, and UI functions depend on optional native graphics/audio libraries.
+- engine2d, audio, audio2d, ecs, image, input, sprite2d, camera2d, tilemap_render, and UI functions depend on optional native graphics/audio libraries.
+- std.ecs wraps the current fixed-field 2D entity store; it is not a generic user-component ECS.
+- std.noise provides deterministic value/gradient noise, not Simplex noise.
 - Option and Result are concrete enum helpers. They do not provide general generic runtime containers or automatic trait-based conversions.
 - A module's availability in LLVM does not imply support in the built-in native backend. Check the backend support matrix and run npp check with the intended backend.
 

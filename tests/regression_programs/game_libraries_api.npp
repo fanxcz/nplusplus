@@ -10,6 +10,13 @@ import std.audio2d
 import std.physics2d
 import std.pathfinding2d
 import std.projectile2d
+import std.ecs
+import std.image
+import std.audio
+import std.input
+import std.navigation
+import std.noise
+import std.random
 
 fn main() {
     if math_floor(-0.2) != -1 || math_floor(1.9) != 1 {
@@ -141,17 +148,17 @@ fn main() {
     tilemap_set(nav, 5, 3, 3, 0, 2)
     tilemap_set(nav, 5, 3, 3, 1, 2)
     tilemap_set(nav, 5, 3, 4, 1, 2)
-    let route = pathfinding2d_find(nav, 5, 3, 0, 1, 4, 1, 1)
-    if route <= 0 || pathfinding2d_length(route) != 7 {
+    let route = navigation_find_path(nav, 5, 3, 0, 1, 4, 1, 1)
+    if route <= 0 || navigation_path_length(route) != 7 {
         print("N++ game libraries: FAIL pathfinding route")
-        if route > 0 { pathfinding2d_destroy(route) }
+        if route > 0 { navigation_destroy(route) }
         let _ = tilemap_destroy(nav)
         return
     }
-    if pathfinding2d_cell_x(route, 5, 0) != 0 ||
-    pathfinding2d_cell_y(route, 5, 0) != 1 ||
-    pathfinding2d_cell_x(route, 5, 6) != 4 ||
-    pathfinding2d_cell_y(route, 5, 6) != 1 {
+    if navigation_cell_x(route, 5, 0) != 0 ||
+    navigation_cell_y(route, 5, 0) != 1 ||
+    navigation_cell_x(route, 5, 6) != 4 ||
+    navigation_cell_y(route, 5, 6) != 1 {
         print("N++ game libraries: FAIL pathfinding coordinates")
         pathfinding2d_destroy(route)
         let _ = tilemap_destroy(nav)
@@ -159,7 +166,7 @@ fn main() {
     }
     pathfinding2d_destroy(route)
     tilemap_set(nav, 5, 3, 3, 1, 1)
-    if pathfinding2d_can_reach(nav, 5, 3, 0, 1, 4, 1, 1) {
+    if navigation_can_reach(nav, 5, 3, 0, 1, 4, 1, 1) {
         print("N++ game libraries: FAIL pathfinding blocked corridor")
         let _ = tilemap_destroy(nav)
         return
@@ -180,6 +187,59 @@ fn main() {
     0.05, 0.0, 0.0)
     if projectile2d_is_active(expired_projectile) {
         print("N++ game libraries: FAIL projectile lifetime")
+        return
+    }
+
+
+    // The seeded random API is deterministic for each (seed, counter) pair.
+    let seeded_a = rand_seeded_range(1234, 99, 1, 100)
+    let seeded_b = rand_seeded_range(1234, 99, 1, 100)
+    if seeded_a != seeded_b || seeded_a < 1 || seeded_a > 100 {
+        print("N++ game libraries: FAIL seeded random range")
+        return
+    }
+    let seeded_float = rand_seeded_f64(7, 42)
+    if seeded_float < 0.0 || seeded_float >= 1.0 {
+        print("N++ game libraries: FAIL seeded random float")
+        return
+    }
+
+    // Gradient noise is deterministic and normalized for terrain generation.
+    let perlin_a = noise2d_perlin(2.25, -4.75, 77)
+    let perlin_b = noise2d_perlin(2.25, -4.75, 77)
+    let fbm = noise2d_fbm(1.25, 3.5, 17, 4, 1.0, 2.0, 0.5)
+    let value_noise = noise2d_value(-1.5, 2.25, 12)
+    if perlin_a != perlin_b || perlin_a < 0.0 || perlin_a > 1.0 ||
+       fbm < 0.0 || fbm > 1.0 || value_noise < 0.0 || value_noise > 1.0 {
+        print("N++ game libraries: FAIL seeded noise")
+        return
+    }
+
+    // Runtime ECS movement, collision and entity lifetime.
+    let entity_a = ecs2d_create()
+    let entity_b = ecs2d_create()
+    if !ecs2d_alive(entity_a) || !ecs2d_alive(entity_b) || ecs2d_count() < 2 {
+        print("N++ game libraries: FAIL ECS create")
+        return
+    }
+    ecs2d_set_position(entity_a, 0.0, 0.0)
+    ecs2d_set_velocity(entity_a, 10.0, 4.0)
+    ecs2d_set_size(entity_a, 10.0, 10.0)
+    ecs2d_set_position(entity_b, 5.0, 5.0)
+    ecs2d_set_size(entity_b, 10.0, 10.0)
+    if !ecs2d_collides(entity_a, entity_b) {
+        print("N++ game libraries: FAIL ECS overlap")
+        return
+    }
+    ecs2d_update(0.5)
+    if ecs2d_x(entity_a) != 5.0 || ecs2d_y(entity_a) != 2.0 {
+        print("N++ game libraries: FAIL ECS movement")
+        return
+    }
+    ecs2d_destroy(entity_b)
+    ecs2d_destroy(entity_a)
+    if ecs2d_alive(entity_a) || ecs2d_alive(entity_b) {
+        print("N++ game libraries: FAIL ECS destroy")
         return
     }
 
