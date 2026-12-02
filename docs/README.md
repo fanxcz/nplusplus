@@ -30,9 +30,9 @@ When documentation and executable behavior disagree, treat the source code and r
 | [Native backend](tooling/native-backend.md) | Built-in x86-64 emitter and current subset |
 | [Backend explainer](tooling/backend-explainer.md) | How `npp explain-backend` reports a decision |
 | [Platform support](development/platform-support.md) | Host builds versus executable target support |
-| [Interpreter design](handbook/interpreter.md) | Tree interpreter behavior |
-| [VM guide](handbook/vm.md) | Bytecode execution model |
-| [JIT guide](handbook/jit.md) | Optional JIT scope and constraints |
+| [Interpreter design](handbook/interpreter-guide.md) | Tree interpreter behavior |
+| [VM guide](handbook/vm-guide.md) | Bytecode execution model |
+| [JIT guide](handbook/jit-guide.md) | Optional JIT scope and constraints |
 | [Memory model](architecture/memory-model.md) | Allocation, pointers and lifetime limitations |
 
 ## Standard library and runtime
@@ -56,14 +56,14 @@ Host-library-backed features may require SDL, SQLite, zlib, or other platform de
 
 | Tool | Reference |
 |---|---|
-| Command-line interface | [CLI reference](cli.md) |
-| Formatter and linter | [Formatting and linting](tooling/format-lint.md) |
-| Documentation generator | [Documentation generation](tooling/documentation.md) |
+| Command-line interface | [CLI reference](tooling/commands.md) |
+| Formatter and linter | [Formatting and linting](tooling/fmt.md) |
+| Documentation generator | [Documentation generation](tooling/doc.md) |
 | Language server | [LSP guide](tooling/lsp.md) |
-| Package manifests and local vendoring | [Packages guide](packages/README.md) |
+| Package manifests and local vendoring | [Packages guide](packages/index.md) |
 | Benchmarking | [Performance guide](handbook/performance.md) |
 | Diagnostics | [Error codes](error-codes.md) |
-| Embedding | [Embedding guide](handbook/embedding.md) |
+| Embedding | [Embedding guide](handbook/embedding-guide.md) |
 
 ## Examples and integrations
 
@@ -77,10 +77,10 @@ Examples are demonstrations, not guarantees of production readiness. Graphics an
 
 ## Building, testing and contributing
 
-- [Build from source](build/building.md)
+- [Build from source](development/building.md)
 - [Testing strategy](development/testing.md)
 - [Platform support](development/platform-support.md)
-- [Architecture](architecture/README.md)
+- [Architecture](architecture/index.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Security policy](../SECURITY.md)
 - [Changelog](../CHANGELOG.md)
