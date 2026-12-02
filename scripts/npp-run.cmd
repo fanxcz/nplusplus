@@ -6,7 +6,7 @@ if "%~1"=="" (
     pause
     exit /b 2
 )
-"%~dp0npp.exe" run "%~1"
+"%~dp0npp.exe" "%~1"
 set "NPP_EXIT=%ERRORLEVEL%"
 echo(
 echo N++ finished with exit code %NPP_EXIT%.
