@@ -28,12 +28,12 @@ npm install
 npx --yes @vscode/vsce package
 ~~~
 
-The package metadata currently declares version 2.1.2. The generated file is named according to the package manifest.
+The package metadata currently declares version 2.1.3. The generated file is named according to the package manifest.
 
 Install from the command line:
 
 ~~~sh
-code --install-extension fanxcz.npp-language-1.0.0.vsix
+code --install-extension npp-language-2.1.3.vsix
 ~~~
 
 Or in VS Code:

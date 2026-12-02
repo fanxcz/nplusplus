@@ -75,6 +75,27 @@ jobs:
       - name: Install into staging prefix
         run: cmake --install build --prefix dist
 
+      - name: Install into staging prefix
+        run: cmake --install build --prefix dist
+
+      - name: Stage and smoke-test Windows Explorer launcher
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $launcher = Join-Path (Get-Location).Path 'dist\bin\npp-run.cmd'
+          Copy-Item -LiteralPath 'scripts\npp-run.cmd' -Destination $launcher -Force
+          $source = Join-Path $env:RUNNER_TEMP 'npp-explorer-launcher-smoke.npp'
+          Set-Content -LiteralPath $source -Value 'fn main() { print("NPP_EXPLORER_LAUNCHER_OK") }' -Encoding ASCII
+          $command = 'echo.|"{0}" "{1}"' -f $launcher, $source
+          $output = & cmd.exe /d /c $command 2>&1
+          $exitCode = $LASTEXITCODE
+          $outputText = $output -join "`n"
+          Write-Host $outputText
+          if ($exitCode -ne 0) { throw "Explorer launcher returned exit code $exitCode" }
+          if ($outputText -notlike '*NPP_EXPLORER_LAUNCHER_OK*') { throw 'Explorer launcher smoke output is missing.' }
+          if ($outputText -notlike '*N++ finished with exit code 0*') { throw 'Explorer launcher did not report a successful exit.' }
+
       - name: Smoke test staged binary
         shell: pwsh
         run: |
