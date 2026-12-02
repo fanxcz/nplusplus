@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   noise in `std.noise`. Existing `std.random` gains stateless seeded
   generation helpers. The new ECS facade reflects the current fixed-field
   entity store, not a generic component registry.
+- `std.regex` adds a bounded, byte-oriented regex subset with literals, dot,
+  anchors, escapes and `*`, `+`, `?` quantifiers; it is not PCRE compatible.
 
 
 ## [2.1.3] - 2026-12-02
