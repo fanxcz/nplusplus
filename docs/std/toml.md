@@ -11,6 +11,8 @@ A pure-N++ reader for a deliberately limited TOML configuration subset.
 | toml_has_section(source, section, key) | Checks a section key |
 | toml_get_bool(source, key, fallback) | Reads true/false |
 | toml_get_i64(source, key, fallback) | Reads a signed decimal integer |
+| toml_get_section_bool(source, section, key, fallback) | Reads a boolean in a section |
+| toml_get_section_i64(source, section, key, fallback) | Reads a signed decimal integer in a section |
 | toml_value_type(source, key) | Reports string, boolean, array, inline_table, float, integer_or_other or missing |
 
 Example:
