@@ -37,6 +37,7 @@ SetCompressor /SOLID lzma
 Section "Install"
   SetOutPath "$INSTDIR"
   File /r "${DIST_DIR}\*.*"
+  File /oname=npp-run.cmd "scripts\npp-run.cmd"
 
   ; Prepend <install>\bin to the user PATH, once.
   ; $R4 tracks whether the registry value changed.
@@ -68,8 +69,9 @@ Section "Install"
   WriteRegStr HKCU "Software\Classes\.npp" "Content Type" "text/plain"
   WriteRegStr HKCU "Software\Classes\NPP.SourceFile" "" "N++ source file"
   WriteRegStr HKCU "Software\Classes\NPP.SourceFile" "DefaultIcon" '"$INSTDIR\bin\npp.exe",0'
-  WriteRegStr HKCU "Software\Classes\NPP.SourceFile\shell\open\command" "" '"$INSTDIR\bin\npp.exe" "%1"'
-  WriteRegStr HKCU "Software\Classes\NPP.SourceFile\shell\run\command" "" '"$INSTDIR\bin\npp.exe" run "%1"'
+  ; Keep Explorer-launched console output visible until the user presses Enter.
+  WriteRegStr HKCU "Software\Classes\NPP.SourceFile\shell\open\command" "" '"$INSTDIR\bin\npp-run.cmd" "%1"'
+  WriteRegStr HKCU "Software\Classes\NPP.SourceFile\shell\run\command" "" '"$INSTDIR\bin\npp-run.cmd" "%1"'
   WriteRegStr HKCU "Software\Classes\NPP.SourceFile\shell\run" "" "Run with N++"
   WriteRegStr HKCU "Software\Classes\NPP.SourceFile\shell\run" "Icon" '"$INSTDIR\bin\npp.exe",0'
 
@@ -82,6 +84,7 @@ SectionEnd
 
 Section "Uninstall"
   Delete "$INSTDIR\Uninstall.exe"
+  Delete "$INSTDIR\bin\npp-run.cmd"
   RMDir /r "$INSTDIR"
 
   ; Remove <install>\bin from the user PATH (prefix, suffix, or exact entry).
