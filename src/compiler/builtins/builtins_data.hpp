@@ -55,9 +55,10 @@ namespace npp {
                 name, {T::string(), T::i64()}, T::string(), "npp_zlib_decompress_hex"};
 
         if (name == "zlib_decompress_hex_checked")
-            return BuiltinSignature{
-                name, {T::string(), T::i64(), T::ptr(T::string())}, T::boolean(),
-                "npp_zlib_decompress_hex_checked"};
+            return BuiltinSignature{name,
+                                    {T::string(), T::i64(), T::ptr(T::string())},
+                                    T::boolean(),
+                                    "npp_zlib_decompress_hex_checked"};
 
         if (name == "gzip_available")
             return BuiltinSignature{name, {}, T::boolean(), "npp_gzip_available"};
@@ -71,10 +72,10 @@ namespace npp {
                 name, {T::string(), T::i64()}, T::string(), "npp_gzip_decompress_hex"};
 
         if (name == "gzip_decompress_hex_checked")
-            return BuiltinSignature{
-                name, {T::string(), T::i64(), T::ptr(T::string())}, T::boolean(),
-                "npp_gzip_decompress_hex_checked"};
-
+            return BuiltinSignature{name,
+                                    {T::string(), T::i64(), T::ptr(T::string())},
+                                    T::boolean(),
+                                    "npp_gzip_decompress_hex_checked"};
 
         return std::nullopt;
     }

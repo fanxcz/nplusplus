@@ -132,6 +132,20 @@ static bool npp_load_zlib_runtime() {
         reinterpret_cast<NppZlibApi::Compress2>(dlsym(module, "compress2"));
     gNppZlib.uncompress =
         reinterpret_cast<NppZlibApi::Uncompress>(dlsym(module, "uncompress"));
+    gNppZlib.version =
+        reinterpret_cast<NppZlibApi::Version>(dlsym(module, "zlibVersion"));
+    gNppZlib.deflateInit2 =
+        reinterpret_cast<NppZlibApi::DeflateInit2>(dlsym(module, "deflateInit2_"));
+    gNppZlib.deflate =
+        reinterpret_cast<NppZlibApi::Deflate>(dlsym(module, "deflate"));
+    gNppZlib.deflateEnd =
+        reinterpret_cast<NppZlibApi::DeflateEnd>(dlsym(module, "deflateEnd"));
+    gNppZlib.inflateInit2 =
+        reinterpret_cast<NppZlibApi::InflateInit2>(dlsym(module, "inflateInit2_"));
+    gNppZlib.inflate =
+        reinterpret_cast<NppZlibApi::Inflate>(dlsym(module, "inflate"));
+    gNppZlib.inflateEnd =
+        reinterpret_cast<NppZlibApi::InflateEnd>(dlsym(module, "inflateEnd"));
 #endif
 
     return gNppZlib.compressBound && gNppZlib.compress2 && gNppZlib.uncompress;
