@@ -20,6 +20,12 @@ The CI matrix describes the runner environments configured in `.github/workflows
 
 ## Runtime dependencies and limitations
 
+One-source-file programs can detect their host and build portable paths with
+[`std.platform`](../std/platform.md). The module is pure N++ over `env`,
+`os.args_*` and `std.fs`, so it works on every host above without adding a
+runtime dependency. Graphics and audio are still subject to the SDL2
+constraints below.
+
 | Area | Current constraint |
 |---|---|
 | Graphics, audio, and graphics-related runtime APIs | SDL2 and its optional companion libraries must be found and linked for corresponding features. The build can otherwise complete with those features unavailable. `.github/workflows/sdl.yml` builds with SDL2 on all three CI hosts and runs `npp_sdl_runtime_smoke` with dummy video/audio drivers. |
