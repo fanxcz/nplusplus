@@ -51,7 +51,7 @@ The built-in functions are also exposed through `std.math` wrappers:
 | Category | Functions |
 |---|---|
 | Powers and roots | `pow`, `math_square`, `math_cube`, `sqrt`, `cbrt` |
-| Exponential and logarithms | `exp`, `exp2`, `log`/`ln`, `log2`, `log10` |
+| Exponential and logarithms | `exp`, `exp2`, `ln` (natural log), `log2`, `log10`, `math_log` wrapper |
 | Trigonometry | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2` |
 | Hyperbolic | `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` |
 | Rounding | `floor`, `ceil`, `trunc`, `round` |

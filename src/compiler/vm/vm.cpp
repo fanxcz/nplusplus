@@ -59,7 +59,7 @@ namespace npp::vm {
                     result = Value::f64(std::exp(x));
                 else if (name == "exp2")
                     result = Value::f64(std::exp2(x));
-                else if (name == "log" || name == "ln")
+                else if (name == "ln")
                     result = Value::f64(std::log(x));
                 else if (name == "log2")
                     result = Value::f64(std::log2(x));

@@ -70,8 +70,8 @@ fn math_abs(value: f64) -> f64 { return abs(value) }
 fn math_cbrt(value: f64) -> f64 { return cbrt(value) }
 fn math_exp(value: f64) -> f64 { return exp(value) }
 fn math_exp2(value: f64) -> f64 { return exp2(value) }
-fn math_log(value: f64) -> f64 { return log(value) }
-fn math_ln(value: f64) -> f64 { return log(value) }
+fn math_log(value: f64) -> f64 { return ln(value) }
+fn math_ln(value: f64) -> f64 { return ln(value) }
 fn math_log2(value: f64) -> f64 { return log2(value) }
 fn math_log10(value: f64) -> f64 { return log10(value) }
 

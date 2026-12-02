@@ -9,6 +9,7 @@ set(TEST_SOURCE "${TEST_DIR}/formatter.npp")
 file(WRITE "${TEST_SOURCE}" [=[fn main(){
 let value:f64=1.25;
 print("a  // b"); // note  spacing
+print(2 ** 3);
 }
 ]=])
 
@@ -26,6 +27,7 @@ file(READ "${TEST_SOURCE}" formatted)
 set(expected [=[fn main() {
     let value: f64 = 1.25;
     print("a  // b"); // note  spacing
+    print(2 ** 3);
 }
 ]=])
 if(NOT formatted STREQUAL expected)
