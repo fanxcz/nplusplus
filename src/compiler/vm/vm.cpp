@@ -35,8 +35,21 @@ namespace npp::vm {
         }
 
         std::string forScratchName(const ForStmt* loop, const char* part) {
-            return "__npp_for_" +
-                   std::to_string(reinterpret_cast<std::uintptr_t>(loop)) + "_" + part;
+            std::string name = "__npp_for_";
+            name += std::to_string(reinterpret_cast<std::uintptr_t>(loop));
+            name += "_";
+            name += part;
+            return name;
+        }
+
+        std::size_t utf8Width(unsigned char lead) {
+            if (lead < 0x80)
+                return 1;
+            if ((lead & 0xE0) == 0xC0)
+                return 2;
+            if ((lead & 0xF0) == 0xE0)
+                return 3;
+            return 4;
         }
 
         void collect_locals(Block* b, std::set<std::string>& names) {
@@ -924,25 +937,33 @@ namespace npp::vm {
                 Value& lhs = stack.back();
                 if (lhs.kind == Value::Kind::F64 && rhs.kind == Value::Kind::F64) {
                     switch (op) {
-                    case TokenKind::Plus: lhs.f += rhs.f; break;
-                    case TokenKind::Minus: lhs.f -= rhs.f; break;
-                    case TokenKind::Star: lhs.f *= rhs.f; break;
-                    case TokenKind::Slash: lhs.f /= rhs.f; break;
-                    default: throw std::runtime_error("VM: invalid floating-point operation");
-                    }
-                } else if (lhs.kind == Value::Kind::I64 && rhs.kind == Value::Kind::I64) {
-                    switch (op) {
                     case TokenKind::Plus:
-                        lhs.i = static_cast<std::int64_t>(static_cast<std::uint64_t>(lhs.i) +
-                                                           static_cast<std::uint64_t>(rhs.i));
+                        lhs.f += rhs.f;
                         break;
                     case TokenKind::Minus:
-                        lhs.i = static_cast<std::int64_t>(static_cast<std::uint64_t>(lhs.i) -
-                                                           static_cast<std::uint64_t>(rhs.i));
+                        lhs.f -= rhs.f;
                         break;
                     case TokenKind::Star:
-                        lhs.i = static_cast<std::int64_t>(static_cast<std::uint64_t>(lhs.i) *
-                                                           static_cast<std::uint64_t>(rhs.i));
+                        lhs.f *= rhs.f;
+                        break;
+                    case TokenKind::Slash:
+                        lhs.f /= rhs.f;
+                        break;
+                    default:
+                        throw std::runtime_error("VM: invalid floating-point operation");
+                    }
+                } else if (lhs.kind == Value::Kind::I64 && rhs.kind == Value::Kind::I64) {
+                    const auto left = static_cast<std::uint64_t>(lhs.i);
+                    const auto right = static_cast<std::uint64_t>(rhs.i);
+                    switch (op) {
+                    case TokenKind::Plus:
+                        lhs.i = static_cast<std::int64_t>(left + right);
+                        break;
+                    case TokenKind::Minus:
+                        lhs.i = static_cast<std::int64_t>(left - right);
+                        break;
+                    case TokenKind::Star:
+                        lhs.i = static_cast<std::int64_t>(left * right);
                         break;
                     case TokenKind::Slash:
                         if (rhs.i == 0)
@@ -951,7 +972,8 @@ namespace npp::vm {
                             throw std::runtime_error("[runtime NX5001] integer division overflow");
                         lhs.i /= rhs.i;
                         break;
-                    default: throw std::runtime_error("VM: invalid integer operation");
+                    default:
+                        throw std::runtime_error("VM: invalid integer operation");
                     }
                 } else {
                     throw std::runtime_error("VM: numeric operation received non-numeric values");
@@ -1000,23 +1022,49 @@ namespace npp::vm {
                 bool result = false;
                 if (lhs.kind == Value::Kind::I64 && rhs.kind == Value::Kind::I64) {
                     switch (op) {
-                    case TokenKind::EqualEqual: result = lhs.i == rhs.i; break;
-                    case TokenKind::BangEqual: result = lhs.i != rhs.i; break;
-                    case TokenKind::Less: result = lhs.i < rhs.i; break;
-                    case TokenKind::LessEqual: result = lhs.i <= rhs.i; break;
-                    case TokenKind::Greater: result = lhs.i > rhs.i; break;
-                    case TokenKind::GreaterEqual: result = lhs.i >= rhs.i; break;
-                    default: throw std::runtime_error("VM: invalid integer comparison");
+                    case TokenKind::EqualEqual:
+                        result = lhs.i == rhs.i;
+                        break;
+                    case TokenKind::BangEqual:
+                        result = lhs.i != rhs.i;
+                        break;
+                    case TokenKind::Less:
+                        result = lhs.i < rhs.i;
+                        break;
+                    case TokenKind::LessEqual:
+                        result = lhs.i <= rhs.i;
+                        break;
+                    case TokenKind::Greater:
+                        result = lhs.i > rhs.i;
+                        break;
+                    case TokenKind::GreaterEqual:
+                        result = lhs.i >= rhs.i;
+                        break;
+                    default:
+                        throw std::runtime_error("VM: invalid integer comparison");
                     }
                 } else if (lhs.kind == Value::Kind::F64 && rhs.kind == Value::Kind::F64) {
                     switch (op) {
-                    case TokenKind::EqualEqual: result = lhs.f == rhs.f; break;
-                    case TokenKind::BangEqual: result = lhs.f != rhs.f; break;
-                    case TokenKind::Less: result = lhs.f < rhs.f; break;
-                    case TokenKind::LessEqual: result = lhs.f <= rhs.f; break;
-                    case TokenKind::Greater: result = lhs.f > rhs.f; break;
-                    case TokenKind::GreaterEqual: result = lhs.f >= rhs.f; break;
-                    default: throw std::runtime_error("VM: invalid floating-point comparison");
+                    case TokenKind::EqualEqual:
+                        result = lhs.f == rhs.f;
+                        break;
+                    case TokenKind::BangEqual:
+                        result = lhs.f != rhs.f;
+                        break;
+                    case TokenKind::Less:
+                        result = lhs.f < rhs.f;
+                        break;
+                    case TokenKind::LessEqual:
+                        result = lhs.f <= rhs.f;
+                        break;
+                    case TokenKind::Greater:
+                        result = lhs.f > rhs.f;
+                        break;
+                    case TokenKind::GreaterEqual:
+                        result = lhs.f >= rhs.f;
+                        break;
+                    default:
+                        throw std::runtime_error("VM: invalid floating-point comparison");
                     }
                 } else if (lhs.kind == Value::Kind::Bool && rhs.kind == Value::Kind::Bool &&
                            (op == TokenKind::EqualEqual || op == TokenKind::BangEqual)) {
@@ -1077,27 +1125,25 @@ namespace npp::vm {
                         copy_value((*object.items)[base + static_cast<std::size_t>(index)]));
                 } else if (object.kind == Value::Kind::Str) {
                     std::size_t offset = 0;
-                    for (std::int64_t current = 0; current < index && offset < object.s.size(); ++current) {
+                    for (std::int64_t current = 0;
+                         current < index && offset < object.s.size();
+                         ++current) {
                         const unsigned char lead = static_cast<unsigned char>(object.s[offset]);
-                        offset +=
-                            lead < 0x80 ? 1 : (lead & 0xE0) == 0xC0 ? 2 :
-                                          (lead & 0xF0) == 0xE0 ? 3 : 4;
+                        offset += utf8Width(lead);
                     }
                     if (offset >= object.s.size())
                         throw std::runtime_error("VM: iteration index out of range");
                     const unsigned char lead = static_cast<unsigned char>(object.s[offset]);
                     std::uint32_t codepoint = 0;
-                    std::size_t width = 1;
-                    if (lead < 0x80) {
+                    const std::size_t width = utf8Width(lead);
+                    if (width == 1) {
                         codepoint = lead;
-                    } else if ((lead & 0xE0) == 0xC0) {
-                        width = 2;
+                    } else if (width == 2) {
                         codepoint = lead & 0x1F;
-                    } else if ((lead & 0xF0) == 0xE0) {
-                        width = 3;
+                    } else if (width == 3) {
                         codepoint = lead & 0x0F;
                     } else {
-                        width = 4; codepoint = lead & 0x07;
+                        codepoint = lead & 0x07;
                     }
                     for (std::size_t byte = 1; byte < width; ++byte)
                         codepoint = (codepoint << 6) |
