@@ -170,3 +170,38 @@ These are not implied to be implemented by the current source tree:
 Each project needs a design proposal, explicit support boundaries, implementation,
 tests and release validation. The priority is to keep N++ useful and predictable
 while its capabilities grow.
+
+
+## Standard-library expansion plan
+
+This plan records the requested library work without marking unimplemented
+runtime systems as complete.
+
+### Implemented in the current development baseline
+
+- `std.cli`: argument lookup, flags, string options, decimal integer options
+  and usage/error output.
+- `std.log`: DEBUG, INFO, WARN and ERROR console messages.
+- `std.test`: assertion helpers for booleans, integers and strings.
+- `std.toml`: root-level scalar keys and one-level section values.
+- `std.yaml`: flat root-level scalar mappings.
+- `std.process`: shell-free argv process execution and LLVM-only stdout
+  capture.
+- `std.json`: escaped JSON string and scalar encoders for manually composed
+  values and object-member fragments.
+
+### Next implementation stages
+
+| Target milestone | Planned work | Required proof |
+|---|---|---|
+| 2.2 | Complete JSON parsing/serialization, TOML/YAML conformance work, regex, random seeding/distributions and richer date parsing | Format test suites, malformed-input tests and backend parity |
+| 2.3 | TCP/UDP sockets, HTTP client response objects/server, WebSocket and SQLite prepared statements/query rows | Loopback integration tests, resource cleanup and platform matrix |
+| 2.4 | Threading, task/future async model, process lifecycle and compression | Stress tests, cancellation tests, memory/race checks |
+| 2.5 | ECS, physics, animation and tilemap API consolidation | Deterministic game simulations and native/LLVM parity |
+| 2.6 | Audio, image processing, particle improvements and noise generators | Asset fixtures, rendering/audio smoke tests and headless CI |
+| 3.0 | Package manager completion, debugger, profiler and reflection | Clean-install package tests, debugger protocol tests and measured profiler validation |
+
+The target versions are planning labels, not released compatibility promises.
+Each stage must be implemented and tested before its APIs are moved out of
+the Unreleased changelog. Features that require new runtime or backend work
+must not be represented by pure-N++ placeholder functions.

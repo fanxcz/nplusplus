@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- New standard-library modules: `std.cli` for argument and option parsing,
+  `std.log` for console log levels, `std.test` for executable assertions,
+  `std.toml` for flat scalar TOML settings, and `std.yaml` for flat scalar
+  YAML mappings. The TOML/YAML parsers document their supported subsets
+  instead of claiming full format compatibility.
+- `std.process` adds shell-free process wrappers; stdout capture remains
+  limited to the LLVM runtime.
+- `std.json` adds escaped string and scalar JSON encoding helpers, plus a
+  member-fragment helper for manually composed objects.
+
+
 ## [2.1.3] - 2026-12-02
 
 ### Fixed
