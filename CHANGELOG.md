@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   limited to the LLVM runtime.
 - `std.json` adds escaped string and scalar JSON encoding helpers, plus a
   member-fragment helper for manually composed objects.
+- New game/runtime facades: `std.ecs`, `std.image`, `std.audio`, `std.input`
+  and `std.navigation`, plus deterministic 2D gradient Perlin/value/fBm
+  noise in `std.noise`. Existing `std.random` gains stateless seeded
+  generation helpers. The new ECS facade reflects the current fixed-field
+  entity store, not a generic component registry.
 
 
 ## [2.1.3] - 2026-12-02

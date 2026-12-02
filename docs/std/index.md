@@ -46,6 +46,12 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.base64](base64.md) | RFC 4648 base64 encode/decode (native-safe) |
 | [std.uuid](uuid.md) | Version-4 UUID generation and validation (native-safe) |
 | [std.datetime](datetime.md) | Epoch-ms to UTC date/time formatting (native-safe) |
+| [std.audio](audio.md) | Optional sound and music runtime wrappers |
+| [std.ecs](ecs.md) | Fixed-field 2D entity store |
+| [std.image](image.md) | Texture loading, drawing and filtering |
+| [std.input](input.md) | Keyboard, mouse and window-event access |
+| [std.navigation](navigation.md) | Grid pathfinding facade |
+| [std.noise](noise.md) | Deterministic value noise, gradient Perlin and fBm |
 | [std.cli](cli.md) | Command-line arguments, flags and scalar options |
 | [std.log](log.md) | Console logging levels |
 | [std.process](process.md) | Shell-free process execution (LLVM runtime) |

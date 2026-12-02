@@ -11,6 +11,10 @@ keys or security-sensitive values.
 | `rand_f64() -> f64` | Random float in `[0.0, 1.0)` |
 | `rand_bool() -> bool` | Random `true`/`false` |
 | `rand_chance(percent: i64) -> bool` | `true` with `percent`% probability (1–100) |
+| `rand_seeded_hash(seed, counter) -> i64` | Deterministic 31-bit value for a seed/counter pair |
+| `rand_seeded_f64(seed, counter) -> f64` | Deterministic float in `[0.0, 1.0)` |
+| `rand_seeded_bool(seed, counter) -> bool` | Deterministic boolean |
+| `rand_seeded_range(seed, counter, min, max) -> i64` | Deterministic inclusive integer range; modulo bias applies |
 
 ## Example
 
@@ -28,3 +32,11 @@ fn main() {
     }
 }
 ```
+
+## Deterministic generation
+
+The `rand_seeded_*` functions are stateless: the same seed and counter always
+produce the same result. This is useful for reproducible procedural generation,
+replays and tests. The output is a 31-bit non-cryptographic hash; range reduction
+uses modulo and can have a small statistical bias. Requested inclusive spans
+must fit in a positive signed 64-bit integer.
