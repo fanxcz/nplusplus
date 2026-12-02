@@ -79,10 +79,10 @@ Reg-Value  'Software\Classes\.npp' 'Content Type' 'text/plain'
 
 Reg-Default 'Software\Classes\NPP.SourceFile' 'N++ source file'
 Reg-Value  'Software\Classes\NPP.SourceFile' 'DefaultIcon' $iconRef
-Reg-Default 'Software\\Classes\\NPP.SourceFile\\shell\\open\\command' $runnerCommand
+Reg-Default 'Software\Classes\NPP.SourceFile\shell\open\command' $runnerCommand
 Reg-Default 'Software\Classes\NPP.SourceFile\shell\run' 'Run with N++'
 Reg-Value  'Software\Classes\NPP.SourceFile\shell\run' 'Icon' $iconRef
-Reg-Default 'Software\\Classes\\NPP.SourceFile\\shell\\run\\command' $runnerCommand
+Reg-Default 'Software\Classes\NPP.SourceFile\shell\run\command' $runnerCommand
 
 # Refresh Explorer so the new icon shows up without a reboot.
 ie4uinit.exe -show 2>$null | Out-Null
