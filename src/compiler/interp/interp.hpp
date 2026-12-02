@@ -19,6 +19,8 @@ namespace npp::interp {
         std::vector<std::pair<Expr*, Env>> defers_;
         Value return_;
         bool returned_ = false;
+        bool breaking_ = false;
+        bool continuing_ = false;
         std::size_t steps_ = 0;
         std::size_t budget_ = 0;
         std::unordered_map<std::string, std::function<Value(std::vector<Value>&)>> natives_;

@@ -1,41 +1,37 @@
-# N++ + raylib
+# N++ and raylib embedding template
 
-A small game host where rendering stays in C++ and game rules live in
-`script.npp`. The C++ side registers three host functions that the script
-declares as `extern "C"`: `log`, `input_left` and `input_right`.
+**Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
-## Prerequisites
+This template demonstrates a small C++ raylib host that runs N++ game logic from script.npp. Rendering and the window remain in raylib; script functions provide a simple update/state interface.
 
-- raylib 4.x or 5.x with a CMake config package or headers/library on the
-  default search path.
-- The `npp_embed` static library and `npp_embed.h` from an N++ build/install.
+## Requirements
 
-For example, with a release build in `build/`:
+- raylib 4.x or 5.x with a CMake package or manually supplied include/library paths.
+- A built N++ embedding library (npp_embed) and src/embed/npp_embed.h.
+- A C++17-compatible compiler for the host application.
 
-```bash
+## Configure and build
+
+~~~sh
 cmake -S . -B build-host \
-  -DNPP_EMBED_INCLUDE=/path/to/n++/src/embed \
-  -DNPP_EMBED_LIBRARY=/path/to/n++/build/libnpp_embed.a
+  -DNPP_EMBED_INCLUDE=/path/to/nplusplus/src/embed \
+  -DNPP_EMBED_LIBRARY=/path/to/nplusplus/build/libnpp_embed.a
 cmake --build build-host
 ./build-host/raylib_script_host script.npp
-```
+~~~
 
-On Windows use `npp_embed.lib` and the `.exe` suffix. If raylib is installed
-without a CMake package, pass `-DRAYLIB_INCLUDE_DIR=... -DRAYLIB_LIBRARY=...`.
+On Windows use the library file produced by the Windows build. When raylib is not discoverable through CMake, set RAYLIB_INCLUDE_DIR and RAYLIB_LIBRARY.
 
-## How it works
+## How the host works
 
-- `npp_embed_new()` creates a VM with a one-million-step budget.
-- `npp_embed_register` exposes host functions to the script.
-- `npp_embed_load` compiles the script source.
-- `npp_embed_call` invokes `init`, `update` and `get_score` each frame.
+The C++ host creates an embedding VM, registers callbacks such as logging and input queries, loads the .npp source, and calls the script's init, update, and score/state functions. Callback names and signatures must match the declarations in the script.
 
-The script is trusted code. The instruction budget bounds runaway loops, but
-there is no process isolation. Host callbacks must not throw C++ exceptions
-through the C boundary.
+The example uses a finite instruction budget to stop runaway script loops. This is not process isolation: the host must treat loaded scripts as trusted code. Host callbacks must not throw exceptions through the C interface.
 
 ## Editing the script
 
-Change `script.npp`, save, and restart the host. For hot reload inside a
-running process, call `npp_embed_reload(vm, source)` with the new text instead
-of `npp_embed_load`.
+Change script.npp and restart the host. A host that needs reload support can call the embedding API reload function with new source text, then restore any required application state.
+
+## Status
+
+This is an integration sample, not a prebuilt cross-platform raylib SDK. Build and run it against the exact raylib and N++ library versions selected for the host application.

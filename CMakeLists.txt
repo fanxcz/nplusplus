@@ -989,6 +989,13 @@ if (NPP_BUILD_TESTS)
           -P ${CMAKE_SOURCE_DIR}/tests/vm_golden.cmake)
   set_tests_properties(npp_vm_golden PROPERTIES TIMEOUT 120)
 
+  add_test(NAME npp_interpreter_vm_parity
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/interpreter_vm_parity.cmake)
+  set_tests_properties(npp_interpreter_vm_parity PROPERTIES TIMEOUT 120)
+
   add_test(NAME npp_accounting_smoke
       COMMAND ${CMAKE_COMMAND}
           -DNPP_BIN=$<TARGET_FILE:npp>

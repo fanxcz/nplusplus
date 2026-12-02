@@ -2,8 +2,10 @@
 #include "jit/jit.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <iostream>
+#include <limits>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -32,6 +34,11 @@ namespace npp::vm {
             }
         }
 
+        std::string forScratchName(const ForStmt* loop, const char* part) {
+            return "__npp_for_" +
+                   std::to_string(reinterpret_cast<std::uintptr_t>(loop)) + "_" + part;
+        }
+
         void collect_locals(Block* b, std::set<std::string>& names) {
             if (!b)
                 return;
@@ -43,7 +50,12 @@ namespace npp::vm {
                     collect_locals(br->elseBlock.get(), names);
                 } else if (auto* loop = dynamic_cast<WhileStmt*>(s.get()))
                     collect_locals(loop->body.get(), names);
-                else if (auto* match = dynamic_cast<MatchStmt*>(s.get())) {
+                else if (auto* loop = dynamic_cast<ForStmt*>(s.get())) {
+                    names.insert(loop->name);
+                    names.insert(forScratchName(loop, "index"));
+                    names.insert(forScratchName(loop, loop->rangeEnd ? "end" : "collection"));
+                    collect_locals(loop->body.get(), names);
+                } else if (auto* match = dynamic_cast<MatchStmt*>(s.get())) {
                     for (auto& arm : match->arms) {
                         if (!arm.binding.empty())
                             names.insert(arm.binding);
@@ -63,6 +75,12 @@ namespace npp::vm {
             // similar expressions instead of treating them as integer addition.
             std::vector<std::vector<std::uint8_t>> stringSlots;
             std::vector<std::vector<Ins>> deferredCalls;
+            struct LoopContext {
+                std::uint32_t continueTarget = 0;
+                std::vector<std::uint32_t> breaks;
+                std::vector<std::uint32_t> continues;
+            };
+            std::vector<LoopContext> loopStack;
 
             std::uint32_t field_index(const std::string& type, const std::string& field) {
                 for (const auto& decl : ast->structs)
@@ -140,6 +158,8 @@ namespace npp::vm {
                         collectStringSlots(i->elseBlock.get(), map, flags);
                     } else if (auto* loop = dynamic_cast<WhileStmt*>(s.get())) {
                         collectStringSlots(loop->body.get(), map, flags);
+                    } else if (auto* forLoop = dynamic_cast<ForStmt*>(s.get())) {
+                        collectStringSlots(forLoop->body.get(), map, flags);
                     } else if (auto* match = dynamic_cast<MatchStmt*>(s.get())) {
                         for (auto& arm : match->arms)
                             collectStringSlots(arm.body.get(), map, flags);
@@ -210,49 +230,97 @@ namespace npp::vm {
                         return;
                     }
                     if (u->op == TokenKind::Minus) {
-                        Ins zero;
-                        if (dynamic_cast<FloatExpr*>(u->rhs.get())) {
-                            zero.op = Op::PushF;
-                            zero.f = 0;
-                        } else {
-                            zero.op = Op::PushI;
-                        }
-                        emit(zero);
                         expr(u->rhs.get());
-                        emit_op(dynamic_cast<FloatExpr*>(u->rhs.get()) ? Op::SubF : Op::SubI);
+                        emit_op(Op::Negate);
                         return;
                     }
                     throw std::runtime_error("VM: unsupported unary operator");
                 }
                 if (auto* b = dynamic_cast<BinaryExpr*>(e)) {
+                    if (b->op == TokenKind::AndAnd) {
+                        expr(b->lhs.get());
+                        Ins skip;
+                        skip.op = Op::Jz;
+                        emit(skip);
+                        const std::uint32_t skipRight = here() - 1;
+                        expr(b->rhs.get());
+                        Ins done;
+                        done.op = Op::Jmp;
+                        emit(done);
+                        const std::uint32_t jumpEnd = here() - 1;
+                        patch(skipRight, here());
+                        Ins value;
+                        value.op = Op::PushB;
+                        value.i = 0;
+                        emit(value);
+                        patch(jumpEnd, here());
+                        return;
+                    }
+                    if (b->op == TokenKind::OrOr) {
+                        expr(b->lhs.get());
+                        Ins evaluateRight;
+                        evaluateRight.op = Op::Jz;
+                        emit(evaluateRight);
+                        const std::uint32_t evaluateRightAt = here() - 1;
+                        Ins value;
+                        value.op = Op::PushB;
+                        value.i = 1;
+                        emit(value);
+                        Ins done;
+                        done.op = Op::Jmp;
+                        emit(done);
+                        const std::uint32_t jumpEnd = here() - 1;
+                        patch(evaluateRightAt, here());
+                        expr(b->rhs.get());
+                        patch(jumpEnd, here());
+                        return;
+                    }
                     expr(b->lhs.get());
                     expr(b->rhs.get());
-                    const bool floating = dynamic_cast<FloatExpr*>(b->lhs.get()) ||
-                                          dynamic_cast<FloatExpr*>(b->rhs.get());
                     const bool text = exprIsString(b->lhs.get()) || exprIsString(b->rhs.get());
                     switch (b->op) {
                     case TokenKind::Plus:
-                        emit_op(text ? Op::AddS : floating ? Op::AddF : Op::AddI);
+                        emit_op(text ? Op::AddS : Op::Numeric);
+                        if (!text)
+                            out.code.back().i = static_cast<std::int64_t>(TokenKind::Plus);
                         return;
                     case TokenKind::Minus:
-                        emit_op(floating ? Op::SubF : Op::SubI);
-                        return;
                     case TokenKind::Star:
-                        emit_op(floating ? Op::MulF : Op::MulI);
-                        return;
-                    case TokenKind::Slash:
-                        emit_op(floating ? Op::DivF : Op::DivI);
-                        return;
-                    case TokenKind::EqualEqual: {
-                        const bool text = exprIsString(b->lhs.get()) || exprIsString(b->rhs.get());
-                        const bool boolean = dynamic_cast<BoolExpr*>(b->lhs.get()) ||
-                                             dynamic_cast<BoolExpr*>(b->rhs.get());
-                        emit_op(text ? Op::EqS : (boolean ? Op::EqB : Op::EqI));
+                    case TokenKind::Slash: {
+                        emit_op(Op::Numeric);
+                        out.code.back().i = static_cast<std::int64_t>(b->op);
                         return;
                     }
-                    case TokenKind::Less:
-                        emit_op(Op::LtI);
+                    case TokenKind::Percent:
+                        emit_op(Op::ModI);
                         return;
+                    case TokenKind::Ampersand:
+                        emit_op(Op::BitAnd);
+                        return;
+                    case TokenKind::Pipe:
+                        emit_op(Op::BitOr);
+                        return;
+                    case TokenKind::Caret:
+                        emit_op(Op::BitXor);
+                        return;
+                    case TokenKind::ShiftLeft:
+                        emit_op(Op::ShiftLeft);
+                        return;
+                    case TokenKind::ShiftRight:
+                        emit_op(Op::ShiftRight);
+                        return;
+                    case TokenKind::EqualEqual:
+                    case TokenKind::BangEqual:
+                    case TokenKind::Less:
+                    case TokenKind::LessEqual:
+                    case TokenKind::Greater:
+                    case TokenKind::GreaterEqual: {
+                        Ins compare;
+                        compare.op = Op::Compare;
+                        compare.i = static_cast<std::int64_t>(b->op);
+                        emit(compare);
+                        return;
+                    }
                     default:
                         throw std::runtime_error("VM: unsupported binary operator");
                     }
@@ -500,6 +568,24 @@ namespace npp::vm {
                         patch(at, here());
                     return;
                 }
+                if (dynamic_cast<BreakStmt*>(s)) {
+                    if (loopStack.empty())
+                        throw std::runtime_error("VM: break outside a loop");
+                    Ins jump;
+                    jump.op = Op::Jmp;
+                    emit(jump);
+                    loopStack.back().breaks.push_back(here() - 1);
+                    return;
+                }
+                if (dynamic_cast<ContinueStmt*>(s)) {
+                    if (loopStack.empty())
+                        throw std::runtime_error("VM: continue outside a loop");
+                    Ins jump;
+                    jump.op = Op::Jmp;
+                    emit(jump);
+                    loopStack.back().continues.push_back(here() - 1);
+                    return;
+                }
                 if (auto* loop = dynamic_cast<WhileStmt*>(s)) {
                     const std::uint32_t start = here();
                     expr(loop->cond.get());
@@ -507,12 +593,127 @@ namespace npp::vm {
                     jz.op = Op::Jz;
                     emit(jz);
                     const std::uint32_t exit = here() - 1;
+                    loopStack.push_back(LoopContext{start, {}, {}});
                     block(loop->body.get());
                     Ins jmp;
                     jmp.op = Op::Jmp;
                     jmp.arg = start;
                     emit(jmp);
-                    patch(exit, here());
+                    const std::uint32_t end = here();
+                    patch(exit, end);
+                    for (auto at : loopStack.back().breaks)
+                        patch(at, end);
+                    for (auto at : loopStack.back().continues)
+                        patch(at, start);
+                    loopStack.pop_back();
+                    return;
+                }
+                if (auto* loop = dynamic_cast<ForStmt*>(s)) {
+                    const std::string indexName = forScratchName(loop, "index");
+                    const std::string payloadName =
+                        forScratchName(loop, loop->rangeEnd ? "end" : "collection");
+                    const auto indexSlot = slot(indexName);
+                    const auto payloadSlot = slot(payloadName);
+                    if (loop->rangeEnd) {
+                        expr(loop->start.get());
+                        Ins storeIndex;
+                        storeIndex.op = Op::Store;
+                        storeIndex.arg = indexSlot;
+                        emit(storeIndex);
+                        expr(loop->rangeEnd.get());
+                        Ins storeEnd;
+                        storeEnd.op = Op::Store;
+                        storeEnd.arg = payloadSlot;
+                        emit(storeEnd);
+                    } else {
+                        Ins zero;
+                        zero.op = Op::PushI;
+                        emit(zero);
+                        Ins storeIndex;
+                        storeIndex.op = Op::Store;
+                        storeIndex.arg = indexSlot;
+                        emit(storeIndex);
+                        expr(loop->collection.get());
+                        Ins storeCollection;
+                        storeCollection.op = Op::Store;
+                        storeCollection.arg = payloadSlot;
+                        emit(storeCollection);
+                    }
+                    const std::uint32_t start = here();
+                    Ins loadIndex;
+                    loadIndex.op = Op::Load;
+                    loadIndex.arg = indexSlot;
+                    emit(loadIndex);
+                    Ins loadBound;
+                    loadBound.op = Op::Load;
+                    loadBound.arg = payloadSlot;
+                    emit(loadBound);
+                    if (loop->rangeEnd) {
+                        Ins compare;
+                        compare.op = Op::Compare;
+                        compare.i = static_cast<std::int64_t>(TokenKind::Less);
+                        emit(compare);
+                    } else {
+                        emit_op(Op::IterLen);
+                        Ins compare;
+                        compare.op = Op::Compare;
+                        compare.i = static_cast<std::int64_t>(TokenKind::Less);
+                        emit(compare);
+                    }
+                    Ins exitJump;
+                    exitJump.op = Op::Jz;
+                    emit(exitJump);
+                    const std::uint32_t exit = here() - 1;
+                    if (loop->rangeEnd) {
+                        Ins current;
+                        current.op = Op::Load;
+                        current.arg = indexSlot;
+                        emit(current);
+                    } else {
+                        Ins collection;
+                        collection.op = Op::Load;
+                        collection.arg = payloadSlot;
+                        emit(collection);
+                        Ins index;
+                        index.op = Op::Load;
+                        index.arg = indexSlot;
+                        emit(index);
+                        emit_op(Op::IterAt);
+                    }
+                    Ins storeValue;
+                    storeValue.op = Op::Store;
+                    storeValue.arg = slot(loop->name);
+                    emit(storeValue);
+                    loopStack.push_back(LoopContext{0, {}, {}});
+                    block(loop->body.get());
+                    const std::uint32_t continueTarget = here();
+                    for (auto at : loopStack.back().continues)
+                        patch(at, continueTarget);
+                    Ins current;
+                    current.op = Op::Load;
+                    current.arg = indexSlot;
+                    emit(current);
+                    Ins one;
+                    one.op = Op::PushI;
+                    one.i = 1;
+                    emit(one);
+                    Ins add;
+                    add.op = Op::Numeric;
+                    add.i = static_cast<std::int64_t>(TokenKind::Plus);
+                    emit(add);
+                    Ins store;
+                    store.op = Op::Store;
+                    store.arg = indexSlot;
+                    emit(store);
+                    Ins repeat;
+                    repeat.op = Op::Jmp;
+                    repeat.arg = start;
+                    emit(repeat);
+                    const std::uint32_t end = here();
+                    patch(exit, end);
+                    for (auto at : loopStack.back().breaks)
+                        patch(at, end);
+                    loopStack.pop_back();
                     return;
                 }
                 if (dynamic_cast<Block*>(s)) {
@@ -714,6 +915,197 @@ namespace npp::vm {
                 const auto b = stack.back().f;
                 stack.pop_back();
                 stack.back().f /= b;
+                break;
+            }
+            case Op::Numeric: {
+                const auto op = static_cast<TokenKind>(in.i);
+                const Value rhs = stack.back();
+                stack.pop_back();
+                Value& lhs = stack.back();
+                if (lhs.kind == Value::Kind::F64 && rhs.kind == Value::Kind::F64) {
+                    switch (op) {
+                    case TokenKind::Plus: lhs.f += rhs.f; break;
+                    case TokenKind::Minus: lhs.f -= rhs.f; break;
+                    case TokenKind::Star: lhs.f *= rhs.f; break;
+                    case TokenKind::Slash: lhs.f /= rhs.f; break;
+                    default: throw std::runtime_error("VM: invalid floating-point operation");
+                    }
+                } else if (lhs.kind == Value::Kind::I64 && rhs.kind == Value::Kind::I64) {
+                    switch (op) {
+                    case TokenKind::Plus:
+                        lhs.i = static_cast<std::int64_t>(static_cast<std::uint64_t>(lhs.i) +
+                                                           static_cast<std::uint64_t>(rhs.i));
+                        break;
+                    case TokenKind::Minus:
+                        lhs.i = static_cast<std::int64_t>(static_cast<std::uint64_t>(lhs.i) -
+                                                           static_cast<std::uint64_t>(rhs.i));
+                        break;
+                    case TokenKind::Star:
+                        lhs.i = static_cast<std::int64_t>(static_cast<std::uint64_t>(lhs.i) *
+                                                           static_cast<std::uint64_t>(rhs.i));
+                        break;
+                    case TokenKind::Slash:
+                        if (rhs.i == 0)
+                            throw std::runtime_error("[runtime NX5001] division by zero");
+                        if (lhs.i == std::numeric_limits<std::int64_t>::min() && rhs.i == -1)
+                            throw std::runtime_error("[runtime NX5001] integer division overflow");
+                        lhs.i /= rhs.i;
+                        break;
+                    default: throw std::runtime_error("VM: invalid integer operation");
+                    }
+                } else {
+                    throw std::runtime_error("VM: numeric operation received non-numeric values");
+                }
+                break;
+            }
+            case Op::ModI: {
+                const auto rhs = stack.back().i;
+                stack.pop_back();
+                if (rhs == 0)
+                    throw std::runtime_error("[runtime NX5001] division by zero");
+                if (stack.back().i == std::numeric_limits<std::int64_t>::min() && rhs == -1)
+                    throw std::runtime_error("[runtime NX5001] integer remainder overflow");
+                stack.back().i %= rhs;
+                break;
+            }
+            case Op::BitAnd:
+            case Op::BitOr:
+            case Op::BitXor:
+            case Op::ShiftLeft:
+            case Op::ShiftRight: {
+                const auto rhs = stack.back().i;
+                stack.pop_back();
+                const auto lhs = stack.back().i;
+                const auto shift = static_cast<unsigned>(static_cast<std::uint64_t>(rhs) & 63U);
+                std::uint64_t result = 0;
+                if (in.op == Op::BitAnd)
+                    result = static_cast<std::uint64_t>(lhs) & static_cast<std::uint64_t>(rhs);
+                else if (in.op == Op::BitOr)
+                    result = static_cast<std::uint64_t>(lhs) | static_cast<std::uint64_t>(rhs);
+                else if (in.op == Op::BitXor)
+                    result = static_cast<std::uint64_t>(lhs) ^ static_cast<std::uint64_t>(rhs);
+                else if (in.op == Op::ShiftLeft)
+                    result = static_cast<std::uint64_t>(lhs) << shift;
+                else
+                    stack.back().i = lhs >> shift;
+                if (in.op != Op::ShiftRight)
+                    stack.back().i = static_cast<std::int64_t>(result);
+                break;
+            }
+            case Op::Compare: {
+                const auto op = static_cast<TokenKind>(in.i);
+                const Value rhs = stack.back();
+                stack.pop_back();
+                const Value lhs = stack.back();
+                bool result = false;
+                if (lhs.kind == Value::Kind::I64 && rhs.kind == Value::Kind::I64) {
+                    switch (op) {
+                    case TokenKind::EqualEqual: result = lhs.i == rhs.i; break;
+                    case TokenKind::BangEqual: result = lhs.i != rhs.i; break;
+                    case TokenKind::Less: result = lhs.i < rhs.i; break;
+                    case TokenKind::LessEqual: result = lhs.i <= rhs.i; break;
+                    case TokenKind::Greater: result = lhs.i > rhs.i; break;
+                    case TokenKind::GreaterEqual: result = lhs.i >= rhs.i; break;
+                    default: throw std::runtime_error("VM: invalid integer comparison");
+                    }
+                } else if (lhs.kind == Value::Kind::F64 && rhs.kind == Value::Kind::F64) {
+                    switch (op) {
+                    case TokenKind::EqualEqual: result = lhs.f == rhs.f; break;
+                    case TokenKind::BangEqual: result = lhs.f != rhs.f; break;
+                    case TokenKind::Less: result = lhs.f < rhs.f; break;
+                    case TokenKind::LessEqual: result = lhs.f <= rhs.f; break;
+                    case TokenKind::Greater: result = lhs.f > rhs.f; break;
+                    case TokenKind::GreaterEqual: result = lhs.f >= rhs.f; break;
+                    default: throw std::runtime_error("VM: invalid floating-point comparison");
+                    }
+                } else if (lhs.kind == Value::Kind::Bool && rhs.kind == Value::Kind::Bool &&
+                           (op == TokenKind::EqualEqual || op == TokenKind::BangEqual)) {
+                    result = op == TokenKind::EqualEqual ? lhs.b == rhs.b : lhs.b != rhs.b;
+                } else if (lhs.kind == Value::Kind::Str && rhs.kind == Value::Kind::Str &&
+                           (op == TokenKind::EqualEqual || op == TokenKind::BangEqual)) {
+                    result = op == TokenKind::EqualEqual ? lhs.s == rhs.s : lhs.s != rhs.s;
+                } else if (lhs.kind == Value::Kind::Enum && rhs.kind == Value::Kind::Enum &&
+                           (op == TokenKind::EqualEqual || op == TokenKind::BangEqual)) {
+                    const bool equal = lhs.name == rhs.name && lhs.s == rhs.s;
+                    result = op == TokenKind::EqualEqual ? equal : !equal;
+                } else {
+                    throw std::runtime_error("VM: unsupported comparison for runtime values");
+                }
+                stack.back() = Value::boolean(result);
+                break;
+            }
+            case Op::Negate:
+                if (stack.back().kind == Value::Kind::F64)
+                    stack.back().f = -stack.back().f;
+                else if (stack.back().kind == Value::Kind::I64)
+                    stack.back().i = static_cast<std::int64_t>(
+                        std::uint64_t{0} - static_cast<std::uint64_t>(stack.back().i));
+                else
+                    throw std::runtime_error("VM: unary minus requires a number");
+                break;
+            case Op::IterLen: {
+                const Value& value = stack.back();
+                if (value.kind == Value::Kind::Array)
+                    stack.back() = Value::i64(static_cast<std::int64_t>(value.items->size()));
+                else if (value.kind == Value::Kind::Slice)
+                    stack.back() = Value::i64(static_cast<std::int64_t>(value.count));
+                else if (value.kind == Value::Kind::Str) {
+                    std::size_t count = 0;
+                    for (unsigned char ch : value.s)
+                        if ((ch & 0xC0) != 0x80)
+                            ++count;
+                    stack.back() = Value::i64(static_cast<std::int64_t>(count));
+                } else {
+                    throw std::runtime_error("VM: for iteration expects an array or string");
+                }
+                break;
+            }
+            case Op::IterAt: {
+                const auto index = stack.back().i;
+                stack.pop_back();
+                const Value object = stack.back();
+                stack.pop_back();
+                if (index < 0)
+                    throw std::runtime_error("VM: iteration index out of range");
+                if (object.kind == Value::Kind::Array || object.kind == Value::Kind::Slice) {
+                    const std::size_t base = object.kind == Value::Kind::Slice ? object.offset : 0;
+                    const std::size_t count =
+                        object.kind == Value::Kind::Slice ? object.count : object.items->size();
+                    if (static_cast<std::uint64_t>(index) >= count)
+                        throw std::runtime_error("VM: iteration index out of range");
+                    stack.push_back(
+                        copy_value((*object.items)[base + static_cast<std::size_t>(index)]));
+                } else if (object.kind == Value::Kind::Str) {
+                    std::size_t offset = 0;
+                    for (std::int64_t current = 0; current < index && offset < object.s.size(); ++current) {
+                        const unsigned char lead = static_cast<unsigned char>(object.s[offset]);
+                        offset +=
+                            lead < 0x80 ? 1 : (lead & 0xE0) == 0xC0 ? 2 :
+                                          (lead & 0xF0) == 0xE0 ? 3 : 4;
+                    }
+                    if (offset >= object.s.size())
+                        throw std::runtime_error("VM: iteration index out of range");
+                    const unsigned char lead = static_cast<unsigned char>(object.s[offset]);
+                    std::uint32_t codepoint = 0;
+                    std::size_t width = 1;
+                    if (lead < 0x80) {
+                        codepoint = lead;
+                    } else if ((lead & 0xE0) == 0xC0) {
+                        width = 2;
+                        codepoint = lead & 0x1F;
+                    } else if ((lead & 0xF0) == 0xE0) {
+                        width = 3;
+                        codepoint = lead & 0x0F;
+                    } else {
+                        width = 4; codepoint = lead & 0x07;
+                    }
+                    for (std::size_t byte = 1; byte < width; ++byte)
+                        codepoint = (codepoint << 6) |
+                                    (static_cast<unsigned char>(object.s[offset + byte]) & 0x3F);
+                    stack.push_back(Value::i64(static_cast<std::int64_t>(codepoint)));
+                } else {
+                    throw std::runtime_error("VM: for iteration expects an array or string");
+                }
                 break;
             }
             case Op::AddS: {

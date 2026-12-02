@@ -1,52 +1,51 @@
-# N++ GDExtension for Godot 4
+# N++ embedding template for Godot 4
 
-This template exposes an `NppScript` resource to GDScript. It wraps the C
-embedding API (`src/embed/npp_embed.h`) in a `RefCounted` class with a step
-budget, so game rules can live in `.npp` files while Godot owns rendering,
-physics and the scene tree.
+**Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
-## Status
+This directory is an integration template for hosting N++ scripts inside a Godot 4 project. It exposes an NppScript resource to GDScript through a native GDExtension and the N++ C embedding API.
 
-The extension is opt-in. It is **not** built by the normal N++ build or CI:
-compiling it requires a `godot-cpp` checkout generated for the exact Godot 4.x
-version used by your project. Treat the code here as a integration template,
-not a prebuilt binary.
+This is source code, not a prebuilt extension. It is not built by the normal N++ CMake build or the repository's standard CI matrix.
 
-## Build
+## Requirements
 
-```bash
+- A Godot 4.x editor/runtime.
+- A godot-cpp checkout generated for the exact Godot version used by the project.
+- A built npp_embed library and the public header in src/embed/.
+- A C++ compiler and CMake compatible with both projects.
+
+## Build outline
+
+~~~sh
 git clone -b 4.2 --recursive https://github.com/godotengine/godot-cpp
 cmake -S . -B build \
   -DGODOT_CPP_DIR=/path/to/godot-cpp \
-  -DNPP_EMBED_INCLUDE=/path/to/n++/src/embed \
-  -DNPP_EMBED_LIBRARY=/path/to/n++/build/libnpp_embed.a
+  -DNPP_EMBED_INCLUDE=/path/to/nplusplus/src/embed \
+  -DNPP_EMBED_LIBRARY=/path/to/nplusplus/build/libnpp_embed.a
 cmake --build build
-```
+~~~
 
-Copy the produced shared library to `addons/npp/bin/` next to
-`npp.gdextension`, then copy that file into the same `addons/npp/` directory in
-your Godot project.
+The godot-cpp branch and library filename must match the installed Godot version and host platform. Copy the produced shared library and npp.gdextension into the corresponding addons/npp/ directory of the Godot project.
 
-## Use from GDScript
+## Script usage
 
-```gdscript
+~~~gdscript
 @onready var script = NppScript.new()
 
 func _ready():
-    var source = FileAccess.open("res://script.npp", FileAccess.READ).get_as_text()
-    script.load_script(source)
+    var file = FileAccess.open("res://script.npp", FileAccess.READ)
+    script.load_script(file.get_as_text())
     script.set_budget(1000000)
 
 func compute(a: int, b: int) -> int:
     return script.call_function("add", [a, b])
-```
+~~~
 
-`call_function` maps Godot integers, floats, booleans and strings to N++
-values. Errors are returned as `Variant()`; `last_error()` reports the C API's
-diagnostic text. The budget bounds runaway loops but is not a security sandbox.
+The wrapper converts supported Godot scalar values to N++ values. Errors are exposed through last_error(). The instruction budget limits interpreter work; it is not process isolation or a security sandbox.
 
-## Adding engine callbacks
+## Host callbacks and threading
 
-Register host functions with `npp_embed_register` in `npp_godot.cpp`, then
-declare them as `extern "C" fn name(...)` in the script, exactly like the
-raylib template does. Keep Godot calls on the main thread.
+Register native callbacks with the embedding API and declare matching extern "C" functions in N++. Keep Godot API calls on the Godot main thread. Do not let C++ exceptions cross the C ABI boundary.
+
+## Status
+
+The template requires a project-specific build and runtime test. Check compatibility against the exact Godot, compiler, and operating-system versions used by your project before shipping it.

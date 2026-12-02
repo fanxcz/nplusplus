@@ -2,10 +2,22 @@
 
 All notable changes to N++ are documented in this file.
 
+**Author and maintainer:** [fanxcz](https://github.com/fanxcz)
+
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Fixed
+
+- Stack VM binary operations now cover numeric arithmetic, remainder, comparisons, bitwise operations, floating-point negation and short-circuit boolean expressions.
+- Stack VM range and collection loops now compile with break and continue support; Unicode string iteration uses code points.
+- Tree interpreter now short-circuits logical expressions, implements integer bitwise and shift operators, and handles break/continue plus UTF-8 string iteration.
+
+### Removed
+
+- Removed an obsolete game prototype and its dedicated documentation and CI references; reusable standard-library modules remain.
 
 ## [2.1.2] - 2026-12-01
 
@@ -21,7 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Deterministic four-way grid pathfinding in `std.pathfinding2d`, with route ownership helpers and bounds-safe coordinate access.
 - `std.projectile2d` adds immutable projectile stepping, acceleration, bounded frame deltas, lifetime expiry and circle/AABB hit tests.
-- IRON FRONT, a playable tower-defence prototype built in N++, demonstrates tilemap routing, waves, turret deployment and moving projectiles.
 - Godot 4 GDExtension and raylib embedding templates provide starter integrations for native applications and games.
 
 ### Changed
@@ -40,7 +51,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.npp` launches use backend auto; explicitly selected `--vm`, `--interp`
   and `--jit` modes remain available.
 
-- IRON FRONT now declares rendering-loop indices in their own scope; CI checks the example immediately after building the compiler.
 - Release CI can build from a dedicated `release/*` branch and creates the matching tag at the exact tested commit.
 
 
