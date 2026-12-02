@@ -101,9 +101,11 @@ namespace npp::interp {
                 codepoint = lead & 0x0F;
             else
                 codepoint = lead & 0x07;
-            for (std::size_t byte = 1; byte < width && offset + byte < value.size(); ++byte)
-                codepoint = (codepoint << 6) |
-                            (static_cast<unsigned char>(value[offset + byte]) & 0x3F);
+            for (std::size_t byte = 1; byte < width && offset + byte < value.size(); ++byte) {
+                const auto continuation =
+                    static_cast<unsigned char>(value[offset + byte]) & 0x3F;
+                codepoint = (codepoint << 6) | continuation;
+            }
             return static_cast<std::int64_t>(codepoint);
         }
 
@@ -227,20 +229,26 @@ namespace npp::interp {
                     if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
                         fail("NX5001", "integer remainder overflow", b->span);
                     return Value::i64(l.i % r.i);
-                case TokenKind::Ampersand:
-                    return Value::i64(static_cast<std::int64_t>(
-                        static_cast<std::uint64_t>(l.i) & static_cast<std::uint64_t>(r.i)));
-                case TokenKind::Pipe:
-                    return Value::i64(static_cast<std::int64_t>(
-                        static_cast<std::uint64_t>(l.i) | static_cast<std::uint64_t>(r.i)));
-                case TokenKind::Caret:
-                    return Value::i64(static_cast<std::int64_t>(
-                        static_cast<std::uint64_t>(l.i) ^ static_cast<std::uint64_t>(r.i)));
+                case TokenKind::Ampersand: {
+                    const auto lhs = static_cast<std::uint64_t>(l.i);
+                    const auto rhs = static_cast<std::uint64_t>(r.i);
+                    return Value::i64(static_cast<std::int64_t>(lhs & rhs));
+                }
+                case TokenKind::Pipe: {
+                    const auto lhs = static_cast<std::uint64_t>(l.i);
+                    const auto rhs = static_cast<std::uint64_t>(r.i);
+                    return Value::i64(static_cast<std::int64_t>(lhs | rhs));
+                }
+                case TokenKind::Caret: {
+                    const auto lhs = static_cast<std::uint64_t>(l.i);
+                    const auto rhs = static_cast<std::uint64_t>(r.i);
+                    return Value::i64(static_cast<std::int64_t>(lhs ^ rhs));
+                }
                 case TokenKind::ShiftLeft: {
                     const unsigned shift =
                         static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
-                    return Value::i64(static_cast<std::int64_t>(
-                        static_cast<std::uint64_t>(l.i) << shift));
+                    const auto shifted = static_cast<std::uint64_t>(l.i) << shift;
+                    return Value::i64(static_cast<std::int64_t>(shifted));
                 }
                 case TokenKind::ShiftRight: {
                     const unsigned shift =
@@ -552,19 +560,21 @@ namespace npp::interp {
             if (items.kind != Value::Kind::Array && items.kind != Value::Kind::Slice &&
                 items.kind != Value::Kind::Str)
                 fail("NX5000", "for-in needs an array, slice, or string", loop->span);
-            const std::size_t size =
-                items.kind == Value::Kind::Slice   ? items.count
-                : items.kind == Value::Kind::Array ? items.items->size()
-                                                   : utf8_count(items.s);
+            std::size_t size = 0;
+            if (items.kind == Value::Kind::Slice)
+                size = items.count;
+            else if (items.kind == Value::Kind::Array)
+                size = items.items->size();
+            else
+                size = utf8_count(items.s);
             const std::size_t base = items.kind == Value::Kind::Slice ? items.offset : 0;
             for (std::size_t i = 0; i < size && !returned_; ++i) {
-                if (items.kind == Value::Kind::Str) {
-                    frames_.back()[loop->name] =
-                        std::make_shared<Value>(Value::i64(utf8_at(items.s, i)));
-                } else {
-                    frames_.back()[loop->name] =
-                        std::make_shared<Value>((*items.items)[base + i]);
-                }
+                std::shared_ptr<Value> current;
+                if (items.kind == Value::Kind::Str)
+                    current = std::make_shared<Value>(Value::i64(utf8_at(items.s, i)));
+                else
+                    current = std::make_shared<Value>((*items.items)[base + i]);
+                frames_.back()[loop->name] = std::move(current);
                 execBlock(loop->body.get());
                 if (breaking_) {
                     breaking_ = false;
