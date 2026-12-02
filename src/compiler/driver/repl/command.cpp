@@ -1,6 +1,9 @@
 #include "driver/driver_internal.hpp"
 #include "interp/interp.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace npp {
     namespace driver {
 
@@ -122,6 +125,116 @@ namespace npp {
                     }
                     return false;
                 }
+                if (const auto* call = dynamic_cast<const CallExpr*>(expression)) {
+                    std::vector<ReplValue> arguments;
+                    arguments.reserve(call->args.size());
+                    for (const auto& argument : call->args) {
+                        ReplValue value;
+                        if (!self(self, argument.get(), value, error))
+                            return false;
+                        arguments.push_back(std::move(value));
+                    }
+                    const auto number = [&](std::size_t index) -> double {
+                        if (const auto* integer = std::get_if<long long>(&arguments[index]))
+                            return static_cast<double>(*integer);
+                        return std::get<double>(arguments[index]);
+                    };
+                    const std::string& name = call->callee;
+                    if (arguments.empty()) {
+                        if (name == "math_pi") { result = 3.14159265358979323846; return true; }
+                        if (name == "math_tau") { result = 6.28318530717958647692; return true; }
+                        if (name == "math_e") { result = 2.71828182845904523536; return true; }
+                        if (name == "math_ln2") { result = 0.69314718055994530942; return true; }
+                        if (name == "math_sqrt2") { result = 1.41421356237309504880; return true; }
+                    }
+                    if (arguments.size() == 1) {
+                        if (!std::holds_alternative<long long>(arguments[0]) &&
+                            !std::holds_alternative<double>(arguments[0]))
+                            return false;
+                        const double x = number(0);
+                        if (name == "sqrt" || name == "math_sqrt") result = std::sqrt(x);
+                        else if (name == "cbrt" || name == "math_cbrt") result = std::cbrt(x);
+                        else if (name == "abs" || name == "math_abs") result = std::fabs(x);
+                        else if (name == "sin" || name == "math_sin") result = std::sin(x);
+                        else if (name == "cos" || name == "math_cos") result = std::cos(x);
+                        else if (name == "tan" || name == "math_tan") result = std::tan(x);
+                        else if (name == "asin" || name == "math_asin") result = std::asin(x);
+                        else if (name == "acos" || name == "math_acos") result = std::acos(x);
+                        else if (name == "atan" || name == "math_atan") result = std::atan(x);
+                        else if (name == "sinh" || name == "math_sinh") result = std::sinh(x);
+                        else if (name == "cosh" || name == "math_cosh") result = std::cosh(x);
+                        else if (name == "tanh" || name == "math_tanh") result = std::tanh(x);
+                        else if (name == "asinh" || name == "math_asinh") result = std::asinh(x);
+                        else if (name == "acosh" || name == "math_acosh") result = std::acosh(x);
+                        else if (name == "atanh" || name == "math_atanh") result = std::atanh(x);
+                        else if (name == "exp" || name == "math_exp") result = std::exp(x);
+                        else if (name == "exp2" || name == "math_exp2") result = std::exp2(x);
+                        else if (name == "log" || name == "ln" || name == "math_log" || name == "math_ln") result = std::log(x);
+                        else if (name == "log2" || name == "math_log2") result = std::log2(x);
+                        else if (name == "log10" || name == "math_log10") result = std::log10(x);
+                        else if (name == "floor" || name == "math_floor_f64") result = std::floor(x);
+                        else if (name == "ceil" || name == "math_ceil_f64") result = std::ceil(x);
+                        else if (name == "trunc" || name == "math_trunc") result = std::trunc(x);
+                        else if (name == "round" || name == "math_round") result = std::round(x);
+                        else if (name == "erf" || name == "math_erf") result = std::erf(x);
+                        else if (name == "erfc" || name == "math_erfc") result = std::erfc(x);
+                        else if (name == "tgamma" || name == "math_tgamma") result = std::tgamma(x);
+                        else if (name == "lgamma" || name == "math_lgamma") result = std::lgamma(x);
+                        else if (name == "square" || name == "math_square") result = x * x;
+                        else if (name == "cube" || name == "math_cube") result = x * x * x;
+                        else if (name == "math_degrees") result = x * (180.0 / 3.14159265358979323846);
+                        else if (name == "math_radians") result = x * (3.14159265358979323846 / 180.0);
+                        else if (name == "math_sign") { result = x < 0.0 ? -1.0 : (x > 0.0 ? 1.0 : 0.0); return true; }
+                        else if (name == "math_floor") { result = static_cast<long long>(std::floor(x)); return true; }
+                        else if (name == "math_reciprocal") result = 1.0 / x;
+                        else if (name == "is_nan" || name == "math_is_nan") { result = std::isnan(x); return true; }
+                        else if (name == "is_finite" || name == "math_is_finite") { result = std::isfinite(x); return true; }
+                        else if (name == "is_infinite" || name == "math_is_infinite") { result = std::isinf(x); return true; }
+                        else if (name == "signbit" || name == "math_signbit") { result = std::signbit(x); return true; }
+                        else return false;
+                        return true;
+                    }
+                    if (arguments.size() == 2) {
+                        if ((!std::holds_alternative<long long>(arguments[0]) &&
+                             !std::holds_alternative<double>(arguments[0])) ||
+                            (!std::holds_alternative<long long>(arguments[1]) &&
+                             !std::holds_alternative<double>(arguments[1])))
+                            return false;
+                        const double x = number(0);
+                        const double y = number(1);
+                        if (name == "atan2" || name == "math_atan2") result = std::atan2(x, y);
+                        else if (name == "pow" || name == "math_pow") result = std::pow(x, y);
+                        else if (name == "math_min") result = std::min(x, y);
+                        else if (name == "math_max") result = std::max(x, y);
+                        else if (name == "hypot" || name == "math_hypot") result = std::hypot(x, y);
+                        else if (name == "fmod" || name == "math_fmod") result = std::fmod(x, y);
+                        else if (name == "remainder" || name == "math_remainder") result = std::remainder(x, y);
+                        else if (name == "copysign" || name == "math_copysign") result = std::copysign(x, y);
+                        else if (name == "nextafter" || name == "math_nextafter") result = std::nextafter(x, y);
+                        else return false;
+                        return true;
+                    }
+                    if (arguments.size() == 3) {
+                        for (const auto& argument : arguments)
+                            if (!std::holds_alternative<long long>(argument) &&
+                                !std::holds_alternative<double>(argument))
+                                return false;
+                        const double x = number(0);
+                        const double y = number(1);
+                        const double z = number(2);
+                        if (name == "fma" || name == "math_fma") result = std::fma(x, y, z);
+                        else if (name == "math_clamp") result = std::clamp(x, std::min(y, z), std::max(y, z));
+                        else if (name == "math_lerp") result = x + (y - x) * std::clamp(z, 0.0, 1.0);
+                        else if (name == "math_approach") {
+                            if (z < 0.0) result = x;
+                            else if (x < y) result = std::min(x + z, y);
+                            else if (x > y) result = std::max(x - z, y);
+                            else result = y;
+                        } else return false;
+                        return true;
+                    }
+                    return false;
+                }
                 if (const auto* binary = dynamic_cast<const BinaryExpr*>(expression)) {
                     ReplValue lhs;
                     ReplValue rhs;
@@ -219,6 +332,10 @@ namespace npp {
                         if (lhsInteger && rhsInteger) {
                             const long long left = std::get<long long>(lhs);
                             const long long right = std::get<long long>(rhs);
+                            if (binary->op == TokenKind::Power) {
+                                result = std::pow(static_cast<double>(left), static_cast<double>(right));
+                                return true;
+                            }
                             if (binary->op == TokenKind::Slash ||
                                 binary->op == TokenKind::Percent) {
                                 if (right == 0) {
@@ -290,6 +407,8 @@ namespace npp {
                             result = left - right;
                         else if (binary->op == TokenKind::Star)
                             result = left * right;
+                        else if (binary->op == TokenKind::Power)
+                            result = std::pow(left, right);
                         else
                             return false;
                         return true;
@@ -523,7 +642,44 @@ namespace npp {
                                                        "sleep",
                                                        "gfx_window",
                                                        "gfx_clear",
-                                                       "gfx_present"};
+                                                       "gfx_present",
+                                                       "abs",
+                                                       "acos",
+                                                       "asin",
+                                                       "atan",
+                                                       "atan2",
+                                                       "cbrt",
+                                                       "ceil",
+                                                       "cos",
+                                                       "cosh",
+                                                       "cube",
+                                                       "erf",
+                                                       "erfc",
+                                                       "exp",
+                                                       "exp2",
+                                                       "fma",
+                                                       "floor",
+                                                       "fmod",
+                                                       "hypot",
+                                                       "is_finite",
+                                                       "is_infinite",
+                                                       "is_nan",
+                                                       "lgamma",
+                                                       "log",
+                                                       "log10",
+                                                       "log2",
+                                                       "pow",
+                                                       "remainder",
+                                                       "round",
+                                                       "signbit",
+                                                       "sin",
+                                                       "sinh",
+                                                       "sqrt",
+                                                       "square",
+                                                       "tan",
+                                                       "tanh",
+                                                       "tgamma",
+                                                       "trunc"};
                 candidates.insert(candidates.end(), variableNames.begin(), variableNames.end());
                 for (const auto& declaration : declarations) {
                     try {
@@ -571,7 +727,9 @@ namespace npp {
                         break;
                     }
                     if (inputLine == ":help") {
-                        std::cout << "Expressions: 2 + 2, (8 + 4) / 3, 2.5 * 4\n"
+                        std::cout << "Expressions: 2 + 2, (8 + 4) / 3, 2.5 * 4, 2 ** 3\n"
+                                  << "Math:        square(5), cube(3), sqrt(81), cbrt(27), log2(32)\n"
+                                  << "Functions:   abs, pow, trig, logarithms, rounding, hypot, fma\n"
                                   << "Bindings:    let answer = 42\n"
                                   << "Assignment:  answer = answer + 1\n"
                                   << "Functions:   fn double(x: i64) -> i64 { return x * 2 }\n"

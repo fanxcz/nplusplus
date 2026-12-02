@@ -69,6 +69,8 @@ namespace npp {
             return t;
         }
         if (auto* b = dynamic_cast<const BinaryExpr*>(e)) {
+            if (b->op == TokenKind::Power)
+                return Type::f64();
             auto l = typeOf(b->lhs.get());
             switch (b->op) {
             case TokenKind::EqualEqual:
@@ -434,6 +436,27 @@ namespace npp {
             }
         }
         if (auto* b = dynamic_cast<const BinaryExpr*>(e)) {
+            if (b->op == TokenKind::Power) {
+                const auto leftType = typeOf(b->lhs.get());
+                const auto rightType = typeOf(b->rhs.get());
+                auto left = expr(b->lhs.get());
+                auto right = expr(b->rhs.get());
+                const auto asDouble = [&](const std::string& value, const Type& type) {
+                    if (type.kind == TypeKind::F64)
+                        return value;
+                    if (!isIntegerType(type.kind))
+                        throw std::runtime_error("power operands must be numeric");
+                    const auto converted = next();
+                    const auto conversion = isUnsignedIntegerType(type.kind) ? "uitofp " : "sitofp ";
+                    emit(converted + " = " + conversion + llvmType(type) + " " + value + " to double");
+                    return converted;
+                };
+                left = asDouble(left, leftType);
+                right = asDouble(right, rightType);
+                const auto result = next();
+                emit(result + " = call double @npp_pow(double " + left + ", double " + right + ")");
+                return result;
+            }
 
             // `&&` and `||` short-circuit: the right-hand side is only
             // evaluated when the left-hand side does not already decide the

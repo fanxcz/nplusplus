@@ -29,6 +29,23 @@ fn main() {
     print(g >= f)
     print(f != g)
 
+    print(2 ** 3)
+    print(2 ** 3 ** 2)
+    print(-2 ** 2)
+    print((-2) ** 2)
+    print(2 ** -2)
+    print(pow(2.0, 3.0))
+    print(square(5.0))
+    print(cube(3.0))
+    print(sqrt(81.0))
+    print(cbrt(27.0))
+    print(log2(32.0))
+    print(hypot(3.0, 4.0))
+    print(fma(2.0, 3.0, 4.0))
+    print(is_nan(sqrt(-1.0)))
+    print(is_finite(1.0))
+    print(is_infinite(exp(1000.0)))
+
     let yes = true
     let no = false
     print(yes == true)

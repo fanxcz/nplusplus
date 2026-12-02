@@ -1624,6 +1624,13 @@ namespace npp::native {
                 b(0x7E);
                 b(0xC0);
             }
+            void movqRaxXmm1() { // movq rax, xmm1
+                b(0x66);
+                b(0x48);
+                b(0x0F);
+                b(0x7E);
+                b(0xC8);
+            }
             void xorpdXmm0Xmm0() { // xorpd xmm0, xmm0 (zero)
                 b(0x66);
                 b(0x0F);

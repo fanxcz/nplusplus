@@ -40,6 +40,8 @@ namespace npp {
         case TokenKind::Slash:
         case TokenKind::Percent:
             return 10;
+        case TokenKind::Power:
+            return 11;
         default:
             return -1;
         }
@@ -253,7 +255,7 @@ namespace npp {
                     // Let parsePrimary() issue the normal source-located range diagnostic.
                 }
             }
-            return std::make_unique<UnaryExpr>(TokenKind::Minus, parseUnary());
+            return std::make_unique<UnaryExpr>(TokenKind::Minus, parseExpr(precedence(TokenKind::Power)));
         }
         if (accept(TokenKind::Bang))
             return std::make_unique<UnaryExpr>(TokenKind::Bang, parseUnary());
@@ -293,7 +295,7 @@ namespace npp {
                 break;
             auto op = cur().kind;
             ++i_;
-            auto rhs = parseExpr(p + 1);
+            auto rhs = parseExpr(op == TokenKind::Power ? p : p + 1);
             lhs = std::make_unique<BinaryExpr>(op, std::move(lhs), std::move(rhs));
         }
         return lhs;

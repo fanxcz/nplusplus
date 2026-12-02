@@ -871,6 +871,11 @@ namespace npp::native {
                     if (same && isNativeInt(l))
                         return l;
                     break;
+                case TokenKind::Power:
+                    if ((same && isSignedIntegerType(l.kind)) ||
+                        (l.kind == TypeKind::F64 && r.kind == TypeKind::F64))
+                        return f64T();
+                    break;
                 case TokenKind::Ampersand:
                 case TokenKind::Pipe:
                 case TokenKind::Caret:

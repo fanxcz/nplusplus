@@ -37,6 +37,7 @@ namespace npp {
         Plus,
         Minus,
         Star,
+        Power,
         Slash,
         Percent,
         PlusEqual,

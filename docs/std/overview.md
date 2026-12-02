@@ -30,6 +30,7 @@ The current checked-in standard library consists of small wrapper modules. Impor
 | [`std.json`](json.md) | `json_field`, `json_quote`, scalar encoders | Inspection plus escaped scalar serialization |
 | [`std.db`](db.md) | `db_open`, `db_exec`, `db_close` | Open SQLite, execute SQL and close |
 | [`std.memory`](memory.md) | `memory_alloc`, `memory_free` | Low-level allocation helpers |
+| [`std.math`](math.md) | `**`, powers, roots, logarithms, trigonometry, hyperbolic, rounding, classification and special functions | Scalar `f64` mathematics; angles are radians |
 | [`std.crypto`](crypto.md) | `hash_sha256`, `hmac_sha256` | Pure-N++ SHA-256 and HMAC-SHA-256; no AES or secure RNG |
 | [`std.compress`](compress.md) | zlib/GZIP text compress/decompress | Optional dynamically loaded zlib; LLVM runtime; hex-encoded output |
 | [`std.os`](os.md) | `args_count`, `args_get` | Command-line arguments |
