@@ -3,7 +3,7 @@ if(NOT DEFINED NPP_BIN OR NOT DEFINED NPP_SOURCE_DIR)
 endif()
 
 set(SOURCE "${NPP_SOURCE_DIR}/tests/regression_programs/zlib.npp")
-set(SCRATCH "${CMAKE_CURRENT_BINARY_DIR}/zlib-smoke")
+set(SCRATCH "${CMAKE_BINARY_DIR}/zlib-smoke")
 file(REMOVE_RECURSE "${SCRATCH}")
 file(MAKE_DIRECTORY "${SCRATCH}")
 if(WIN32)

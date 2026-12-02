@@ -201,7 +201,7 @@ runtime systems as complete.
 |---|---|---|
 | 2.2 | Complete JSON parsing/serialization, TOML/YAML conformance work, regex, random seeding/distributions and richer date parsing | Format test suites, malformed-input tests and backend parity |
 | 2.3 | TCP/UDP sockets, HTTP client response objects/server, WebSocket and SQLite prepared statements/query rows | Loopback integration tests, resource cleanup and platform matrix |
-| 2.4 | Threading, task/future async model, process lifecycle, GZIP and ZIP containers | Stress tests, cancellation tests, memory/race checks |
+| 2.4 | Threading, task/future async model, process lifecycle, ZIP containers | Stress tests, cancellation tests, memory/race checks |
 | 2.5 | ECS, physics, animation and tilemap API consolidation | Deterministic game simulations and native/LLVM parity |
 | 2.6 | Audio, image processing, particle improvements and noise generators | Asset fixtures, rendering/audio smoke tests and headless CI |
 | 3.0 | Package manager completion, debugger, profiler and reflection | Clean-install package tests, debugger protocol tests and measured profiler validation |
