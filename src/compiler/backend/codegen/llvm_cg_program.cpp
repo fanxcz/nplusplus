@@ -85,6 +85,10 @@ namespace npp {
         emitModule("declare i64 @npp_sqlite_exec(i64, ptr)");
         emitModule("declare void @npp_sqlite_close(i64)");
         emitModule("declare ptr @npp_sha256(ptr)");
+        emitModule("declare i1 @npp_zlib_available()");
+        emitModule("declare ptr @npp_zlib_compress_hex(ptr, i64)");
+        emitModule("declare ptr @npp_zlib_decompress_hex(ptr, i64)");
+        emitModule("declare i1 @npp_zlib_decompress_hex_checked(ptr, i64, ptr)");
         emitModule("declare i64 @npp_os_args_count()");
         emitModule("declare ptr @npp_os_args_get(i64)");
         emitModule("declare i64 @npp_string_len(ptr)");

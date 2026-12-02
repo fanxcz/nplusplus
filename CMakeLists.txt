@@ -838,6 +838,14 @@ if (NPP_BUILD_TESTS)
     set_tests_properties(npp_stdlib_error_helpers_smoke PROPERTIES
         ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}"
         TIMEOUT 45)
+    add_test(NAME npp_zlib_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DNPP_BIN=$<TARGET_FILE:npp>
+            -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -P ${CMAKE_SOURCE_DIR}/tests/zlib_smoke.cmake)
+    set_tests_properties(npp_zlib_smoke PROPERTIES
+        ENVIRONMENT "NPP_CXX=${NPP_SELFHOST_CXX}"
+        TIMEOUT 180)
     add_test(NAME npp_ui_library_smoke
         COMMAND ${CMAKE_COMMAND}
             -DNPP_BIN=$<TARGET_FILE:npp>

@@ -192,7 +192,8 @@ runtime systems as complete.
 - Game/runtime facades: `std.ecs`, `std.image`, `std.audio`, `std.input`,
   `std.navigation`, `std.particles`; deterministic value/gradient Perlin and fBm helpers in
   `std.noise`; deterministic seeded helpers in `std.random`; and bounded
-  byte-oriented regex matching in `std.regex`.
+  byte-oriented regex matching in `std.regex`; HMAC-SHA-256 in `std.crypto`;
+  and optional zlib-wrapped DEFLATE text compression in `std.compress`.
 
 ### Next implementation stages
 
@@ -200,7 +201,7 @@ runtime systems as complete.
 |---|---|---|
 | 2.2 | Complete JSON parsing/serialization, TOML/YAML conformance work, regex, random seeding/distributions and richer date parsing | Format test suites, malformed-input tests and backend parity |
 | 2.3 | TCP/UDP sockets, HTTP client response objects/server, WebSocket and SQLite prepared statements/query rows | Loopback integration tests, resource cleanup and platform matrix |
-| 2.4 | Threading, task/future async model, process lifecycle and compression | Stress tests, cancellation tests, memory/race checks |
+| 2.4 | Threading, task/future async model, process lifecycle, GZIP and ZIP containers | Stress tests, cancellation tests, memory/race checks |
 | 2.5 | ECS, physics, animation and tilemap API consolidation | Deterministic game simulations and native/LLVM parity |
 | 2.6 | Audio, image processing, particle improvements and noise generators | Asset fixtures, rendering/audio smoke tests and headless CI |
 | 3.0 | Package manager completion, debugger, profiler and reflection | Clean-install package tests, debugger protocol tests and measured profiler validation |
