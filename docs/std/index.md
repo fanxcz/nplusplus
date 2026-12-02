@@ -14,7 +14,7 @@ The checked-in standard library is deliberately small. Each `import std.NAME` lo
 | [std.db](db.md) | `db_open`, `db_exec`, `db_close` |
 | [std.memory](memory.md) | `memory_alloc`, `memory_free` |
 | [std.crypto](crypto.md) | SHA-256 and HMAC-SHA-256 (pure N++) |
-| [std.compress](compress.md) | Optional zlib-wrapped DEFLATE compression for text (LLVM runtime) |
+| [std.compress](compress.md) | Optional zlib/GZIP compression for text (LLVM runtime) |
 | [std.os](os.md) | `args_count`, `args_get` |
 | [std.string](string.md) | `len`, `byte_at`, `char_count`, `valid_utf8`, … |
 | [std.sys](sys.md) | `sys_exit`, `sys_beep`, console key input |

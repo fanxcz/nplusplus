@@ -89,6 +89,10 @@ namespace npp {
         emitModule("declare ptr @npp_zlib_compress_hex(ptr, i64)");
         emitModule("declare ptr @npp_zlib_decompress_hex(ptr, i64)");
         emitModule("declare i1 @npp_zlib_decompress_hex_checked(ptr, i64, ptr)");
+        emitModule("declare i1 @npp_gzip_available()");
+        emitModule("declare ptr @npp_gzip_compress_hex(ptr, i64)");
+        emitModule("declare ptr @npp_gzip_decompress_hex(ptr, i64)");
+        emitModule("declare i1 @npp_gzip_decompress_hex_checked(ptr, i64, ptr)");
         emitModule("declare i64 @npp_os_args_count()");
         emitModule("declare ptr @npp_os_args_get(i64)");
         emitModule("declare i64 @npp_string_len(ptr)");

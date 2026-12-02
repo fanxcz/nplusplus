@@ -21,7 +21,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | base64 | Strict UTF-8 text Base64 encoding and decoding helpers |
 | camera2d | 2D camera transforms and bounds helpers |
 | collections | Collection/list utility functions |
-| compress | Optional zlib-wrapped DEFLATE compression for UTF-8 text (LLVM runtime) |
+| compress | Optional zlib/GZIP compression for UTF-8 text (LLVM runtime) |
 | collision2d | 2D overlap and movement collision helpers |
 | crypto | SHA-256 and HMAC-SHA-256 helpers |
 | datetime | Calendar/date utilities |
@@ -80,7 +80,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 - std.log writes to the console only. File sinks need append-safe runtime I/O.
 - std.process uses shell-free argv execution; captured output is available only through the LLVM runtime.
 - std.crypto provides SHA-256 and HMAC-SHA-256. It does not expose AES, a secure random generator, authenticated encryption or password hashing.
-- std.compress currently provides zlib-wrapped DEFLATE for UTF-8 text only; ZIP/GZIP and arbitrary binary buffers are not supported.
+- std.compress currently provides zlib-wrapped DEFLATE and GZIP for UTF-8 text only; ZIP containers and arbitrary binary buffers are not supported.
 - std.json provides concrete JSON helpers; it is not a general schema-driven serialization framework.
 - std.db depends on the SQLite native runtime binding being present in the build.
 - engine2d, audio, audio2d, ecs, image, input, sprite2d, camera2d, tilemap_render, and UI functions depend on optional native graphics/audio libraries.
