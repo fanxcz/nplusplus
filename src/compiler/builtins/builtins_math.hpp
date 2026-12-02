@@ -137,8 +137,7 @@ namespace npp {
             return BuiltinSignature{name, {T::f64()}, T::boolean(), "npp_signbit"};
 
         if (name == "fma")
-            return BuiltinSignature{
-                name, {T::f64(), T::f64(), T::f64()}, T::f64(), "npp_fma"};
+            return BuiltinSignature{name, {T::f64(), T::f64(), T::f64()}, T::f64(), "npp_fma"};
 
         return std::nullopt;
     }
