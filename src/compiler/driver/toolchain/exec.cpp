@@ -69,12 +69,9 @@ namespace npp {
             if (waitResult != WAIT_OBJECT_0 || !gotExitCode) {
                 throw std::runtime_error("failed while waiting for the native program to exit");
             }
-            pauseIfInteractive();
             return static_cast<int>(exitCode);
 #else
-            const int rc = runCommand({fs::absolute(executable).string()}, workingDirectory);
-            pauseIfInteractive();
-            return rc;
+            return runCommand({fs::absolute(executable).string()}, workingDirectory);
 #endif
         }
 
