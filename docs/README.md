@@ -87,6 +87,6 @@ Not every module is available through every backend. In particular, host-library
 | Debugging | Compiler diagnostics |
 | Roadmap | Planned work, not a feature guarantee |
 | Contributing | Development workflow |
-| Release notes | Version 2.1.2 changes |
+| Release notes | Version 2.1.3 changes |
 
 Other reference pages are grouped under build/, guides/, handbook/, packages/, templates/, and runtime/.

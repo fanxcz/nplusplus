@@ -37,9 +37,6 @@ SetCompressor /SOLID lzma
 Section "Install"
   SetOutPath "$INSTDIR"
   File /r "${DIST_DIR}\*.*"
-  SetOutPath "$INSTDIR\bin"
-  File "scripts\npp-run.cmd"
-  SetOutPath "$INSTDIR"
 
   ; Prepend <install>\bin to the user PATH, once.
   ; $R4 tracks whether the registry value changed.
@@ -64,7 +61,7 @@ Section "Install"
   WriteRegStr HKCU "Software\NPP" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\NPP" "Version" "${NPP_VERSION}"
 
-  ; Associate .npp files with the console wrapper. The wrapper invokes
+  ; Associate .npp files with the console wrapper.
   ; Direct file invocation compiles with the auto backend, then waits for Enter.
   WriteRegStr HKCU "Software\Classes\.npp" "" "NPP.SourceFile"
   WriteRegStr HKCU "Software\Classes\.npp" "Content Type" "text/plain"

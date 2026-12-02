@@ -9,11 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-02
+
 ### Fixed
 
 - Stack VM binary operations now cover numeric arithmetic, remainder, comparisons, bitwise operations, floating-point negation and short-circuit boolean expressions.
 - Stack VM range and collection loops now compile with break and continue support; Unicode string iteration uses code points.
 - Tree interpreter now short-circuits logical expressions, implements integer bitwise and shift operators, and handles break/continue plus UTF-8 string iteration.
+- Windows Explorer source-file launches now use the automatic backend and keep the console open until Enter is pressed.
+
+### Changed
+
+- The Windows portable archive now includes the same `npp-run.cmd` launcher used by the installer and development file-association script.
 
 ### Removed
 

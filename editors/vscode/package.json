@@ -2,7 +2,7 @@
   "name": "npp-language",
   "displayName": "N++ Language Support",
   "description": "N++ syntax highlighting, snippets, diagnostics, completion, signature help, hover, navigation, formatting and quick fixes.",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "publisher": "fanxcz",
   "license": "MIT",
   "engines": {
