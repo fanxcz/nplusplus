@@ -170,6 +170,41 @@ int64_t npp_gfx_width() {
 int64_t npp_gfx_height() {
     return gHeight;
 }
+bool npp_gfx_window_focused() {
+    // Headless runs and SDL builds without GetWindowFlags should never
+    // trigger an accidental focus-loss pause.
+    if (!gWindow || !SDL_GetWindowFlags)
+        return true;
+    // SDL_WINDOW_INPUT_FOCUS == 0x00000040u
+    return (SDL_GetWindowFlags(gWindow) & 0x00000040u) != 0;
+}
+int64_t npp_gfx_gamepad_count() {
+    return SDL_NumJoysticks ? SDL_NumJoysticks() : 0;
+}
+bool npp_gfx_gamepad_connected(int64_t index) {
+    if (!SDL_NumJoysticks || !SDL_IsGameController || index < 0)
+        return false;
+    return index < SDL_NumJoysticks() && SDL_IsGameController(int(index)) != 0;
+}
+double npp_gfx_gamepad_axis(int64_t index, int64_t axis) {
+    if (!gGamepad || index != 0 || !SDL_GameControllerGetAxis)
+        return 0.0;
+    if (SDL_GameControllerUpdate)
+        SDL_GameControllerUpdate();
+    double value = double(SDL_GameControllerGetAxis(gGamepad, int(axis))) / 32768.0;
+    if (value < -1.0)
+        value = -1.0;
+    if (value > 1.0)
+        value = 1.0;
+    return value;
+}
+bool npp_gfx_gamepad_button(int64_t index, int64_t button) {
+    if (!gGamepad || index != 0 || !SDL_GameControllerGetButton)
+        return false;
+    if (SDL_GameControllerUpdate)
+        SDL_GameControllerUpdate();
+    return SDL_GameControllerGetButton(gGamepad, int(button)) != 0;
+}
 bool npp_gfx_vsync(bool enabled) {
     if (!gGraphics)
         return false;

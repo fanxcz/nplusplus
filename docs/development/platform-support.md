@@ -24,7 +24,9 @@ One-source-file programs can detect their host and build portable paths with
 [`std.platform`](../std/platform.md). The module is pure N++ over `env`,
 `os.args_*` and `std.fs`, so it works on every host above without adding a
 runtime dependency. Graphics and audio are still subject to the SDL2
-constraints below.
+constraints below. `std.engine2d` also exposes `engine2d_has_focus()` for
+auto-pause and optional SDL game-controller queries; controllers are optional
+and their absence never disables window or rendering features.
 
 | Area | Current constraint |
 |---|---|

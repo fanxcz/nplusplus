@@ -569,6 +569,11 @@ if (NPP_BUILD_TESTS)
           -DNPP_BIN=$<TARGET_FILE:npp>
           -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
           -P ${CMAKE_SOURCE_DIR}/tests/platform_smoke.cmake)
+  add_test(NAME npp_gfx_input_smoke
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/gfx_input_smoke.cmake)
 
   add_test(NAME npp_vscode_extension_smoke
       COMMAND ${CMAKE_COMMAND}

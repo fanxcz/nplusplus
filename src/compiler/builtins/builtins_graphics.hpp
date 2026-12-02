@@ -55,6 +55,23 @@ namespace npp {
         if (name == "gfx_height")
             return BuiltinSignature{name, {}, T::i64(), "npp_gfx_height"};
 
+        if (name == "gfx_window_focused")
+            return BuiltinSignature{name, {}, T::boolean(), "npp_gfx_window_focused"};
+
+        if (name == "gfx_gamepad_count")
+            return BuiltinSignature{name, {}, T::i64(), "npp_gfx_gamepad_count"};
+
+        if (name == "gfx_gamepad_connected")
+            return BuiltinSignature{name, {T::i64()}, T::boolean(), "npp_gfx_gamepad_connected"};
+
+        if (name == "gfx_gamepad_axis")
+            return BuiltinSignature{
+                name, {T::i64(), T::i64()}, T::f64(), "npp_gfx_gamepad_axis"};
+
+        if (name == "gfx_gamepad_button")
+            return BuiltinSignature{
+                name, {T::i64(), T::i64()}, T::boolean(), "npp_gfx_gamepad_button"};
+
         if (name == "gfx_vsync")
             return BuiltinSignature{name, {T::boolean()}, T::boolean(), "npp_gfx_vsync"};
 
