@@ -12,8 +12,8 @@ fn main() {
     if ! test_assert_string(toml_get(toml, "app"), "N++", "TOML root string") { ok = false }
     if ! test_assert_i64(toml_get_i64(toml, "port", -1), 8080, "TOML integer") { ok = false }
     if ! test_assert_string(toml_get_section(toml, "server", "host"), "localhost", "TOML section") { ok = false }
-    if ! test_assert_true(toml_get_bool(toml, "secure", false), "TOML boolean") { ok = false }
-    if ! test_assert_string(toml_get(toml, "note"), "keep # inside", "TOML quoted comment marker") { ok = false }
+    if ! test_assert_true(toml_get_section_bool(toml, "server", "secure", false), "TOML section boolean") { ok = false }
+    if ! test_assert_string(toml_get_section(toml, "server", "note"), "keep # inside", "TOML section quoted comment marker") { ok = false }
     if ! test_assert_string(toml_value_type(toml, "app"), "string", "TOML type") { ok = false }
     if ! test_assert_false(toml_has(toml, "missing"), "TOML missing key") { ok = false }
 
