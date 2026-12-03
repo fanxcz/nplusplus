@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Trailing default parameter values (`fn f(a: i64, b: i64 = 5)`). Omitted
+  arguments are filled with cloned default expressions during semantic
+  analysis, so the interpreter, VM, LLVM and native backends share one
+  behaviour. A non-trailing default is rejected with a source-located error.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added

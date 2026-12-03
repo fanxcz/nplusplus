@@ -36,6 +36,34 @@ fn describe(enabled: bool) -> string {
 
 Use an explicit return type and `return` rather than relying on Rust-style implicit tail-expression returns.
 
+## Default parameter values
+
+Trailing parameters can declare a default value with `=`. Calls may omit them;
+the compiler clones the default expression into the call during semantic
+analysis, so the interpreter, VM, LLVM and native backends all behave the same.
+
+```npp
+fn greet(name: string, suffix: string = "!") -> string {
+    return "Hi " + name + suffix
+}
+
+fn add(a: i64, b: i64 = 5, c: i64 = 10) -> i64 {
+    return a + b + c
+}
+
+fn main() {
+    print(greet("N++"))     // Hi N++!
+    print(add(1))           // 16
+    print(add(1, 2))        // 13
+    print(add(1, 2, 3))     // 6
+}
+```
+
+Defaults must be trailing: a parameter without a default cannot follow one
+with a default. Default expressions are evaluated at each call site, so they
+can call other functions. Generic specialization copies defaults along with
+the parameter list.
+
 ## Struct data
 
 The parser supports structs as named fields and permits field access/assignment:
