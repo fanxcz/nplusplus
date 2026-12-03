@@ -2,7 +2,7 @@
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
-This is the documentation index for N++ 2.1.x. It describes the implementation in this repository, not an aspirational language design. A parser accepting syntax does not prove that every interpreter, compiler backend, runtime, or target supports it.
+This is the documentation index for N++ 2.2.x. It describes the implementation in this repository, not an aspirational language design. A parser accepting syntax does not prove that every interpreter, compiler backend, runtime, or target supports it.
 
 When documentation and executable behavior disagree, treat the source code and regression tests as authoritative and report the discrepancy.
 
@@ -71,7 +71,6 @@ Host-library-backed features may require SDL, SQLite, zlib, or other platform de
 - [Shared example assets](../examples/assets/README.md)
 - [Godot 4 embedding template](../examples/templates/godot/README.md)
 - [raylib embedding template](../examples/templates/raylib/README.md)
-- [VS Code extension](../editors/vscode/README.md)
 
 Examples are demonstrations, not guarantees of production readiness. Graphics and audio examples may require optional native libraries and a suitable desktop environment.
 
@@ -81,6 +80,8 @@ Examples are demonstrations, not guarantees of production readiness. Graphics an
 - [Testing strategy](development/testing.md)
 - [Platform support](development/platform-support.md)
 - [Architecture](architecture/index.md)
+- [Extending N++](development/extending.md)
+- [Promoting N++](handbook/promotion.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Security policy](../SECURITY.md)
 - [Changelog](../CHANGELOG.md)

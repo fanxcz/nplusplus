@@ -52,4 +52,3 @@ To inspect failures, use:
 ctest --test-dir build --output-on-failure
 ```
 
-The test set covers the compiler, diagnostics, project scaffolding, native backend, runtime memory, language-server and VS Code-extension smoke checks. Some platform-specific tests are only registered on supported operating systems.

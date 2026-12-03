@@ -36,9 +36,9 @@ The CLI accepts a source-file path directly; `npp run --example NAME` is not a s
 | `neon_survivor.npp` | Arena survivor prototype with player movement, mouse shooting and enemy waves/state |
 | `npp_arena.npp` | Terminal turn-based hero-versus-boss combat simulation |
 | `terminal_game.npp` | Minimal terminal-grid movement game |
-| `npp_studio.npp` | Terminal menu demo containing calculator, guessing and mini-battle routines |
+| `terminal_menu.npp` | Terminal menu demo containing calculator, guessing and mini-battle routines |
 
-The file `examples/npp_studio.npp` is a terminal menu demonstration. The names describe individual sample programs, not claims that each is a complete production product or game framework.
+The file `examples/terminal_menu.npp` is a terminal menu demonstration. The names describe individual sample programs, not claims that each is a complete production product or game framework.
 
 ## Graphics and runtime
 

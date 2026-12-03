@@ -8,6 +8,7 @@ covers syntax and types; this handbook covers decisions and workflows.
 
 ## Start here
 
+- [Promoting N++](promotion.md) — positioning, audiences, release hygiene and honest claims.
 - [Why N++](why-npp.md) — what the language is for, where it sits relative to
   Lua, C++ and Rust, and what the project deliberately does not promise.
 - [Migration from Lua](migration-from-lua.md) — mapping tables, functions,
@@ -82,5 +83,5 @@ for POSIX shells, `powershell` for Windows, `c` for the embedding API and
 `cmake` for build configuration. Commands assume a release build in `build/`
 and a project directory created with `npp new`.
 
-Released versions are listed under [release notes](../releases/v2.1.3.md).
-The current version is 2.1.3.
+Released versions are listed under [release notes](../releases/v2.2.0.md).
+The current version is 2.2.0.

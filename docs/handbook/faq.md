@@ -132,9 +132,7 @@ No. It normalizes whitespace and indentation conservatively and checks that the 
 
 It reads consecutive `///` comments in the configured entry file and writes `docs/API.md` and a standalone searchable `docs/API.html`. It is a flat listing, not a module-aware API system; see [documentation generator](../tooling/doc.md).
 
-### Is the VS Code extension on the Marketplace?
 
-No. The extension source is in `editors/vscode/`. It supplies syntax colors, snippets and language-server startup. `npp editor` can still generate workspace settings and a build task; see [VS Code setup](../tooling/vscode-extension.md).
 
 ### Does the LSP have a complete semantic model?
 

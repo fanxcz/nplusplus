@@ -30,7 +30,6 @@ compile_commands.json
 
 # Cache
 .cache/
-.vscode/
 .idea/
 *.swp
 *.swo
@@ -51,7 +50,6 @@ npp_paint.bmp
 !examples/assets/*.obj
 # N++ source files should always be tracked
 !.npp
-editors/vscode/node_modules/
 *.vsix
 
 # Temporary self-hosted compiler test output

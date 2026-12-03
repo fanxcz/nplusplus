@@ -28,7 +28,8 @@ namespace npp {
                 continue;
             }
             if (c == '"') {
-                out.push_back(string());
+                for (auto& token : stringTokens())
+                    out.push_back(std::move(token));
                 continue;
             }
             take();

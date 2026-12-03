@@ -21,8 +21,7 @@ TEXT_SUFFIXES = {
     ".sh", ".svg", ".toml", ".trigger", ".txt", ".yml", ".yaml",
 }
 TEXT_NAMES = {
-    ".clang-format", ".editorconfig", ".gitattributes", ".gitignore",
-    ".vscodeignore", "LICENSE",
+    ".clang-format", ".editorconfig", ".gitattributes", ".gitignore", "LICENSE",
 }
 CONFLICT_START = re.compile(r"^<<<<<<< (?:HEAD|.+)$")
 CONFLICT_END = re.compile(r"^>>>>>>> .+$")

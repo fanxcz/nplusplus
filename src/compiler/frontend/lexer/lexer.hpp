@@ -25,7 +25,7 @@ namespace npp {
 
         Token identOrKeyword();
         Token number();
-        Token string();
+        std::vector<Token> stringTokens();
     };
 
 } // namespace npp

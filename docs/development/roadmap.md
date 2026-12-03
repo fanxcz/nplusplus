@@ -149,7 +149,6 @@ uses implemented APIs only, handles the main interaction loop and cleans up reso
    syntax or APIs that the selected backend cannot compile.
 3. Continue testing local package manifests, lockfile updates, path confinement and
    checksums. Consider an online registry only after local dependency behavior is stable.
-4. Improve the VS Code extension and project templates against clean-machine install
    tests.
 
 **Done when:** editor navigation and package operations are deterministic and tested

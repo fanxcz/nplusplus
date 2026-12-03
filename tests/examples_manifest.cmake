@@ -55,7 +55,7 @@ set(EXAMPLE_CHECK
     env_shell_demo
     ffi
     new_features_demo
-    npp_studio
+    terminal_menu
     npp_v1_full_stack
     random_demo
     timer_demo

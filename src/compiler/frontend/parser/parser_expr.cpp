@@ -77,7 +77,34 @@ namespace npp {
             }
         }
         if (cur().kind == TokenKind::String) {
-            return std::make_unique<StringExpr>(expect(TokenKind::String).text);
+            Expr::Ptr result = std::make_unique<StringExpr>(expect(TokenKind::String).text);
+            // Interpolated segments are lowered to ordinary `+` chains. The
+            // existing string-concatenation coercion then formats i64/f64/bool
+            // values, and every backend sees a plain expression tree.
+            while (cur().kind == TokenKind::InterpStart) {
+                const auto interpPos = cur().pos;
+                expect(TokenKind::InterpStart);
+                Expr::Ptr value = parseExpr();
+                if (cur().kind != TokenKind::InterpEnd) {
+                    throw std::runtime_error("unterminated interpolation at " +
+                                             std::to_string(interpPos.line) + ":" +
+                                             std::to_string(interpPos.column));
+                }
+                expect(TokenKind::InterpEnd);
+                auto joined = std::make_unique<BinaryExpr>(TokenKind::Plus, std::move(result),
+                                                           std::move(value));
+                joined->span = spanForTokens(0, i_);
+                result = std::move(joined);
+                if (cur().kind == TokenKind::String) {
+                    const auto previousSpan = result->span;
+                    auto tail = std::make_unique<StringExpr>(expect(TokenKind::String).text);
+                    auto withTail = std::make_unique<BinaryExpr>(TokenKind::Plus, std::move(result),
+                                                                 std::move(tail));
+                    withTail->span = previousSpan;
+                    result = std::move(withTail);
+                }
+            }
+            return result;
         }
         if (accept(TokenKind::KwTrue))
             return std::make_unique<BoolExpr>(true);

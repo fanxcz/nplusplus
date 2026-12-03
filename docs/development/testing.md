@@ -28,9 +28,7 @@ ctest --test-dir build -R npp_native_smoke --output-on-failure
 | `npp_version_smoke` | CLI version output |
 | `npp_self_test` | Compile a tiny program and verify its expected exit code |
 | `npp_doctor_json_smoke` | Parse the doctor response and validate required JSON field types |
-| `npp_vscode_extension_smoke` | Validate VS Code extension metadata, grammar, and snippets |
 | `npp_backend_explain_smoke` | Backend-selection explanation |
-| `npp_project_smoke` | Project creation/build workflow, formatter check mode, and VS Code settings |
 | `npp_project_paths_smoke` | Create, format, lint, build and run a project whose directory and artifact names contain spaces |
 | `npp_corrupt_inputs_smoke` | Malformed `npp.toml` manifests, control bytes in sources, missing entry files and directory arguments fail with actionable diagnostics |
 | `npp_manifest_smoke` | Manifest TOML subset accepted by both project and package commands: arrays, `[[array-of-tables]]`, and rejected duplicates or unterminated arrays |
@@ -103,4 +101,3 @@ python scripts/audit_repository.py
 
 The audit inventories every Git-tracked path, verifies that files are present, checks recognized text files for UTF-8 validity and unresolved merge-conflict markers, parses all tracked JSON and Python files, syntax-checks tracked JavaScript with Node.js, and checks stylesheet block structure. CI runs this before the compiler build on Ubuntu, Windows, and macOS.
 
-This preflight is intentionally lightweight. It complements rather than replaces the CMake/CTest suite, sanitizer runs, VS Code checks, Markdown link checks, strict MkDocs build, and download/package validation.

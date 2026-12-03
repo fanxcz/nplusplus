@@ -31,7 +31,6 @@ For source that already parses, the formatter compares the lexer token stream be
 
 This is a conservative source formatter, not a full AST pretty-printer. It does not split multiple statements written on one line or reflow long expressions. Review formatting changes for intentionally unusual layouts.
 
-`npp fmt --all` walks project `.npp` files in deterministic path order and skips `vendor`, `build`, `dist`, `.git`, `.vscode`, `node_modules`, `target`, `.cache`, and `CMakeFiles`. The CLI formats whole files; the language server also supports selected-range formatting in editors.
 
 For a local hook, run the check on the source files you care about:
 

@@ -11,6 +11,9 @@ namespace npp {
         Integer,
         Float,
         String,
+        // Emitted inside interpolated strings: "... {expr} ...".
+        InterpStart,
+        InterpEnd,
         KwFn,
         KwLet,
         KwConst,
