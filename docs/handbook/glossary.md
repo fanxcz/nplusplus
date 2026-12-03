@@ -81,7 +81,6 @@ Terms used across the N++ repository, grouped by where they appear. Definitions 
 - **`npp doc`** — Generator that writes `docs/API.md` and `docs/API.html` from `///` comments in the entry file.
 - **`npp bench`** — Command that repeats a compiled program and reports average, minimum, median and maximum time.
 - **`npp doctor`** — Environment report, with `--json` for scripts.
-- **VS Code extension** — Source-only editor extension in `editors/vscode/`; it is not published on the Marketplace.
 - **CTest** — CMake test driver used for compiler, backend, LSP and runtime checks; see [testing](../development/testing.md).
 - **CMake preset** — Named configure/build setting from `CMakePresets.json`; presets require CMake 3.25 or newer.
 - **`npp.toml`** — Project manifest containing package metadata, build entry, artifact, target and local dependencies; see [project structure](../getting-started/project-structure.md).

@@ -24,7 +24,6 @@ The N++ command-line tool covers the full edit-compile-check cycle from one exec
 | `npp test` | no arguments | Run programs under `tests/programs/` |
 | `npp pkg` | `init\|add\|remove\|list\|update\|build\|publish\|verify` | Local package workflow |
 | `npp lsp` | no arguments | Start the stdio language server |
-| `npp editor` | `[--gui]` | Write VS Code files or launch the experimental editor |
 | `npp repl` | `[--interp]` | Interactive shell; bare `npp` also starts it |
 
 Accepted templates are `cli`, `app`, `game`, `3d`, `paint`, `server`, `library` and `embed`. They are single-file starting points, not generated frameworks; see [project structure](../getting-started/project-structure.md) and the [template list](../templates/index.md).
@@ -81,7 +80,6 @@ npp build src/main.npp -o app --backend llvm --emit-ir
 
 ## Formatting, linting, docs and benchmarks
 
-`npp fmt` normalizes whitespace and indentation without rebuilding the AST. For source that already parses, it compares the token stream before and after and returns the original text if tokens changed. `npp fmt --check` only reports a nonzero status; `npp fmt --all` walks project `.npp` files and skips `vendor`, `build`, `dist`, `.git`, `.vscode`, `node_modules`, `target`, `.cache` and `CMakeFiles`. It cannot be combined with a file argument.
 
 `npp lint` reports `NX9001` for trailing whitespace and `NX9002` for `TODO` or `FIXME`, then parses and analyzes one file. Warnings do not fail the command. Configurable rules, automatic fixes and JSON output are not implemented; details live in the [linter reference](../tooling/lint.md).
 
@@ -102,7 +100,6 @@ args = ["lsp"]
 file-types = ["npp"]
 ```
 
-Inside a project, `npp editor` writes `.vscode/settings.json` and a basic `N++ Build` task. The [VS Code extension](../tooling/vscode-extension.md) is source-only in `editors/vscode/` and is not on the Marketplace; it launches the server automatically. `npp editor --gui` compiles and runs the experimental editor example. There is no debug adapter or format-on-save workflow in the CLI; see [editor integration](../tooling/editor.md) and [LSP setup](../tooling/lsp.md).
 
 ## Doctor, REPL and self-test
 

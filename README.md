@@ -1,4 +1,4 @@
-# N++ 2.1.3
+# N++ 2.2.0
 
 **Author and maintainer:** [fanxcz](https://github.com/fanxcz)
 
@@ -8,7 +8,7 @@ This repository is the source of truth for the language. The documentation disti
 
 [![Build](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/build.yml)
 [![Quality](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml/badge.svg)](https://github.com/fanxcz/nplusplus/actions/workflows/quality.yml)
-[![Version](https://img.shields.io/badge/version-2.1.3-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ## Start here
@@ -105,7 +105,6 @@ npp lsp
 
 npp pkg supports local vendoring and local package archives. publish does not currently upload packages to a hosted public registry. npp export stages a project binary and project resources for the configured compilation target; it does not supply finished Android, iOS, or WebAssembly export templates.
 
-The VS Code extension is in editors/vscode/. It launches npp lsp and does not bundle the compiler.
 
 ## Platform status
 
@@ -164,7 +163,6 @@ See installation and prerequisites and building from source.
 | examples/ | Language, runtime, application and game examples |
 | tests/ | C++ unit tests, N++ fixtures, golden tests, parity tests and fuzz harnesses |
 | docs/ | Language, backend, runtime, platform and contributor documentation |
-| editors/vscode/ | VS Code language extension |
 | scripts/ | Installers, repository audits and documentation/site scripts |
 
 ## Tests

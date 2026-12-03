@@ -159,70 +159,156 @@ namespace npp {
 
         return {isFloat ? TokenKind::Float : TokenKind::Integer, s, p, pos_, true};
     }
-    Token Lexer::string() {
-        const auto p = pos_;
-        take();
-        std::string s;
+    std::vector<Token> Lexer::stringTokens() {
+        const auto start = pos_;
+        take(); // opening quote
+        std::vector<Token> out;
+        std::string text;
+        const auto flush = [&]() {
+            out.push_back({TokenKind::String, text, start, pos_, true});
+            text.clear();
+        };
+
         while (peek() && peek() != '"') {
-            const auto charStart = pos_;
-            const char c = take();
-            if (c != '\\') {
-                s += c;
+            const char c = peek();
+            if (c == '\\') {
+                const auto charStart = pos_;
+                take();
+                const char escape = take();
+                switch (escape) {
+                case 'n':
+                    text += '\n';
+                    break;
+                case 't':
+                    text += '\t';
+                    break;
+                case 'r':
+                    text += '\r';
+                    break;
+                case '\\':
+                    text += '\\';
+                    break;
+                case '"':
+                    text += '"';
+                    break;
+                // \{ and \} are literal braces and do not start interpolation.
+                case '{':
+                    text += '{';
+                    break;
+                case '}':
+                    text += '}';
+                    break;
+                case 'u': {
+                    if (peek() != '{')
+                        throw escapeError("Unicode escape must use \\u{...}", charStart);
+                    take();
+
+                    std::uint32_t codePoint = 0;
+                    std::size_t digits = 0;
+                    while (peek() && peek() != '}') {
+                        const int digit = hexDigit(peek());
+                        if (digit < 0 || digits >= 6)
+                            throw escapeError("invalid Unicode escape", charStart);
+                        codePoint = codePoint * 16u + static_cast<std::uint32_t>(digit);
+                        ++digits;
+                        take();
+                    }
+                    if (peek() != '}' || digits == 0)
+                        throw escapeError("invalid Unicode escape", charStart);
+                    take();
+
+                    if (codePoint == 0)
+                        throw escapeError("U+0000 is not supported in string literals", charStart);
+                    if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff))
+                        throw escapeError("invalid Unicode scalar value", charStart);
+                    appendUtf8CodePoint(text, codePoint);
+                    break;
+                }
+                default:
+                    throw escapeError("unknown string escape", charStart);
+                }
                 continue;
             }
-
-            const char escape = take();
-            switch (escape) {
-            case 'n':
-                s += '\n';
-                break;
-            case 't':
-                s += '\t';
-                break;
-            case 'r':
-                s += '\r';
-                break;
-            case '\\':
-                s += '\\';
-                break;
-            case '"':
-                s += '"';
-                break;
-            case 'u': {
-                if (peek() != '{')
-                    throw escapeError("Unicode escape must use \\u{...}", charStart);
+            if (c == '{') {
+                // Emit the literal prefix (possibly empty), then the inner
+                // expression as ordinary tokens so the parser can reuse all
+                // existing expression and type rules.
+                flush();
+                const auto ipos = pos_;
                 take();
-
-                std::uint32_t codePoint = 0;
-                std::size_t digits = 0;
-                while (peek() && peek() != '}') {
-                    const int digit = hexDigit(peek());
-                    if (digit < 0 || digits >= 6)
-                        throw escapeError("invalid Unicode escape", charStart);
-                    codePoint = codePoint * 16u + static_cast<std::uint32_t>(digit);
-                    ++digits;
-                    take();
+                std::string inner;
+                int depth = 1;
+                while (peek()) {
+                    const char d = peek();
+                    if (d == '\\') {
+                        inner += take();
+                        if (peek() == 'u' && peek(1) == '{' && peek(2)) {
+                            inner += take();
+                            inner += take();
+                            while (peek() && peek() != '}')
+                                inner += take();
+                            if (peek() == '}')
+                                inner += take();
+                        } else if (peek()) {
+                            inner += take();
+                        }
+                        continue;
+                    }
+                    if (d == '"') {
+                        inner += take();
+                        while (peek() && peek() != '"') {
+                            if (peek() == '\\') {
+                                inner += take();
+                                if (peek())
+                                    inner += take();
+                            } else {
+                                inner += take();
+                            }
+                        }
+                        if (peek() == '"')
+                            inner += take();
+                        continue;
+                    }
+                    if (d == '{') {
+                        ++depth;
+                        inner += take();
+                        continue;
+                    }
+                    if (d == '}') {
+                        take();
+                        --depth;
+                        if (depth == 0)
+                            break;
+                        inner += '}';
+                        continue;
+                    }
+                    inner += take();
                 }
-                if (peek() != '}' || digits == 0)
-                    throw escapeError("invalid Unicode escape", charStart);
-                take();
-
-                if (codePoint == 0)
-                    throw escapeError("U+0000 is not supported in string literals", charStart);
-                if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff))
-                    throw escapeError("invalid Unicode scalar value", charStart);
-                appendUtf8CodePoint(s, codePoint);
-                break;
+                if (depth != 0)
+                    throw std::runtime_error("unterminated string interpolation at " +
+                                             std::to_string(ipos.line) + ":" +
+                                             std::to_string(ipos.column));
+                out.push_back({TokenKind::InterpStart, "{", ipos, pos_, true});
+                auto innerTokens = Lexer(inner).tokenize();
+                if (!innerTokens.empty() && innerTokens.back().kind == TokenKind::End)
+                    innerTokens.pop_back();
+                for (auto& token : innerTokens) {
+                    token.pos = ipos;
+                    token.endPos = ipos;
+                    token.hasEndPos = true;
+                    out.push_back(std::move(token));
+                }
+                out.push_back({TokenKind::InterpEnd, "}", ipos, pos_, true});
+                continue;
             }
-            default:
-                throw escapeError("unknown string escape", charStart);
-            }
+            text += take();
         }
         if (peek() != '"')
             throw std::runtime_error("unterminated string at " + std::to_string(pos_.line) + ":" +
                                      std::to_string(pos_.column));
         take();
-        return {TokenKind::String, s, p, pos_, true};
+        flush();
+        return out;
     }
 
 } // namespace npp

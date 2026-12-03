@@ -75,9 +75,6 @@ jobs:
       - name: Install into staging prefix
         run: cmake --install build --prefix dist
 
-      - name: Install into staging prefix
-        run: cmake --install build --prefix dist
-
       - name: Stage and smoke-test Windows Explorer launcher
         if: runner.os == 'Windows'
         shell: pwsh

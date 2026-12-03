@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Verify that compiler and VS Code extension versions agree.
+"""Verify the compiler version against the latest documented release.
 
-Reads ``project(npp VERSION x.y.z)`` from CMakeLists.txt and the ``version``
-field of editors/vscode/package.json, then fails when they disagree.
+Reads ``project(npp VERSION x.y.z)`` from CMakeLists.txt and the newest
+``docs/releases/v*.md`` page, then fails when the project claims a version
+that has no release notes or is older than the documented one.
 """
 from __future__ import annotations
 
@@ -37,9 +38,16 @@ def read_version(path: Path, kind: str) -> str:
 
 
 def main() -> int:
+    releases = sorted(
+        (p.stem[1:] for p in (ROOT / "docs" / "releases").glob("v*.md")),
+        key=lambda v: tuple(int(part) for part in v.split(".") if part.isdigit()),
+    )
+    if not releases:
+        print("FAIL no documented releases", file=sys.stderr)
+        return 1
     sources = {
         "compiler (CMakeLists.txt)": read_version(ROOT / "CMakeLists.txt", "cmake"),
-        "VS Code extension": read_version(ROOT / "editors/vscode/package.json", "json"),
+        "latest release notes": releases[-1],
     }
     for name, version in sources.items():
         if not SEMVER_RE.match(version):

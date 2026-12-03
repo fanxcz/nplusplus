@@ -23,6 +23,10 @@ namespace npp {
             return "float";
         case TokenKind::String:
             return "string";
+        case TokenKind::InterpStart:
+            return "interpolation start";
+        case TokenKind::InterpEnd:
+            return "interpolation end";
 
         case TokenKind::KwFn:
             return "fn";

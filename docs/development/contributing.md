@@ -61,7 +61,6 @@ Use prefixes such as `feat/`, `fix/`, `docs/`, `test/`, or `refactor/`. Keep a c
 The repository versions its components independently:
 
 - the compiler version is `project(npp VERSION x.y.z)` in `CMakeLists.txt`;
-- the VS Code extension version is `version` in `editors/vscode/package.json`.
 
 When you change a version source, keep the matching documentation and release
 notes in sync and verify the change with `npp --version` after rebuilding.
@@ -83,6 +82,5 @@ Open a pull request against `fanxcz/nplusplus:main`. Include the problem, what c
 ## Where to contribute
 
 - [Open issues](https://github.com/fanxcz/nplusplus/issues)
-- [Open issue tracker](https://github.com/fanxcz/nplusplus/issues)
 - [Root contributor guide](https://github.com/fanxcz/nplusplus/blob/main/CONTRIBUTING.md)
 - [Development roadmap](roadmap.md)

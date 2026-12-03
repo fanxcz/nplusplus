@@ -12,9 +12,6 @@ This module owns the grid data model only. Rendering and collision are separate 
 - `tilemap_fill(map, width, height, tile) -> bool`: sets every cell to the supplied tile ID.
 - `tilemap_fill_rect(map, width, height, x, y, rect_width, rect_height, tile) -> bool`: fills only if the full rectangle is inside the map; invalid/out-of-bounds rectangles return false.
 - `tilemap_count(map, width, height, tile) -> i64`: counts cells with the requested tile ID.
-- `tilemap_fill(map, width, height, tile) -> bool`: sets every cell to the supplied tile ID.
-- `tilemap_fill_rect(map, width, height, x, y, rect_width, rect_height, tile) -> bool`: fills a rectangular region only when the full requested area fits inside the map; invalid/out-of-bounds rectangles return false.
-- `tilemap_count(map, width, height, tile) -> i64`: counts cells with the specified tile ID.
 
 Tile ID 0 is empty. The core module does not dictate what nonzero IDs mean; the collision helper treats positive IDs as solid, while the debug renderer chooses colors for IDs 1–4 and a default for other positive IDs.
 

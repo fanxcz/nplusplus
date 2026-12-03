@@ -32,7 +32,6 @@ npp> answer * 2
 | `npp clean` | Remove the project's `build/` directory |
 | `npp doctor [--json]` | Report runtime, standard library, template and compiler availability |
 | `npp self-test` | Compile and run a tiny program, preferring the built-in backend where supported |
-| `npp editor [--gui]` | Generate VS Code workspace files, or run the built-in editor with `--gui` |
 
 Supported project templates: `cli`, `app`, `game`, `3d`, `paint`, `server`, and `library`.
 
@@ -95,7 +94,6 @@ npp lint src/main.npp
 npp doc
 ```
 
-The formatter's `--check` mode never writes to the file. The formatter is deliberately modest; it is not yet a full syntax-aware pretty-printer. `npp fmt --all` formats `.npp` files in the project recursively, while `npp fmt --check --all` checks every discovered source without modifying it. Both skip `.git`, `.vscode`, `build`, `dist`, `vendor`, `node_modules`, `CMakeFiles`, `target`, and `.cache`. `lint` performs the current line-level checks and semantic analysis; it does not accept a configurable rule set or JSON output option.
 
 ## Testing and profiling
 

@@ -118,7 +118,7 @@ fn main() {
     while running {
         clear()
         print("====================================")
-        print("        N++ STUDIO / v0.4")
+        print("        N++ TERMINAL MENU / v0.4")
         print("====================================")
         print("1  Calculator")
         print("2  Guess Game")

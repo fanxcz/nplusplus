@@ -73,5 +73,5 @@ tilemap collision) + `std.tilemap` + `std.tilemap_render` —
 ## Console games
 
 Without a window, `examples/terminal_game.npp` and
-`examples/npp_studio.npp` show the `screen_*` + `key_pressed()` /
+`examples/terminal_menu.npp` show the `screen_*` + `key_pressed()` /
 `read_key()` loop used for terminal UIs.

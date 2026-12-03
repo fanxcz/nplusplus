@@ -13,7 +13,6 @@ Development tools for formatting, linting, debugging, and more.
 | [Benchmarking](bench.md) | Performance benchmarks |
 | [LSP](lsp.md) | Language Server Protocol |
 | [Editor](editor.md) | Built-in code editor |
-| [VS Code Extension](vscode-extension.md) | Syntax highlighting and snippets for `.npp` files |
 
 ## Quick Reference
 

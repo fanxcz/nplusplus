@@ -45,7 +45,7 @@
 | env_shell_demo | check | check | no | no | no |
 | ffi | check | check | no | no | no |
 | new_features_demo | check | check | no | no | no |
-| npp_studio | check | check | no | no | no |
+| terminal_menu | check | check | no | no | no |
 | npp_v1_full_stack | check | check | no | no | no |
 | random_demo | check | check | no | no | no |
 | timer_demo | check | check | no | no | no |

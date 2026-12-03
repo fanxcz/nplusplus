@@ -579,11 +579,12 @@ if (NPP_BUILD_TESTS)
           -DNPP_BIN=$<TARGET_FILE:npp>
           -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
           -P ${CMAKE_SOURCE_DIR}/tests/default_args_smoke.cmake)
-
-  add_test(NAME npp_vscode_extension_smoke
+  add_test(NAME npp_string_interpolation_smoke
       COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
           -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
-          -P ${CMAKE_SOURCE_DIR}/tests/vscode_extension_smoke.cmake)
+          -P ${CMAKE_SOURCE_DIR}/tests/string_interpolation_smoke.cmake)
+
   add_test(NAME npp_backend_explain_smoke
       COMMAND ${CMAKE_COMMAND}
           -DNPP_BIN=$<TARGET_FILE:npp>

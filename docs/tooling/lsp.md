@@ -36,9 +36,7 @@ Configure your editor to start the N++ executable with the `lsp` argument. The s
 npp lsp
 ```
 
-## VS Code
 
-Install the [N++ VS Code extension](vscode-extension.md). It starts `npp lsp` automatically for `.npp` files and sends server output to the **N++ Language Server** output channel.
 
 ## Helix
 

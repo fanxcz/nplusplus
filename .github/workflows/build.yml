@@ -18,11 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up Node.js for repository-wide static checks
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
       - name: Audit tracked repository files
         run: python scripts/audit_repository.py
 

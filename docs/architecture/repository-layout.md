@@ -11,7 +11,6 @@ nplusplus/
 │   └── ISSUE_TEMPLATE/
 ├── docs/                 # User, architecture and contributor documentation
 ├── editors/
-│   └── vscode/           # VS Code language extension
 ├── examples/             # Runnable examples, assets and project templates
 ├── scripts/              # Repository maintenance scripts
 ├── selfhost/             # Self-hosted compiler stages written in N++
@@ -44,7 +43,6 @@ retain the user-facing `project-templates/` directory name for compatibility.
 | `examples/` | Runnable language and runtime examples |
 | `tests/` | Unit and CLI regression tests |
 | `docs/` | User and contributor guides |
-| `editors/vscode/` | VS Code extension: grammar, snippets, language configuration |
 
 ## Dependency direction
 

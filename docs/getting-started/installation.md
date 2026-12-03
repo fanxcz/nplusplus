@@ -122,9 +122,7 @@ Linux) or the installer if it reports `NOT associated`.
 
 ## IDE Integration
 
-### VS Code
 
-Follow the [VS Code language extension guide](../tooling/vscode-extension.md). The project contains the extension source but does not yet publish a Marketplace extension. For basic workspace settings and build task generation, run `npp editor` inside a N++ project. Configure `npp lsp` as the language server for diagnostics and completion.
 
 ### CLion
 

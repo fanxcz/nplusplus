@@ -10,6 +10,7 @@ Guides for contributing to and developing N++.
 | [Building from Source](building.md) | Build instructions |
 | [Testing](testing.md) | Running tests |
 | [Debugging](debugging.md) | Debugging tips |
+| [Extending N++](extending.md) | Where to add modules, builtins, syntax, commands and targets |
 
 ## Quick Start
 
