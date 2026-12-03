@@ -180,6 +180,7 @@ namespace npp {
         try {
             expect(TokenKind::LParen);
             std::vector<Param> ps;
+            bool sawDefault = false;
             if (cur().kind != TokenKind::RParen) {
                 for (;;) {
                     const std::size_t paramStart = i_;
@@ -187,6 +188,15 @@ namespace npp {
                     expect(TokenKind::Colon);
                     auto type = parseType();
                     Param param{n, std::move(type)};
+                    if (accept(TokenKind::Equal)) {
+                        param.defaultValue = parseExpr();
+                        sawDefault = true;
+                    } else if (sawDefault) {
+                        throw std::runtime_error(
+                            "parameter '" + n + "' without a default follows a default "
+                            "parameter at " + std::to_string(cur().pos.line) + ":" +
+                            std::to_string(cur().pos.column));
+                    }
                     param.span = spanForTokens(paramStart, i_);
                     ps.push_back(std::move(param));
                     if (!accept(TokenKind::Comma) || cur().kind == TokenKind::RParen)

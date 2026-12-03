@@ -1,6 +1,7 @@
 #include "semantic/semantic.hpp"
 
 #include "builtins.hpp"
+#include "semantic/generics.hpp"
 #include "semantic/semantic_internal.hpp"
 
 #include <algorithm>
@@ -747,8 +748,22 @@ namespace npp {
             auto* f = findFunction(c->callee);
             if (!f)
                 throw std::runtime_error("unknown function: " + c->callee);
-            if (f->params.size() != c->args.size())
+            if (c->args.size() > f->params.size())
                 throw std::runtime_error("wrong argument count for " + c->callee);
+            // Fill omitted trailing parameters with cloned defaults. Doing this
+            // in semantic analysis means the interpreter, VM and both code
+            // generators all see ordinary, fully populated calls.
+            while (c->args.size() < f->params.size()) {
+                const auto& parameter = f->params[c->args.size()];
+                if (!parameter.defaultValue)
+                    throw std::runtime_error("missing argument for parameter '" +
+                                             parameter.name + "' of " + c->callee);
+                auto supplied = generics::cloneExpr(parameter.defaultValue.get());
+                if (!supplied)
+                    throw std::runtime_error("unsupported default expression for parameter '" +
+                                             parameter.name + "'");
+                c->args.push_back(std::move(supplied));
+            }
             for (size_t i = 0; i < c->args.size(); ++i) {
                 applyNumericLiteralType(c->args[i].get(), f->params[i].type);
                 auto actual = expr(c->args[i].get(), env);

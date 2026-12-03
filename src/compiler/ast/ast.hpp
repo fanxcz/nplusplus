@@ -426,6 +426,10 @@ namespace npp {
     struct Param {
         std::string name;
         Type type;
+        // Optional default value. The semantic analyzer clones it into each
+        // call that omits this argument, so every backend sees a full call.
+        // shared_ptr keeps Param copyable for generic specialization.
+        std::shared_ptr<Expr> defaultValue;
         SourceSpan span{};
     };
 
