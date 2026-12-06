@@ -71,6 +71,9 @@ jobs:
         run: ./build/npp test
 
       - name: Test
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
         run: ctest --test-dir build --output-on-failure
 
       # CTest's npp_repository_sources test runs per-file format and lint
