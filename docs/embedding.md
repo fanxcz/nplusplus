@@ -5,32 +5,40 @@ N++ можно встроить в игру как скриптовый язык
 ## Минимальный хост
 
 ```c
+#include <stdio.h>
 #include "npp_embed.h"
 
-NppEmbed* vm = npp_embed_new();
-if (!vm) return 1;
-if (npp_embed_load(vm, "fn add(a: i64, b: i64) -> i64 { return a + b }") != 0) {
-    fprintf(stderr, "load failed: %s\\n", npp_embed_error(vm));
+int main(void) {
+    NppEmbed* vm = npp_embed_new();
+    if (!vm) return 1;
+
+    if (npp_embed_load(vm, "fn add(a: i64, b: i64) -> i64 { return a + b }") != 0) {
+        fprintf(stderr, "load failed: %s\n", npp_embed_error(vm));
+        npp_embed_free(vm);
+        return 1;
+    }
+
+    NppValue args[2] = {{NPP_I64, 20, 0, NULL}, {NPP_I64, 22, 0, NULL}};
+    NppValue out = {NPP_VOID, 0, 0.0, NULL};
+    if (npp_embed_call(vm, "add", args, 2, &out) != 0 || out.kind != NPP_I64) {
+        fprintf(stderr, "call failed: %s\n", npp_embed_error(vm));
+        npp_embed_free(vm);
+        return 1;
+    }
+
+    printf("20 + 22 = %lld\n", out.i);
     npp_embed_free(vm);
-    return 1;
+    return 0;
 }
-NppValue args[2] = {{NPP_I64, 20, 0, 0}, {NPP_I64, 22, 0, 0}};
-NppValue out;
-if (npp_embed_call(vm, "add", args, 2, &out) != 0 || out.kind != NPP_I64) {
-    fprintf(stderr, "call failed: %s\\n", npp_embed_error(vm));
-    npp_embed_free(vm);
-    return 1;
-}
-npp_embed_free(vm);
 ```
 
-`NppValue` — тег и три поля: `i`, `f`, `s`. Переданные строки должны быть NUL-terminated и оставаться доступными на время вызова. Строковые аргументы callback действуют до возврата callback; строка, возвращённая callback, копируется хостом до завершения вызова. Строковый результат `npp_embed_call` хранится в одном буфере VM и действителен до следующего `npp_embed_call` (или освобождения VM); при следующем вызове предыдущий буфер освобождается. Входные строковые аргументы копируются до освобождения этого буфера, поэтому результат предыдущего вызова можно передать как аргумент следующего. При `argc > 0` массив аргументов обязателен; отрицательный `argc` отклоняется. Неизвестный тег `NppValue.kind` также возвращает ошибку. `npp_embed_new` возвращает `NULL`, если не удалось выделить VM. Один экземпляр VM не потокобезопасен: доступ к нему должен сериализовать хост.
+`NppValue` — тег и три поля: `i`, `f`, `s`. Переданные строки должны быть NUL-terminated и оставаться доступными на время вызова. Строковые аргументы callback действуют до возврата callback; строка, возвращённая callback, копируется хостом до завершения вызова. Строковый результат `npp_embed_call` хранится в одном буфере VM и действителен до следующего `npp_embed_call` (или освобождения VM); при следующем вызове предыдущий буфер освобождается. Входные строковые аргументы копируются до освобождения этого буфера, поэтому результат предыдущего вызова можно передать как аргумент следующего. При `argc > 0` массив аргументов обязателен; отрицательный `argc` отклоняется. Неизвестный тег `NppValue.kind` также возвращает ошибку. `npp_embed_new` возвращает `NULL`, если не удалось выделить VM.
 
 ## Нативные функции
 
 ```c
 static NppValue mul(NppValue* args, int argc, void* user) { ... }
-npp_embed_register(vm, "mul", mul, nullptr);
+npp_embed_register(vm, "mul", mul, NULL);
 ```
 
 В скрипте функцию нужно объявить: `extern "C" fn mul(a: i64, b: i64) -> i64;`. Так семантика знает сигнатуру до вызова. Регистрация после `load` сохраняется при `reload`.
