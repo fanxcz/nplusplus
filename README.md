@@ -136,7 +136,7 @@ The exact available archive/installer names are release-specific. Do not assume 
 
 ## Build from source
 
-Requirements: CMake, a C++20 compiler, and the platform build tools. LLVM compilation of generated programs additionally needs a compatible clang++ driver. SDL2 and its companion libraries are optional and are required only for the corresponding graphics/audio runtime features.
+Requirements: CMake 3.25+ for the checked-in presets (or CMake 3.20+ with the explicit configure command), a C++20 compiler, and the platform build tools. LLVM compilation of generated programs additionally needs a compatible clang++ driver. SDL2 and its companion libraries are optional and are required only for the corresponding graphics/audio runtime features.
 
 ~~~sh
 git clone https://github.com/fanxcz/nplusplus.git
