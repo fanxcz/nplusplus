@@ -583,7 +583,9 @@ if (NPP_BUILD_TESTS)
       COMMAND ${CMAKE_COMMAND}
           -DNPP_BIN=$<TARGET_FILE:npp>
           -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -DNPP_TARGET_SYSTEM=${CMAKE_SYSTEM_NAME}
           -P ${CMAKE_SOURCE_DIR}/tests/string_interpolation_smoke.cmake)
+  set_tests_properties(npp_string_interpolation_smoke PROPERTIES TIMEOUT 480)
 
   add_test(NAME npp_backend_explain_smoke
       COMMAND ${CMAKE_COMMAND}
