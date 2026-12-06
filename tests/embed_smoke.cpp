@@ -62,13 +62,6 @@ int main() {
         return 1;
     }
 
-    NppValue unsupported{};
-    if (npp_embed_call(vm, "make_array", nullptr, 0, &unsupported) == 0 ||
-        std::strstr(npp_embed_error(vm), "unsupported N++ value kind") == nullptr) {
-        std::printf("aggregate return was not rejected by the C API\n");
-        return 1;
-    }
-
     NppValue echo_arg{};
     echo_arg.kind = NPP_STR;
     echo_arg.s = greeting.s;
@@ -76,6 +69,13 @@ int main() {
     if (npp_embed_call(vm, "echo", &echo_arg, 1, &echoed) != 0 ||
         echoed.kind != NPP_STR || std::strcmp(echoed.s, "hello") != 0) {
         std::printf("previous result string argument failed: %s\n", npp_embed_error(vm));
+        return 1;
+    }
+
+    NppValue unsupported{};
+    if (npp_embed_call(vm, "make_array", nullptr, 0, &unsupported) == 0 ||
+        std::strstr(npp_embed_error(vm), "unsupported N++ value kind") == nullptr) {
+        std::printf("aggregate return was not rejected by the C API\n");
         return 1;
     }
 
