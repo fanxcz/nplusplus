@@ -54,24 +54,25 @@ print("ok=" + true)      // ok=true
 
 ### String interpolation
 
-A `{...}` segment inside a string literal is replaced by the value of the
+A `${...}` segment inside a string literal is replaced by the value of the
 expression. The compiler lowers it to ordinary string concatenation with the
-existing numeric/boolean formatting, so it works on every backend.
+existing numeric/boolean formatting, so it works on every backend. Plain
+`{` and `}` characters remain literal, which keeps JSON, templates and
+Unicode escapes such as `\\u{00A9}` compatible with ordinary strings.
 
 ```npp
 fn main() {
     let score = 42
     let name = "Peter"
-    print("Score {score}")                       // Score 42
-    print("{name} has {score + 8} points")       // Peter has 50 points
-    print("easy = {true}, pi = {3.5}")           // easy = true, pi = 3.5
-    print("literal brace: \\{not interpolated\\}")
+    print("Score ${score}")                       // Score 42
+    print("${name} has ${score + 8} points")       // Peter has 50 points
+    print("easy = ${true}, pi = ${3.5}")           // easy = true, pi = 3.5
+    print("JSON: {\"name\":\"N++\"}")              // JSON: {"name":"N++"}
+    print("literal brace: {not interpolated}")
 }
 ```
 
-Expressions can call functions, use operators and index arrays. Use `\{` and
-`\}` for literal braces. An unterminated `{` is a compile-time error with the
-position of the interpolation.
+Expressions can call functions, use operators and index arrays. An unterminated `${` is a compile-time error with the position of the interpolation.
 
 ### String escapes and Unicode
 
