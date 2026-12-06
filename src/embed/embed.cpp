@@ -33,7 +33,9 @@ namespace {
         case NPP_BOOL:
             return npp::interp::Value::boolean(v.i != 0);
         case NPP_STR:
-            return npp::interp::Value::str(v.s ? v.s : "");
+            if (!v.s)
+                throw std::invalid_argument("NPP_STR value must contain a non-null string pointer");
+            return npp::interp::Value::str(v.s);
         case NPP_VOID:
             return npp::interp::Value::void_();
         default:
