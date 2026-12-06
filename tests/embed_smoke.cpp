@@ -60,6 +60,15 @@ int main() {
         return 1;
     }
 
+    if (npp_embed_reload(vm, "fn broken(") == 0) {
+        std::printf("invalid syntax reload unexpectedly succeeded\n");
+        return 1;
+    }
+    if (npp_embed_reload(vm, "fn add() -> i64 { return \"bad\" }") == 0) {
+        std::printf("invalid semantic reload unexpectedly succeeded\n");
+        return 1;
+    }
+
     npp_embed_register(vm, "mul", native_mul, nullptr);
 
     NppValue args[2]{};
@@ -69,7 +78,8 @@ int main() {
     args[1].i = 22;
     NppValue out{};
     if (npp_embed_call(vm, "add", args, 2, &out) != 0 || out.kind != NPP_I64 || out.i != 42) {
-        std::printf("add failed: %s\n", npp_embed_error(vm));
+        std::printf("active program was not preserved after failed reload: %s\n",
+                    npp_embed_error(vm));
         return 1;
     }
     if (npp_embed_call(vm, "use_mul", args, 2, &out) != 0 || out.i != 440) {
