@@ -74,6 +74,7 @@ cmake -S . -B build-sanitize -G Ninja \
   -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
   -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
 cmake --build build-sanitize --parallel 2
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
 ASAN_OPTIONS=halt_on_error=1:detect_leaks=0 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
   ctest --test-dir build-sanitize --output-on-failure
