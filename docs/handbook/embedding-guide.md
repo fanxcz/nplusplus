@@ -109,7 +109,11 @@ A native function has the signature `NppValue (*NppNativeFn)(NppValue* args, int
 
 The script must declare the function before calling it, for example `extern "C" fn log(text: string) -> i64`. This is needed because semantic analysis runs before execution. Registration alone does not make a name visible to the analyzer. The host is also responsible for the signature: a mismatch in argument count or type is not a safe operation, and the declaration mechanism has no C-string conversion or layout checking. See [FFI](../language/ffi.md) for what the declaration syntax does and does not provide.
 
-Strings returned through `out` are owned by the VM. Copy them into host memory if they must outlive the VM or a later reload. Error text from `npp_embed_error` is likewise owned by the VM and should not be stored as a long-lived pointer.
+Strings returned through `out` are stored in one VM-owned result buffer and remain valid until the next `npp_embed_call` or `npp_embed_free`. The next call copies its string arguments before it clears that buffer, so the previous result can be passed as the next call's argument. Copy a result into host memory if it must survive beyond that next call. Error text from `npp_embed_error` is also VM-owned; copy it before another API operation can change the diagnostic.
+
+For all `NPP_STR` inputs, pass a readable NUL-terminated byte sequence. A native callback's argument strings are valid only until the callback returns; a string returned by the callback is copied before control returns to the interpreter. If `argc > 0`, `args` must not be null. Negative argument counts and null VM/source pointers are rejected with an error return.
+
+A single `NppEmbed` handle is not thread-safe. The host must serialize calls to `load`, `reload`, `register`, `call`, budget access and `free` for the same VM, and must keep each registered `user` pointer alive while that registration can be invoked.
 
 ## Budget and error handling
 
