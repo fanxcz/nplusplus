@@ -32,7 +32,7 @@ int main() {
                       "fn use_mul(a: i64, b: i64) -> i64 { return mul(a, b) }\n"
                       "fn greeting() -> string { return \"hello\" }\n"
                       "fn echo(value: string) -> string { return value }\n"
-                      "fn make_array() { return [1, 2, 3] }\n"
+                      "fn make_array() -> [i64; 3] { return [1, 2, 3] }\n"
                       "extern \"C\" fn no_op() -> void;\n"
                       "fn invoke_no_op() { no_op() }\n";
 
