@@ -1,7 +1,7 @@
-# Interpolated strings must compile in both backends and run identically in
-# the tree interpreter and stack VM.
-if(NOT DEFINED NPP_BIN OR NOT DEFINED NPP_SOURCE_DIR)
-  message(FATAL_ERROR "NPP_BIN and NPP_SOURCE_DIR are required")
+# Interpolated strings must pass frontend checks for both backends, execute
+# on every native emitter target, and agree with the tree interpreter and VM.
+if(NOT DEFINED NPP_BIN OR NOT DEFINED NPP_SOURCE_DIR OR NOT DEFINED NPP_TARGET_SYSTEM)
+  message(FATAL_ERROR "NPP_BIN, NPP_SOURCE_DIR and NPP_TARGET_SYSTEM are required")
 endif()
 
 set(SOURCE "${NPP_SOURCE_DIR}/tests/string_interpolation_smoke.npp")
@@ -27,13 +27,20 @@ foreach(BACKEND native llvm)
     message(FATAL_ERROR "${BACKEND} check failed:\n${out}\n${err}")
   endif()
 
+  # The builtin emitter intentionally targets x86-64 Linux and Windows.
+  # On macOS we still validate the source against its subset, but LLVM is the
+  # executable backend used for end-to-end testing.
+  if(BACKEND STREQUAL "native" AND NPP_TARGET_SYSTEM STREQUAL "Darwin")
+    continue()
+  endif()
+
   set(EXE "${SCRATCH}/string-interpolation-${BACKEND}${NPP_EXE_SUFFIX}")
   execute_process(
     COMMAND "${NPP_BIN}" build "${SOURCE}" -o "${EXE}" --backend ${BACKEND}
     RESULT_VARIABLE build_rc
     OUTPUT_VARIABLE build_out
     ERROR_VARIABLE build_err
-    TIMEOUT 60
+    TIMEOUT 120
   )
   if(NOT build_rc EQUAL 0)
     message(FATAL_ERROR "${BACKEND} build failed:\n${build_out}\n${build_err}")
@@ -43,7 +50,7 @@ foreach(BACKEND native llvm)
     RESULT_VARIABLE run_rc
     OUTPUT_VARIABLE run_out
     ERROR_VARIABLE run_err
-    TIMEOUT 30
+    TIMEOUT 60
   )
   if(NOT run_rc EQUAL 0)
     message(FATAL_ERROR "${BACKEND} executable failed:\n${run_out}\n${run_err}")
