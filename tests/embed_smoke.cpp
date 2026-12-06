@@ -63,6 +63,14 @@ int main() {
         std::printf("invalid value kind was not rejected\n");
         return 1;
     }
+    NppValue invalid_string{};
+    invalid_string.kind = NPP_STR;
+    invalid_string.s = nullptr;
+    if (npp_embed_call(vm, "echo", &invalid_string, 1, nullptr) == 0 ||
+        std::strstr(npp_embed_error(vm), "non-null string pointer") == nullptr) {
+        std::printf("null NPP_STR was not rejected\n");
+        return 1;
+    }
     NppValue greeting{};
     if (npp_embed_call(vm, "greeting", nullptr, 0, &greeting) != 0 ||
         greeting.kind != NPP_STR || std::strcmp(greeting.s, "hello") != 0) {
