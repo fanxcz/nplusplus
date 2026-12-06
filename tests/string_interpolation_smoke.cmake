@@ -9,6 +9,13 @@ set(SCRATCH "${CMAKE_BINARY_DIR}/string-interpolation-smoke")
 file(REMOVE_RECURSE "${SCRATCH}")
 file(MAKE_DIRECTORY "${SCRATCH}")
 
+get_filename_component(NPP_BIN_NAME "${NPP_BIN}" NAME)
+if(NPP_BIN_NAME MATCHES "\\.exe$")
+  set(NPP_EXE_SUFFIX ".exe")
+else()
+  set(NPP_EXE_SUFFIX "")
+endif()
+
 foreach(BACKEND native llvm)
   execute_process(
     COMMAND "${NPP_BIN}" check "${SOURCE}" --backend ${BACKEND}
@@ -20,7 +27,7 @@ foreach(BACKEND native llvm)
     message(FATAL_ERROR "${BACKEND} check failed:\n${out}\n${err}")
   endif()
 
-  set(EXE "${SCRATCH}/string-interpolation-${BACKEND}${CMAKE_EXECUTABLE_SUFFIX}")
+  set(EXE "${SCRATCH}/string-interpolation-${BACKEND}${NPP_EXE_SUFFIX}")
   execute_process(
     COMMAND "${NPP_BIN}" build "${SOURCE}" -o "${EXE}" --backend ${BACKEND}
     RESULT_VARIABLE build_rc
