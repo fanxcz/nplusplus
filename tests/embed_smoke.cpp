@@ -24,7 +24,8 @@ int main() {
     const char* src = "extern \"C\" fn mul(a: i64, b: i64) -> i64;\n"
                       "fn add(a: i64, b: i64) -> i64 { return a + b }\n"
                       "fn use_mul(a: i64, b: i64) -> i64 { return mul(a, b) }\n"
-                      "fn greeting() -> string { return \"hello\" }\n";
+                      "fn greeting() -> string { return \"hello\" }\n"
+                      "fn echo(value: string) -> string { return value }\n";
 
     if (npp_embed_load(vm, src) != 0) {
         std::printf("load failed: %s\n", npp_embed_error(vm));
@@ -57,6 +58,16 @@ int main() {
     if (npp_embed_call(vm, "greeting", nullptr, 0, &greeting) != 0 ||
         greeting.kind != NPP_STR || std::strcmp(greeting.s, "hello") != 0) {
         std::printf("string result failed: %s\n", npp_embed_error(vm));
+        return 1;
+    }
+
+    NppValue echo_arg{};
+    echo_arg.kind = NPP_STR;
+    echo_arg.s = greeting.s;
+    NppValue echoed{};
+    if (npp_embed_call(vm, "echo", &echo_arg, 1, &echoed) != 0 ||
+        echoed.kind != NPP_STR || std::strcmp(echoed.s, "hello") != 0) {
+        std::printf("previous result string argument failed: %s\n", npp_embed_error(vm));
         return 1;
     }
 
