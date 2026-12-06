@@ -49,8 +49,9 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         heading = new TextView(this);
-        heading.setText(getString(R.string.app_name));
-        setTitle(getString(R.string.app_name));
+        String appLabel = getApplicationInfo().loadLabel(getPackageManager()).toString();
+        heading.setText(appLabel);
+        setTitle(appLabel);
         heading.setTextSize(26);
         heading.setTextColor(Color.WHITE);
         content.addView(heading, new LinearLayout.LayoutParams(

@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         applicationId = "com.nplusplus.$mobilePackageSuffix"
-        resValue("string", "app_name", mobileAppName)
+        manifestPlaceholders["appLabel"] = mobileAppName
         minSdk = 24
         targetSdk = 36
         versionCode = 1

@@ -90,7 +90,7 @@ Available functions:
 - `mobile_add_input(id, hint)`
 - `mobile_set_text(id, text)`
 
-Each generated project derives a distinct Android application ID from its project directory name; edit `applicationId` in `app/build.gradle.kts` to publish under your own reverse-DNS identifier. View IDs are application-defined unique `i64` values. Define
+Each generated project derives a distinct Android application ID and launcher label from its project directory name; edit `applicationId` in `app/build.gradle.kts` to publish under your own reverse-DNS identifier. View IDs are application-defined unique `i64` values. Define
 `fn mobile_on_click(id: i64)` to receive button taps and
 `fn mobile_on_text_changed(id: i64, value: string)` to receive text input changes. The callback value is copied into the N++ managed string allocator and can safely be retained by N++ code. Programmatic `mobile_set_text` updates on an input do not echo a second text-change event.
 Optional `fn mobile_on_pause()` and `fn mobile_on_resume()` callbacks are called
