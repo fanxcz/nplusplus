@@ -146,7 +146,10 @@ namespace npp {
 
             seedAssets(dir);
 
-            std::ofstream(dir / ".gitignore") << "build/\n*.ll\n*.o\n.cache/\n";
+            std::ofstream ignore(dir / ".gitignore");
+            ignore << "build/\n*.ll\n*.o\n.cache/\n";
+            if (templ == "android")
+                ignore << ".gradle/\nlocal.properties\n.cxx/\napp/build/\napp/.cxx/\n";
 
             std::ofstream readme(dir / "README.md");
             readme << "# " << (name.empty() ? dir.filename().string() : name) << "\n\n"
@@ -155,7 +158,7 @@ namespace npp {
                 readme << "Build debug APK: gradle --no-daemon :app:assembleDebug\n"
                        << "Check N++ source: npp check\n"
                        << "Install APK: adb install -r app/build/outputs/apk/debug/app-debug.apk\n"
-                       << "See docs/templates/android.md for setup.\n";
+                       << "See https://github.com/fanxcz/nplusplus/blob/main/docs/templates/android.md for setup.\n";
             } else {
                 readme << "Build: npp build\n"
                        << "Run: npp run\n"
