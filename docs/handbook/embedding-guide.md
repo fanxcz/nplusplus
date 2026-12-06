@@ -103,7 +103,7 @@ Loading does not execute `main`. The example calls it explicitly to show that an
 
 ## Values and host functions
 
-`NppValue` has four fields: `int kind`, `long long i`, `double f` and `const char* s`. The `kind` is one of `NPP_VOID`, `NPP_I64`, `NPP_F64`, `NPP_BOOL` or `NPP_STR`. A boolean uses `i` with 0 for false; a string uses `s` as a NUL-terminated byte sequence. Structs, arrays, slices and pointers cannot cross this API, so keep aggregate state on the host side and pass small handles as `i64` values.
+`NppValue` has four fields: `int kind`, `long long i`, `double f` and `const char* s`. The `kind` is one of `NPP_VOID`, `NPP_I64`, `NPP_F64`, `NPP_BOOL` or `NPP_STR`. A boolean uses `i` with 0 for false; a string uses `s` as a NUL-terminated byte sequence. An unknown `kind` is rejected by `npp_embed_call` rather than silently converted to void. Structs, arrays, slices and pointers cannot cross this API, so keep aggregate state on the host side and pass small handles as `i64` values.
 
 A native function has the signature `NppValue (*NppNativeFn)(NppValue* args, int argc, void* user)`. The `user` pointer comes from the fourth argument to `npp_embed_register`, which lets one C function serve several objects. Registering a name overwrites an earlier registration with that name. Registration works before or after `load`; after a load it is applied to the current interpreter as well as kept for future reloads.
 
