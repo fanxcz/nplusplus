@@ -17,15 +17,16 @@ gradle --no-daemon :app:assembleDebug
 Requirements:
 
 - N++ compiler available as `npp` on PATH (or set `NPP_COMPILER` to its path).
-- Android SDK platform 37.0 and build-tools 37.0.0.
+- Android SDK platform 37.0 and build-tools 36.0.0.
 - Android NDK 28.2.13676358 and CMake 3.22.1, installed through Android Studio's SDK Manager.
-- JDK 17 and Gradle 9.8.2. The template pins Android Gradle Plugin 9.6.0.
+- JDK 17 and Gradle 9.6.0. The template pins Android Gradle Plugin 9.5.0.
 - N++ runtime sources. Set `NPP_RUNTIME_DIR` to the directory containing
   `runtime.cpp` and `core/prelude.inc` when it is not next to the compiler's
   installed runtime layout.
 
-The Android Gradle Plugin version used in the template requires Gradle 9.8.2,
-JDK 17 and supports compile SDK 37.0 (`compileSdk = 37` and `compileSdkMinor = 0`). The NDK target triple has an API suffix;
+Android Gradle Plugin 9.5.0 supports API 37.0 and requires Gradle 9.6.0,
+Build Tools 36.0.0, NDK 28.2.13676358 and JDK 17. The Gradle DSL uses
+`compileSdk = 37` and `compileSdkMinor = 0` for Android SDK platform 37.0. The NDK target triple has an API suffix;
 the template targets `aarch64-linux-android24` to match its minimum SDK.
 
 For a compiler built from the N++ source checkout on Linux:
