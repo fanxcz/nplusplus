@@ -7,6 +7,7 @@
 
 #include <exception>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -34,7 +35,7 @@ namespace {
         case NPP_STR:
             return npp::interp::Value::str(v.s ? v.s : "");
         default:
-            return npp::interp::Value::void_();
+            throw std::invalid_argument("invalid NppValue kind");
         }
     }
 
