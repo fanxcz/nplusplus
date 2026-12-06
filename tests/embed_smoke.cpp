@@ -46,6 +46,13 @@ int main() {
         std::printf("negative argument count was not rejected\n");
         return 1;
     }
+    NppValue invalid{};
+    invalid.kind = 99;
+    if (npp_embed_call(vm, "add", &invalid, 1, nullptr) == 0 ||
+        std::strstr(npp_embed_error(vm), "invalid NppValue kind") == nullptr) {
+        std::printf("invalid value kind was not rejected\n");
+        return 1;
+    }
     NppValue greeting{};
     if (npp_embed_call(vm, "greeting", nullptr, 0, &greeting) != 0 ||
         greeting.kind != NPP_STR || std::strcmp(greeting.s, "hello") != 0) {
