@@ -127,7 +127,7 @@ The embedded interpreter does not read the clock or generate random numbers on i
 
 `npp_embed_reload(vm, source)` re-runs the same rebuild path as `load`: it replaces the program and creates a fresh interpreter, then reapplies registered native functions and the budget. It does not migrate global variables or local interpreter state. A reload while a script is between calls is safe in the sense that the old call has already finished, but any state you want to preserve must live in the host and be passed back in through arguments.
 
-A failed reload leaves the active program and interpreter unchanged: the replacement is parsed, analyzed, constructed and populated with registered host functions before it is committed. Check the return value and read the diagnostic, then continue using the previous script. Keep the previous source on the host side as well if you need to retry or persist it. Do not hold pointers to strings returned before the reload; copy them into host memory first.
+A failed reload leaves the active program and interpreter unchanged: the replacement is parsed, analyzed, constructed and populated with registered host functions before it is committed. Check the return value and read the diagnostic, then continue using the previous script. Keep the previous source on the host side as well if you need to retry or persist it. A string result remains owned by the VM until the next `npp_embed_call` or `npp_embed_free`, including across a reload; copy it into host memory if it must survive a later call.
 
 ## Multiple VMs
 
