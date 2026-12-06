@@ -236,7 +236,8 @@ Java_com_nplusplus_mobile_MainActivity_nativeStart(JNIEnv* env, jobject activity
 
     if (!set_title || !set_background || !add_text || !add_button || !add_input || !set_text) {
         report_and_clear_exception(env, "looking up Android UI methods");
-        __android_log_print(ANDROID_LOG_ERROR, kTag, "Android Activity is missing an N++ UI method");
+        __android_log_print(ANDROID_LOG_ERROR, kTag,
+                            "Android Activity is missing an N++ UI method");
         return;
     }
 

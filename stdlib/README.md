@@ -20,7 +20,7 @@ The stdlib/ directory contains N++ modules imported by source files. A module fi
 | audio2d | Sound and tone helpers over the native audio runtime |
 | base64 | Strict UTF-8 text Base64 encoding and decoding helpers |
 | camera2d | 2D camera transforms and bounds helpers |
-- `mobile.npp`: experimental Android UI host API; available only in projects created with `--template android`.
+| mobile | Experimental Android UI bridge (labels, buttons and text inputs); available only in `--template android` projects |
 | collections | Collection/list utility functions |
 | compress | Optional zlib/GZIP compression for UTF-8 text (LLVM runtime) |
 | collision2d | 2D overlap and movement collision helpers |

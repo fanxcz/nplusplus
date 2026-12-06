@@ -91,8 +91,8 @@ Available functions:
 
 View IDs are application-defined `i64` values. Define
 `fn mobile_on_click(id: i64)` to receive button taps and
-`fn mobile_on_text_changed(id: i64, value: string)` to receive text input changes. Optional
-`fn mobile_on_pause()` and `fn mobile_on_resume()` callbacks are called
+`fn mobile_on_text_changed(id: i64, value: string)` to receive text input changes.
+Optional `fn mobile_on_pause()` and `fn mobile_on_resume()` callbacks are called
 when Android backgrounds or foregrounds the Activity.
 
 ## How the Android build works

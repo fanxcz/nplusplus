@@ -37,5 +37,8 @@ endif()
 if(NOT ir_text MATCHES "define i64 @main\\(")
   message(FATAL_ERROR "N++ Android main entry point was not generated")
 endif()
+if(NOT ir_text MATCHES "define void @mobile_on_text_changed\\(i64, ptr")
+  message(FATAL_ERROR "N++ text-change callback was not emitted")
+endif()
 
 message(STATUS "N++ Android ARM64 LLVM target smoke test: PASS")
