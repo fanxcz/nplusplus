@@ -75,6 +75,15 @@ int main() {
     assert(as_i64(vm.call("add", args)) == 43);
     assert(as_i64(vm.call("use_mul", args)) == 440);
 
+    bool caught_failed_reload = false;
+    try {
+        vm.reload("fn add() -> i64 { return \"bad\" }");
+    } catch (const Error&) {
+        caught_failed_reload = true;
+    }
+    assert(caught_failed_reload);
+    assert(as_i64(vm.call("add", args)) == 43);
+
     vm.set_budget(1);
     bool caught_budget = false;
     try {
