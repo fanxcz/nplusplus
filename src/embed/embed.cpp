@@ -58,9 +58,11 @@ namespace {
             out.kind = NPP_STR;
             out.s = v.s.c_str();
             break;
-        default:
+        case npp::interp::Value::Kind::Void:
             out.kind = NPP_VOID;
             break;
+        default:
+            throw std::invalid_argument("unsupported N++ value kind at the C embedding boundary");
         }
         return out;
     }
