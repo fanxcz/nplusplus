@@ -120,7 +120,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ~~~
 
 Application logic and the initial screen are written in N++ using
-`import std.mobile` for labels, buttons and text inputs; the template supplies
+`import std.mobile` for labels, buttons, text inputs and callbacks; the template supplies
 the Android Activity, JNI bridge and Gradle/NDK packaging. See [the Android guide](docs/templates/android.md)
 for toolchain requirements and API details. This is currently an experimental
 Android-only target; it is not iOS support and has not yet been device-tested.

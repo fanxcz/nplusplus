@@ -5,6 +5,7 @@ fn main() {
     mobile_set_title("N++ Mobile")
     mobile_set_background(18, 24, 38)
     mobile_add_text(1, "Hello from N++")
+    mobile_add_input(20, "Your message")
     mobile_add_button(10, "Tap me")
     mobile_add_text(2, "Waiting for a touch...")
 }
@@ -12,5 +13,11 @@ fn main() {
 fn mobile_on_click(id: i64) {
     if id == 10 {
         mobile_set_text(2, "Button callback handled in N++")
+    }
+}
+
+fn mobile_on_text_changed(id: i64, value: string) {
+    if id == 20 {
+        mobile_set_text(2, "You typed: " + value)
     }
 }
