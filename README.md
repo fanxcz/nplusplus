@@ -133,7 +133,7 @@ Android-only target; it is not iOS support and has not yet been device-tested.
 | Linux x86-64 | CI build and tests | Linux x86-64 ELF subset | LLVM path requires a compatible configured compiler; Linux x64 release archives are provided when attached to a release |
 | macOS CI hosts | Compiler build and tests | No built-in macOS emitter | LLVM/Clang can be used where the installed SDK and linker support the target; check the current release assets for packaged binaries |
 | Linux / Windows ARM64 | Not a first-class tested host in the current CI matrix | No ARM64 built-in emitter | Requires target-specific LLVM toolchain and runtime verification |
-| Android ARM64 | Experimental `android` project template; APK packaging is checked by a dedicated CI workflow | No | Gradle/NDK builds an `arm64-v8a` APK; no device/emulator UI test yet |
+| Android ARM64 | Experimental `android` project template; dedicated APK workflow added (result pending) | No | Gradle/NDK is configured to build an `arm64-v8a` APK; no device/emulator UI test yet |
 | iOS | Not a first-class tested target | No | No complete supported export/runtime package |
 | WebAssembly / WASI | Not a first-class tested target | No | No complete supported export/runtime package |
 

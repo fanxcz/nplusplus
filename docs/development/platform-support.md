@@ -32,7 +32,7 @@ and their absence never disables window or rendering features.
 |---|---|
 | Graphics, audio, and graphics-related runtime APIs | SDL2 and its optional companion libraries must be found and linked for corresponding features. The build can otherwise complete with those features unavailable. `.github/workflows/sdl.yml` builds with SDL2 on all three CI hosts and runs `npp_sdl_runtime_smoke` with dummy video/audio drivers. |
 | Windows GUI applications | Current downloadable N++ binaries are Windows x64 artifacts. Their dependency and packaging requirements are separate from the compiler's CI build matrix. |
-| Android arm64 (`aarch64-android`) | Experimental Android project template builds an `arm64-v8a` APK using LLVM IR, NDK and Gradle; minimum API 24. CI verifies APK packaging, but no emulator/device UI test is configured yet. iOS is not supported. |
+| Android arm64 (`aarch64-android`) | Experimental Android project template targets an `arm64-v8a` APK using LLVM IR, NDK and Gradle; minimum API 24. A dedicated CI workflow is configured to verify packaging (latest run pending); no emulator/device UI test is configured yet. iOS is not supported. |
 | WebAssembly | Not a first-class release target; it needs a WASI runtime/ABI and dedicated CI before being advertised as supported. |
 | Other CPU architectures | The built-in executable emitter is x86-64-specific. Do not infer ARM64 desktop support from LLVM IR generation. |
 

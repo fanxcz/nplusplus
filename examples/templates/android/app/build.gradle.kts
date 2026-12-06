@@ -10,14 +10,13 @@ val nppRuntimePath = providers.gradleProperty("nppRuntimeDir")
     .orNull
 
 val mobileAppName = rootProject.name
-val sanitizedPackageSuffix = mobileAppName.lowercase()
-    .replace(Regex("[^a-z0-9]+"), ".")
-    .trim('.')
-val mobilePackageSuffix = when {
-    sanitizedPackageSuffix.isBlank() -> "app"
-    sanitizedPackageSuffix.first().isLetter() -> sanitizedPackageSuffix
-    else -> "app.$sanitizedPackageSuffix"
-}
+val mobilePackageSuffix = mobileAppName.lowercase()
+    .split(Regex("[^a-z0-9]+"))
+    .filter { it.isNotBlank() }
+    .joinToString(".") { segment ->
+        if (segment.first().isLetter()) segment else "app$segment"
+    }
+    .ifBlank { "app" }
 
 android {
     namespace = "com.nplusplus.mobile"
