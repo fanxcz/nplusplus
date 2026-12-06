@@ -1,4 +1,4 @@
-#if defined(__linux__) && !defined(_GNU_SOURCE)
+#if (defined(__linux__) || defined(__ANDROID__)) && !defined(_GNU_SOURCE)
 #define _GNU_SOURCE
 #endif
 #include <algorithm>
@@ -28,7 +28,7 @@
 #if defined(_WIN32)
 #include <winternl.h>
 #endif
-#if defined(__APPLE__) || defined(__linux__)
+#if defined(__APPLE__) || defined(__linux__) || defined(__ANDROID__)
 #include <pthread.h>
 #endif
 #if defined(__APPLE__)

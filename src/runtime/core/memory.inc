@@ -22,7 +22,7 @@
         return tib ? reinterpret_cast<uintptr_t>(tib->StackBase) : 0;
 #elif defined(__APPLE__)
         return reinterpret_cast<uintptr_t>(pthread_get_stackaddr_np(pthread_self()));
-#elif defined(__linux__)
+#elif defined(__linux__) || defined(__ANDROID__)
         pthread_attr_t attr;
         if (pthread_getattr_np(pthread_self(), &attr) != 0)
             return 0;
