@@ -1,6 +1,6 @@
 # Debugging
 
-This page documents workflows supported by the current N++ compiler. N++ does not yet provide a source-level debugger protocol, source maps, or the language/runtime features shown in some generic debugging examples (such as string interpolation, `eprintln`, assertion macros, or `file!`/`line!` macros).
+This page documents workflows supported by the current N++ compiler. N++ does not yet provide a source-level debugger protocol, source maps, `eprintln`, assertion macros, or `file!`/`line!` macros.
 
 ## Diagnose a source file
 
@@ -26,13 +26,13 @@ The native backend emits PE/ELF machine code directly and does not produce LLVM 
 
 ## Print-based debugging
 
-Use ordinary `print` calls and string concatenation:
+Use `print`, string concatenation, and `${expression}` interpolation:
 
 ```npp
 fn calculate(value: i64) -> i64 {
-    print("calculate input = " + value)
+    print("calculate input = ${value}")
     let result = value * 2
-    print("calculate result = " + result)
+    print("calculate result = ${result}")
     return result
 }
 
@@ -42,7 +42,7 @@ fn main() {
 }
 ```
 
-N++ automatically converts `i64`, `f64`, and `bool` values to strings when concatenated with a string. There is no general-purpose format-string interpolation.
+N++ converts `i64`, `f64`, and `bool` values to strings when concatenated with a string. The explicit `${expression}` form embeds an expression in a string. printf-style format specifiers are not implemented.
 
 ## Native debugger
 
