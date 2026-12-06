@@ -10,6 +10,12 @@ static NppValue native_mul(NppValue* args, int argc, void*) {
     return out;
 }
 
+static NppValue native_void(NppValue*, int, void*) {
+    NppValue out{};
+    out.kind = NPP_VOID;
+    return out;
+}
+
 int main() {
     if (npp_embed_load(nullptr, "fn main() {}") == 0) {
         std::printf("null VM load unexpectedly succeeded\n");
@@ -26,7 +32,9 @@ int main() {
                       "fn use_mul(a: i64, b: i64) -> i64 { return mul(a, b) }\n"
                       "fn greeting() -> string { return \"hello\" }\n"
                       "fn echo(value: string) -> string { return value }\n"
-                      "fn make_array() { return [1, 2, 3] }\n";
+                      "fn make_array() { return [1, 2, 3] }\n"
+                      "extern \"C\" fn no_op() -> void;\n"
+                      "fn invoke_no_op() { no_op() }\n";
 
     if (npp_embed_load(vm, src) != 0) {
         std::printf("load failed: %s\n", npp_embed_error(vm));
@@ -89,6 +97,11 @@ int main() {
     }
 
     npp_embed_register(vm, "mul", native_mul, nullptr);
+    npp_embed_register(vm, "no_op", native_void, nullptr);
+    if (npp_embed_call(vm, "invoke_no_op", nullptr, 0, nullptr) != 0) {
+        std::printf("NPP_VOID host callback failed: %s\\n", npp_embed_error(vm));
+        return 1;
+    }
 
     NppValue args[2]{};
     args[0].kind = NPP_I64;
