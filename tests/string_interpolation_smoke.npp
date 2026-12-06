@@ -17,7 +17,7 @@ fn main() {
     let json = "{\"name\":\"N++\",\"count\":42}"
     if json != "{\"name\":\"N++\",\"count\":42}" { return }
     if "cost $5" != "cost $5" { return }
-    let literal_marker = "\\${score}"
+    let literal_marker = "\${score}"
     if literal_marker != "$" + "{" + "score}" { return }
     if "unicode \u{00A9} ${score}" != "unicode © 42" { return }
     print("N++ string interpolation: PASS")
