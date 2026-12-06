@@ -152,7 +152,8 @@ namespace npp {
         // the destructor; copy is deleted and move transfers ownership.
         class Vm {
         public:
-            Vm() : vm_(npp_embed_new()), state_(std::make_shared<detail::State>()) {
+            Vm() : vm_(nullptr), state_(std::make_shared<detail::State>()) {
+                vm_ = npp_embed_new();
                 if (!vm_)
                     throw Error("npp_embed_new failed to allocate a VM");
             }
