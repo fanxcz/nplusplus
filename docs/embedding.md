@@ -1,6 +1,6 @@
 # Встраивание
 
-N++ можно встроить в игру как скриптовый язык. C API живёт в `src/embed/npp_embed.h`, statically линкуется через target `npp_embed` и не тянет LLVM.
+N++ можно встроить в игру как скриптовый язык. C API живёт в `src/embed/npp_embed.h`, статически линкуется через target `npp_embed` и не тянет LLVM.
 
 ## Минимальный хост
 
