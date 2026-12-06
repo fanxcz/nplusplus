@@ -65,7 +65,7 @@ The built-in emitter is not a cross-platform backend: it currently emits x86-64 
 
 ## Language at a glance
 
-The current compiler front end and semantic analyzer include fixed-width integer and floating-point types, bool, string, pointers, fixed arrays, slices, structs, enums, generic function templates, imports, and explicit function signatures. Control flow includes if, while, range and collection for loops, break, continue, return, defer, and match.
+The current compiler front end and semantic analyzer include fixed-width integer and floating-point types, bool, string, pointers, fixed arrays, slices, structs, enums, generic function templates, imports, and explicit function signatures. Control flow includes if, while, range and collection for loops, break, continue, return, defer, and match. String literals support interpolation with `${expression}`; ordinary braces stay literal, so JSON and template strings need no brace escaping.
 
 The standard type checker enforces declared types, mutability, function signatures, and supported match exhaustiveness rules. This is not a Rust-style ownership system: N++ does not promise general memory safety. Read the memory model and defined behavior before relying on pointer or lifetime behavior.
 
