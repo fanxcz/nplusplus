@@ -76,7 +76,7 @@ Expressions can call functions, use operators and index arrays. An unterminated 
 
 ### String escapes and Unicode
 
-String literals support the common escapes `\n`, `\t`, `\r`, `\\`, and `\"`. Use `\u{HEX}` to include a Unicode scalar as UTF-8:
+String literals support the common escapes `\n`, `\t`, `\r`, `\\`, `\"`, and `\$`. Use `\$` before `{` to write a literal `${` marker, as in `"\${name}"`. Use `\u{HEX}` to include a Unicode scalar as UTF-8:
 
 ```npp
 fn main() {
