@@ -23,7 +23,8 @@ int main() {
     }
     const char* src = "extern \"C\" fn mul(a: i64, b: i64) -> i64;\n"
                       "fn add(a: i64, b: i64) -> i64 { return a + b }\n"
-                      "fn use_mul(a: i64, b: i64) -> i64 { return mul(a, b) }\n";
+                      "fn use_mul(a: i64, b: i64) -> i64 { return mul(a, b) }\n"
+                      "fn greeting() -> string { return \"hello\" }\n";
 
     if (npp_embed_load(vm, src) != 0) {
         std::printf("load failed: %s\n", npp_embed_error(vm));
@@ -45,6 +46,13 @@ int main() {
         std::printf("negative argument count was not rejected\n");
         return 1;
     }
+    NppValue greeting{};
+    if (npp_embed_call(vm, "greeting", nullptr, 0, &greeting) != 0 ||
+        greeting.kind != NPP_STR || std::strcmp(greeting.s, "hello") != 0) {
+        std::printf("string result failed: %s\n", npp_embed_error(vm));
+        return 1;
+    }
+
     npp_embed_register(vm, "mul", native_mul, nullptr);
 
     NppValue args[2]{};
