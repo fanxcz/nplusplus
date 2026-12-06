@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - String interpolation: `${expression}` inside a string literal is lowered to
   concatenation, reusing the existing string/number/bool coercion. Ordinary
   braces remain literal, preserving JSON objects and Unicode escape syntax;
-  all backends and both runtime modes share the same result.
+  use `\$` to write the interpolation marker literally.
 - Trailing default parameter values (`fn f(a: i64, b: i64 = 5)`). Omitted
   arguments are filled with cloned default expressions during semantic
   analysis, so the interpreter, VM, LLVM and native backends share one
