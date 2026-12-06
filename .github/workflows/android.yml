@@ -62,8 +62,14 @@ jobs:
           unzip -p "$APK" lib/arm64-v8a/libnppmobile.so > "$SO"
           readelf -h "$SO" | grep -Eq "Machine:.*AArch64"
           SYMBOLS="$(nm -D --defined-only "$SO" | awk '{print $NF}')"
-          printf '%s\n' "$SYMBOLS" | grep -Fxq "JNI_OnLoad"
-          printf '%s\n' "$SYMBOLS" | grep -Fxq "Java_com_nplusplus_mobile_MainActivity_nativeStart"
-          printf '%s\n' "$SYMBOLS" | grep -Fxq "npp_mobile_set_title"
-          printf '%s\n' "$SYMBOLS" | grep -Fxq "main"
-          printf '%s\n' "$SYMBOLS" | grep -Fxq "mobile_on_text_changed"
+          for symbol in \
+            JNI_OnLoad \
+            Java_com_nplusplus_mobile_MainActivity_nativeStart \
+            npp_mobile_set_title \
+            main \
+            mobile_on_text_changed; do
+            if ! grep -Fxq "$symbol" <<< "$SYMBOLS"; then
+              echo "Required Android shared-library export is missing: $symbol"
+              exit 1
+            fi
+          done
