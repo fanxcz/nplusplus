@@ -80,4 +80,22 @@ foreach(MODE "" "--vm")
   endif()
 endforeach()
 
+# An unterminated interpolation marker must fail deterministically with a
+# lexer diagnostic rather than being accepted as an ordinary string.
+set(INVALID_SOURCE "${SCRATCH}/unterminated-interpolation.npp")
+file(WRITE "${INVALID_SOURCE}" [=[fn main() { print("value ${unfinished") }]=])
+execute_process(
+  COMMAND "${NPP_BIN}" check "${INVALID_SOURCE}"
+  RESULT_VARIABLE invalid_rc
+  OUTPUT_VARIABLE invalid_out
+  ERROR_VARIABLE invalid_err
+  TIMEOUT 30
+)
+if(invalid_rc EQUAL 0)
+  message(FATAL_ERROR "unterminated interpolation was unexpectedly accepted")
+endif()
+if(NOT "${invalid_out}\n${invalid_err}" MATCHES "unterminated string interpolation")
+  message(FATAL_ERROR "unterminated interpolation did not produce the expected lexer diagnostic:\n${invalid_out}\n${invalid_err}")
+endif()
+
 message(STATUS "N++ string interpolation: PASS")
