@@ -17,6 +17,10 @@ int main() {
     }
 
     NppEmbed* vm = npp_embed_new();
+    if (!vm) {
+        std::printf("VM allocation failed\n");
+        return 1;
+    }
     const char* src = "extern \"C\" fn mul(a: i64, b: i64) -> i64;\n"
                       "fn add(a: i64, b: i64) -> i64 { return a + b }\n"
                       "fn use_mul(a: i64, b: i64) -> i64 { return mul(a, b) }\n";
