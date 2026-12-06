@@ -6,7 +6,7 @@
 #include "semantic/semantic.hpp"
 
 #include <exception>
-#include <list>
+#include <memory>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -16,7 +16,7 @@
 struct NppEmbed {
     npp::Program program;
     std::unique_ptr<npp::interp::Interp> interp;
-    std::list<std::string> strings;
+    std::string last_result;
     std::unordered_map<std::string, std::pair<NppNativeFn, void*>> natives;
     std::string error;
     unsigned long long budget = 0;
@@ -159,12 +159,16 @@ int npp_embed_call(NppEmbed* vm, const char* name, NppValue* args, int argc, Npp
         values.reserve(static_cast<std::size_t>(argc > 0 ? argc : 0));
         for (int i = 0; i < argc; ++i)
             values.push_back(from_c(args[i]));
+
+        // Copy input strings above before invalidating the previous result. This
+        // lets hosts pass the previous call's returned string as the next input.
+        vm->last_result.clear();
         npp::interp::Value result = vm->interp->call_named(name, values);
         if (out) {
             NppValue converted = to_c(result);
             if (converted.kind == NPP_STR) {
-                vm->strings.push_back(result.s);
-                converted.s = vm->strings.back().c_str();
+                vm->last_result = result.s;
+                converted.s = vm->last_result.c_str();
             }
             *out = converted;
         }
