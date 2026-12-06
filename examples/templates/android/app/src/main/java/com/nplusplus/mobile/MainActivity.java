@@ -3,9 +3,12 @@ package com.nplusplus.mobile;
 import android.app.Activity;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -25,6 +28,7 @@ public final class MainActivity extends Activity {
 
     private native void nativeStart();
     private native void nativeClick(long id);
+    private native void nativeTextChanged(long id, String value);
     private native void nativePause();
     private native void nativeResume();
     private native void nativeStop();
@@ -94,6 +98,36 @@ public final class MainActivity extends Activity {
             params.bottomMargin = dp(this, 8);
             content.addView(button, params);
             button.setOnClickListener(view -> nativeClick(id));
+        });
+    }
+
+    public void uiAddInput(long id, String hint) {
+        runOnUiThread(() -> {
+            EditText input = new EditText(this);
+            input.setSingleLine(true);
+            input.setHint(hint);
+            input.setTextColor(Color.WHITE);
+            input.setHintTextColor(Color.LTGRAY);
+            appViews.put(id, input);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.topMargin = dp(this, 8);
+            params.bottomMargin = dp(this, 8);
+            content.addView(input, params);
+            input.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence value, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence value, int start, int before, int count) {
+                    nativeTextChanged(id, value.toString());
+                }
+
+                @Override
+                public void afterTextChanged(Editable value) {
+                }
+            });
         });
     }
 

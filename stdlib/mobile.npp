@@ -3,6 +3,7 @@ extern "C" fn npp_mobile_set_title(title: string) -> void;
 extern "C" fn npp_mobile_set_background(red: i64, green: i64, blue: i64) -> void;
 extern "C" fn npp_mobile_add_text(id: i64, text: string) -> void;
 extern "C" fn npp_mobile_add_button(id: i64, text: string) -> void;
+extern "C" fn npp_mobile_add_input(id: i64, hint: string) -> void;
 extern "C" fn npp_mobile_set_text(id: i64, text: string) -> void;
 
 fn mobile_set_title(title: string) {
@@ -19,6 +20,10 @@ fn mobile_add_text(id: i64, text: string) {
 
 fn mobile_add_button(id: i64, text: string) {
     npp_mobile_add_button(id, text)
+}
+
+fn mobile_add_input(id: i64, hint: string) {
+    npp_mobile_add_input(id, hint)
 }
 
 fn mobile_set_text(id: i64, text: string) {

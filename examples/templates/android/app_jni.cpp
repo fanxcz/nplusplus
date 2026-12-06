@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace {
@@ -13,6 +14,7 @@ jmethodID g_set_title = nullptr;
 jmethodID g_set_background = nullptr;
 jmethodID g_add_text = nullptr;
 jmethodID g_add_button = nullptr;
+jmethodID g_add_input = nullptr;
 jmethodID g_set_text = nullptr;
 std::mutex g_state_mutex;
 
@@ -35,6 +37,51 @@ JNIEnv* current_env(bool& should_detach) {
 
 bool is_continuation(unsigned char value) {
     return (value & 0xc0u) == 0x80u;
+}
+
+std::string from_java_string(JNIEnv* env, jstring input) {
+    if (!input)
+        return {};
+
+    const jsize length = env->GetStringLength(input);
+    const jchar* chars = env->GetStringChars(input, nullptr);
+    if (!chars)
+        return {};
+
+    std::string utf8;
+    utf8.reserve(static_cast<std::size_t>(length) * 3u);
+    const auto append_codepoint = [&utf8](std::uint32_t cp) {
+        if (cp <= 0x7fu) {
+            utf8.push_back(static_cast<char>(cp));
+        } else if (cp <= 0x7ffu) {
+            utf8.push_back(static_cast<char>(0xc0u | (cp >> 6)));
+            utf8.push_back(static_cast<char>(0x80u | (cp & 0x3fu)));
+        } else if (cp <= 0xffffu) {
+            utf8.push_back(static_cast<char>(0xe0u | (cp >> 12)));
+            utf8.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3fu)));
+            utf8.push_back(static_cast<char>(0x80u | (cp & 0x3fu)));
+        } else {
+            utf8.push_back(static_cast<char>(0xf0u | (cp >> 18)));
+            utf8.push_back(static_cast<char>(0x80u | ((cp >> 12) & 0x3fu)));
+            utf8.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3fu)));
+            utf8.push_back(static_cast<char>(0x80u | (cp & 0x3fu)));
+        }
+    };
+
+    for (jsize i = 0; i < length; ++i) {
+        std::uint32_t cp = chars[i];
+        if (cp >= 0xd800u && cp <= 0xdbffu && i + 1 < length &&
+            chars[i + 1] >= 0xdc00u && chars[i + 1] <= 0xdfffu) {
+            cp = 0x10000u + ((cp - 0xd800u) << 10) +
+                 (static_cast<std::uint32_t>(chars[++i]) - 0xdc00u);
+        } else if (cp >= 0xd800u && cp <= 0xdfffu) {
+            cp = 0xfffdu;
+        }
+        append_codepoint(cp);
+    }
+
+    env->ReleaseStringChars(input, chars);
+    return utf8;
 }
 
 jstring to_java_string(JNIEnv* env, const char* input) {
@@ -108,6 +155,7 @@ jmethodID method_for_slot(int slot) {
     case 1: return g_add_text;
     case 2: return g_add_button;
     case 3: return g_set_text;
+    case 4: return g_add_input;
     default: return nullptr;
     }
 }
@@ -157,6 +205,7 @@ void call_id_string(int slot, std::int64_t id, const char* value) {
 
 extern "C" std::int64_t npp_mobile_app_entry() __asm__("main");
 extern "C" void mobile_on_click(std::int64_t) __attribute__((weak));
+extern "C" void mobile_on_text_changed(std::int64_t, const char*) __attribute__((weak));
 extern "C" void mobile_on_pause() __attribute__((weak));
 extern "C" void mobile_on_resume() __attribute__((weak));
 
@@ -179,11 +228,13 @@ Java_com_nplusplus_mobile_MainActivity_nativeStart(JNIEnv* env, jobject activity
         env->GetMethodID(activity_class, "uiAddText", "(JLjava/lang/String;)V");
     const jmethodID add_button =
         env->GetMethodID(activity_class, "uiAddButton", "(JLjava/lang/String;)V");
+    const jmethodID add_input =
+        env->GetMethodID(activity_class, "uiAddInput", "(JLjava/lang/String;)V");
     const jmethodID set_text =
         env->GetMethodID(activity_class, "uiSetText", "(JLjava/lang/String;)V");
     env->DeleteLocalRef(activity_class);
 
-    if (!set_title || !set_background || !add_text || !add_button || !set_text) {
+    if (!set_title || !set_background || !add_text || !add_button || !add_input || !set_text) {
         report_and_clear_exception(env, "looking up Android UI methods");
         __android_log_print(ANDROID_LOG_ERROR, kTag, "Android Activity is missing an N++ UI method");
         return;
@@ -201,6 +252,7 @@ Java_com_nplusplus_mobile_MainActivity_nativeStart(JNIEnv* env, jobject activity
         g_set_background = set_background;
         g_add_text = add_text;
         g_add_button = add_button;
+        g_add_input = add_input;
         g_set_text = set_text;
     }
 
@@ -211,6 +263,15 @@ extern "C" JNIEXPORT void JNICALL
 Java_com_nplusplus_mobile_MainActivity_nativeClick(JNIEnv*, jobject, jlong id) {
     if (mobile_on_click)
         mobile_on_click(static_cast<std::int64_t>(id));
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_nplusplus_mobile_MainActivity_nativeTextChanged(JNIEnv* env, jobject,
+                                                          jlong id, jstring value) {
+    if (!mobile_on_text_changed)
+        return;
+    const std::string text = from_java_string(env, value);
+    mobile_on_text_changed(static_cast<std::int64_t>(id), text.c_str());
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -235,6 +296,7 @@ Java_com_nplusplus_mobile_MainActivity_nativeStop(JNIEnv* env, jobject) {
     g_set_background = nullptr;
     g_add_text = nullptr;
     g_add_button = nullptr;
+    g_add_input = nullptr;
     g_set_text = nullptr;
 }
 
@@ -269,6 +331,10 @@ extern "C" void npp_mobile_add_text(std::int64_t id, const char* text) {
 
 extern "C" void npp_mobile_add_button(std::int64_t id, const char* text) {
     call_id_string(2, id, text);
+}
+
+extern "C" void npp_mobile_add_input(std::int64_t id, const char* hint) {
+    call_id_string(4, id, hint);
 }
 
 extern "C" void npp_mobile_set_text(std::int64_t id, const char* text) {

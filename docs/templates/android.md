@@ -3,7 +3,7 @@
 The Android template is the first mobile deployment target for N++. It builds a
 real Android APK for **ARM64 (`arm64-v8a`)** using the LLVM backend and Android
 NDK. This is an experimental first release: the UI bridge currently provides
-text, buttons, background color, and callbacks. It does not imply iOS support.
+text, buttons, single-line text inputs, background color, and callbacks. It does not imply iOS support.
 
 ## Create and build
 
@@ -62,6 +62,7 @@ fn main() {
     mobile_set_title("My N++ app")
     mobile_set_background(20, 28, 44)
     mobile_add_text(1, "Hello from N++")
+    mobile_add_input(20, "Your message")
     mobile_add_button(10, "Tap me")
     mobile_add_text(2, "Waiting...")
 }
@@ -69,6 +70,12 @@ fn main() {
 fn mobile_on_click(id: i64) {
     if id == 10 {
         mobile_set_text(2, "Button event handled in N++")
+    }
+}
+
+fn mobile_on_text_changed(id: i64, value: string) {
+    if id == 20 {
+        mobile_set_text(2, "You typed: " + value)
     }
 }
 ```
@@ -79,10 +86,12 @@ Available functions:
 - `mobile_set_background(red, green, blue)` using 0–255 channel values
 - `mobile_add_text(id, text)`
 - `mobile_add_button(id, text)`
+- `mobile_add_input(id, hint)`
 - `mobile_set_text(id, text)`
 
 View IDs are application-defined `i64` values. Define
-`fn mobile_on_click(id: i64)` to receive button taps. Optional
+`fn mobile_on_click(id: i64)` to receive button taps and
+`fn mobile_on_text_changed(id: i64, value: string)` to receive text input changes. Optional
 `fn mobile_on_pause()` and `fn mobile_on_resume()` callbacks are called
 when Android backgrounds or foregrounds the Activity.
 

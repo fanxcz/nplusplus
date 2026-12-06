@@ -3,8 +3,13 @@ import std.mobile
 fn main() {
     mobile_set_title("N++ Android smoke")
     mobile_add_button(1, "Tap")
+    mobile_add_input(2, "Type")
 }
 
 fn mobile_on_click(id: i64) {
     mobile_set_text(1, "clicked")
+}
+
+fn mobile_on_text_changed(id: i64, value: string) {
+    mobile_set_text(1, value)
 }
