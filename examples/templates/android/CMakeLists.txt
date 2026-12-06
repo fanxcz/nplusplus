@@ -40,7 +40,7 @@ if(NOT EXISTS "${NPP_RUNTIME_DIR}/runtime.cpp" OR
     "containing runtime.cpp and core/prelude.inc.")
 endif()
 
-get_filename_component(NPP_PROJECT_ROOT "${CMAKE_CURRENT_LIST_DIR}/../../../../" ABSOLUTE)
+set(NPP_PROJECT_ROOT "${CMAKE_CURRENT_LIST_DIR}")
 if(NOT NPP_SOURCE_FILE)
   set(NPP_SOURCE_FILE "${NPP_PROJECT_ROOT}/src/main.npp")
 endif()
@@ -65,7 +65,7 @@ add_custom_command(
 
 set_source_files_properties("${NPP_IR_FILE}" PROPERTIES
   GENERATED TRUE
-  LANGUAGE CXX
+  LANGUAGE C
   COMPILE_OPTIONS "-x;ir"
 )
 
