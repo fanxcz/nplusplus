@@ -58,7 +58,7 @@ A `${...}` segment inside a string literal is replaced by the value of the
 expression. The compiler lowers it to ordinary string concatenation with the
 existing numeric/boolean formatting, so it works on every backend. Plain
 `{` and `}` characters remain literal, which keeps JSON, templates and
-Unicode escapes such as `\\u{00A9}` compatible with ordinary strings.
+Unicode escapes such as `\u{00A9}` compatible with ordinary strings.
 
 ```npp
 fn main() {
