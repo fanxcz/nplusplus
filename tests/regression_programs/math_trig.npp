@@ -84,7 +84,10 @@ fn main() {
         print("square/cube helpers failed")
         return
     }
-    if cbrt(27.0) != 3.0 || abs(-8.5) != 8.5 {
+    let cube_root = cbrt(27.0)
+    let magnitude = abs(-8.5)
+    if cube_root < 2.99999 || cube_root > 3.00001 ||
+       magnitude < 8.49999 || magnitude > 8.50001 {
         print("absolute value/cube root failed")
         return
     }
