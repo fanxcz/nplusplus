@@ -61,7 +61,7 @@ Compiled output uses one of two backends:
 
 Use npp explain-backend file.npp to see why auto selects a backend. Use npp check file.npp --backend native to test subset compatibility without invoking the external compiler. npp doctor reports detected toolchains and installed runtime files.
 
-The built-in emitter is not a cross-platform backend: it currently emits x86-64 Windows and Linux executables. macOS compiler builds are covered by CI, but the built-in emitter has no macOS output emitter. ARM64, Android, iOS and WebAssembly must not be treated as supported release targets merely because LLVM IR can be produced.
+The built-in emitter is not a cross-platform backend: it currently emits x86-64 Windows and Linux executables. macOS compiler builds are covered by CI, but the built-in emitter has no macOS output emitter. Android now has an experimental ARM64 application template that uses LLVM IR, the Android NDK and Gradle; this is a separate APK pipeline, not support from the built-in emitter. Other ARM64 desktop targets, iOS and WebAssembly remain unverified or unsupported.
 
 ## Language at a glance
 
@@ -73,7 +73,7 @@ The Option and Result modules currently provide concrete enum-based helpers; the
 
 ## Standard library and runtime
 
-stdlib/ contains N++ modules for console and file I/O, environment and process helpers, time, strings, JSON, SQLite bindings, HTTP GET, SHA-256, math, random values, collections, UUIDs, and 2D game helpers. The exact module list and current API surface are in stdlib/README.md.
+stdlib/ contains N++ modules for console and file I/O, environment and process helpers, time, strings, JSON, SQLite bindings, HTTP GET, SHA-256, math, random values, collections, UUIDs, 2D game helpers and an experimental Android UI bridge. The exact module list and current API surface are in stdlib/README.md.
 
 Important scope notes:
 
@@ -103,8 +103,27 @@ npp self-test
 npp lsp
 ~~~
 
-npp pkg supports local vendoring and local package archives. publish does not currently upload packages to a hosted public registry. npp export stages a project binary and project resources for the configured compilation target; it does not supply finished Android, iOS, or WebAssembly export templates.
+npp pkg supports local vendoring and local package archives. publish does not currently upload packages to a hosted public registry. npp export stages a project binary and project resources for the configured compilation target; it does not package Android APKs. Use the Android project template and Gradle/NDK pipeline for Android; iOS and WebAssembly export templates are not provided.
 
+
+## Android mobile applications (experimental)
+
+Create an Android application with the N++ language and build an installable
+ARM64 APK:
+
+~~~sh
+npp new MyMobileApp --template android
+cd MyMobileApp
+npp check
+gradle --no-daemon :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+~~~
+
+Application logic and the initial screen are written in N++ using
+`import std.mobile`; the template supplies the Android Activity, JNI bridge
+and Gradle/NDK packaging. See [the Android guide](docs/templates/android.md)
+for toolchain requirements and API details. This is currently an experimental
+Android-only target; it is not iOS support and has not yet been device-tested.
 
 ## Platform status
 
@@ -114,7 +133,7 @@ npp pkg supports local vendoring and local package archives. publish does not cu
 | Linux x86-64 | CI build and tests | Linux x86-64 ELF subset | LLVM path requires a compatible configured compiler; Linux x64 release archives are provided when attached to a release |
 | macOS CI hosts | Compiler build and tests | No built-in macOS emitter | LLVM/Clang can be used where the installed SDK and linker support the target; check the current release assets for packaged binaries |
 | Linux / Windows ARM64 | Not a first-class tested host in the current CI matrix | No ARM64 built-in emitter | Requires target-specific LLVM toolchain and runtime verification |
-| Android | Not a first-class tested target | No | No complete supported export/runtime package |
+| Android ARM64 | Experimental `android` project template; APK packaging is checked by a dedicated CI workflow | No | Gradle/NDK builds an `arm64-v8a` APK; no device/emulator UI test yet |
 | iOS | Not a first-class tested target | No | No complete supported export/runtime package |
 | WebAssembly / WASI | Not a first-class tested target | No | No complete supported export/runtime package |
 

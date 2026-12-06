@@ -39,6 +39,7 @@ compiled by either backend if the rest of the program is inside its subset.
 | Standard library: option, result | Supported (pure-N++ payload enums and `match`) | Supported | Native fixture `option_result.npp` |
 | Standard library: base64, datetime, deque, map, set, uuid | Supported (pure N++) | Supported | Native parity audit |
 | Standard library: net, db, shell, audio2d, engine2d, sprite2d, ui, camera2d, tilemap_render | Not supported by the builtin native backend | Supported (LLVM) | These modules call builtins or host libraries the direct emitter does not implement |
+| Standard library: mobile | Not supported | Experimental Android template only | Native Android UI bridge through JNI; not a desktop or iOS module |
 
 Run `ctest -R npp_native_parity` (or `cmake -P tests/native_parity.cmake`) to
 regenerate `native-parity-report.txt` in the build tree. The report lists every
