@@ -131,7 +131,7 @@ A failed reload leaves the active program and interpreter unchanged: the replace
 
 ## Multiple VMs
 
-Each `NppEmbed*` holds its own program, interpreter, native function table, budget, error string and returned strings. Create one per independent script or per level, and free each one explicitly. There is no shared global state between VMs and no API for calling one VM from another. If two scripts must communicate, route the exchange through host functions with a `user` pointer that identifies the shared state. This is more work than Lua's global registry but makes ownership explicit.
+Each `NppEmbed*` holds its own program, interpreter, native function table, budget, error string and one buffer for the most recent string result. Create one per independent script or per level, and free each one explicitly. There is no shared global state between VMs and no API for calling one VM from another. If two scripts must communicate, route the exchange through host functions with a `user` pointer that identifies the shared state. This is more work than Lua's global registry but makes ownership explicit.
 
 ## Limits
 
