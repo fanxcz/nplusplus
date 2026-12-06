@@ -28,7 +28,7 @@ namespace npp {
                 return "arm64-apple-darwin";
 
             if (t == "aarch64-android")
-                return "aarch64-linux-android";
+                return "aarch64-linux-android24";
 
             if (t == "wasm32-wasi")
                 return "wasm32-wasi";
@@ -70,6 +70,13 @@ namespace npp {
             if (backend != "auto" && backend != "native" && backend != "llvm")
                 throw std::runtime_error("unknown backend: " + backend +
                                          " (expected auto|native|llvm)");
+
+            // Android apps are shared libraries inside APKs, not host executables.
+            // The Gradle/NDK template consumes the target LLVM IR and packages it.
+            if (target == "aarch64-android" && !emitIR)
+                throw std::runtime_error(
+                    "Android applications are packaged as APKs by the Gradle/NDK template; "
+                    "use npp new MyApp --template android and gradle :app:assembleDebug");
 
             // Builtin direct machine-code backend: no LLVM, Clang, assembler,
             // or linker involved. Only used for IR-independent output; with

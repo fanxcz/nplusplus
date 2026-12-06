@@ -46,7 +46,9 @@ namespace npp {
                        "  x86_64-windows: PE32+ console executable\n"
                        "  x86_64-linux:   ELF64 executable\n"
                        "  kernel:         freestanding Multiboot2 ELF64 kernel (QEMU)\n"
-                       "  native:         host default (x86-64 hosts only)\n";
+                       "  native:         host default (x86-64 hosts only)\n"
+                       "\nAndroid mobile target (LLVM + NDK + Gradle):\n"
+                       "  aarch64-android: arm64-v8a APK (API 24+, android template)\n";
 
                 return 0;
             }
@@ -73,7 +75,7 @@ namespace npp {
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
                     templ != "paint" && templ != "server" && templ != "library" && templ != "embed" &&
-                    templ != "raylib" && templ != "godot")
+                    templ != "raylib" && templ != "godot" && templ != "android")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path projectPath = fs::absolute(argv[2]);
@@ -100,7 +102,7 @@ namespace npp {
                 }
                 if (templ != "cli" && templ != "app" && templ != "game" && templ != "3d" &&
                     templ != "paint" && templ != "server" && templ != "library" && templ != "embed" &&
-                    templ != "raylib" && templ != "godot")
+                    templ != "raylib" && templ != "godot" && templ != "android")
                     throw std::runtime_error("unknown template: " + templ);
 
                 const fs::path root = fs::current_path();
