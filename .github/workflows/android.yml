@@ -1,0 +1,58 @@
+name: Android mobile target
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-arm64:
+    name: Build Android ARM64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-37 build-tools;36.0.0 cmake;3.22.1 ndk;28.2.13676358"
+
+      - name: Build host N++ compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang lld
+          cmake -S . -B build-host -G Ninja -DNPP_BUILD_TESTS=OFF
+          cmake --build build-host --target npp --parallel 2
+
+      - name: Generate Android project
+        run: ./build-host/npp new "$RUNNER_TEMP/NppAndroidCI" --template android
+
+      - name: Build debug APK with the Android NDK
+        env:
+          NPP_COMPILER: ${{ github.workspace }}/build-host/npp
+          NPP_RUNTIME_DIR: ${{ github.workspace }}/src/runtime
+        run: gradle --no-daemon -p "$RUNNER_TEMP/NppAndroidCI" :app:assembleDebug
+
+      - name: Verify APK contains the N++ ARM64 runtime
+        run: |
+          APK="$RUNNER_TEMP/NppAndroidCI/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          unzip -Z1 "$APK" | grep -Fxq "lib/arm64-v8a/libnppmobile.so"

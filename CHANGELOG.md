@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Experimental Android ARM64 app target: `npp new MyApp --template android`
+  creates a Gradle/NDK project with a Java Activity, Android text/button widgets,
+  and callbacks into N++ code. The NDK compiles target-specific LLVM IR and the
+  N++ runtime into `libnppmobile.so`; Gradle packages the APK. First ABI is
+  `arm64-v8a` (Android API 24+); iOS is not included.
 - String interpolation: `${expression}` inside a string literal is lowered to
   concatenation, reusing the existing string/number/bool coercion. Ordinary
   braces remain literal, preserving JSON objects and Unicode escape syntax;

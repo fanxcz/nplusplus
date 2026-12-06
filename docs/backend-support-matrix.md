@@ -52,7 +52,8 @@ regenerate `native-parity-report.txt` in the build tree. The report lists every
 |---|---|---|
 | `x86_64-windows` | Supported (PE32+) | Depends on configured compatible compiler/toolchain |
 | `x86_64-linux` | Supported (ELF64) | Depends on configured compatible compiler/toolchain |
-| `x86_64-macos`, `aarch64-*`, `wasm32-wasi`, `android` | Not supported by builtin emitter | Needs verification for a concrete host toolchain, target sysroot, ABI and runtime |
+| `aarch64-android` (`arm64-v8a`) | Not supported | Experimental Android application target through LLVM IR + Android NDK/Gradle template; API 24+ |
+| Other `aarch64-*`, `x86_64-macos`, `wasm32-wasi` | Not supported | Needs verification for a concrete host toolchain, target sysroot, ABI and runtime |
 
 ## Updating this table
 

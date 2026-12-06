@@ -8,7 +8,8 @@ For the project's primary desktop-application workflow, begin with **App**. It p
 
 | Template | Command | Current starting point |
 |---|---|---|
-| [App](app.md) | `npp new MyApp --template app` | Minimal native window, event loop and 2D primitives |
+| [App](app.md) | `npp new MyApp --template app` | Minimal native desktop window, event loop and 2D primitives |
+| [Android](android.md) | `npp new MyApp --template android` | Android Activity, native text/button UI, N++ callbacks and arm64 APK build |
 | [CLI](cli.md) | `npp new MyCli --template cli` | Console input and greeting |
 | [Game](game.md) | `npp new MyGame --template game` | Single-file graphical survivor game |
 | [3D](3d.md) | `npp new My3D --template 3d` | Grid and coloured cubes |
@@ -33,4 +34,4 @@ To initialize the current directory, use `npp init --template app`.
 
 ## Limitations
 
-Templates are starter files, not complete frameworks. Features such as HTTP listeners, a source-code IDE, advanced physics, scene graphs or asset pipelines are not included unless the source actually implements them. See each template source under `examples/templates/`.
+Templates are starter files, not complete frameworks. Features such as HTTP listeners, a source-code IDE, advanced physics, scene graphs or asset pipelines are not included unless the source actually implements them. The Android template is an early arm64 target; it does not yet expose camera, location, notifications, sensors or the full Android permission system. iOS is not supported. See each template source under `examples/templates/`.
