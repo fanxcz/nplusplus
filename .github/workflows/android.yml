@@ -17,16 +17,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "9.6.0"
 
@@ -53,8 +53,17 @@ jobs:
           NPP_RUNTIME_DIR: ${{ github.workspace }}/src/runtime
         run: gradle --no-daemon -p "$RUNNER_TEMP/NppAndroidCI" :app:assembleDebug
 
-      - name: Verify APK contains the N++ ARM64 runtime
+      - name: Verify APK contains the N++ ARM64 runtime and JNI exports
         run: |
           APK="$RUNNER_TEMP/NppAndroidCI/app/build/outputs/apk/debug/app-debug.apk"
+          SO="$RUNNER_TEMP/libnppmobile.so"
           test -f "$APK"
           unzip -Z1 "$APK" | grep -Fxq "lib/arm64-v8a/libnppmobile.so"
+          unzip -p "$APK" lib/arm64-v8a/libnppmobile.so > "$SO"
+          readelf -h "$SO" | grep -Eq "Machine:.*AArch64"
+          SYMBOLS="$(nm -D --defined-only "$SO" | awk '{print $NF}')"
+          printf '%s\n' "$SYMBOLS" | grep -Fxq "JNI_OnLoad"
+          printf '%s\n' "$SYMBOLS" | grep -Fxq "Java_com_nplusplus_mobile_MainActivity_nativeStart"
+          printf '%s\n' "$SYMBOLS" | grep -Fxq "npp_mobile_set_title"
+          printf '%s\n' "$SYMBOLS" | grep -Fxq "main"
+          printf '%s\n' "$SYMBOLS" | grep -Fxq "mobile_on_text_changed"
