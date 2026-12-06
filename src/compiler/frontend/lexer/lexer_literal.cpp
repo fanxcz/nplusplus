@@ -191,6 +191,9 @@ namespace npp {
                 case '"':
                     text += '"';
                     break;
+                case '$':
+                    text += '$';
+                    break;
                 // Backslash-brace escapes remain accepted for source compatibility.
                 case '{':
                     text += '{';
