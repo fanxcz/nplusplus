@@ -191,7 +191,7 @@ namespace npp {
                 case '"':
                     text += '"';
                     break;
-                // \{ and \} are literal braces and do not start interpolation.
+                // Backslash-brace escapes remain accepted for source compatibility.
                 case '{':
                     text += '{';
                     break;
