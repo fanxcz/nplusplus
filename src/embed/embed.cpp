@@ -14,7 +14,7 @@
 #include <vector>
 
 struct NppEmbed {
-    npp::Program program;
+    std::unique_ptr<npp::Program> program;
     std::unique_ptr<npp::interp::Interp> interp;
     std::string last_result;
     std::unordered_map<std::string, std::pair<NppNativeFn, void*>> natives;
@@ -87,13 +87,25 @@ namespace {
 
     bool rebuild(NppEmbed* vm, const char* source) {
         try {
-            vm->program = npp::Parser(npp::Lexer(source).tokenize()).parseProgram();
-            npp::SemanticAnalyzer().analyze(vm->program);
-            vm->interp = std::make_unique<npp::interp::Interp>(vm->program);
+            // Build the replacement away from the active VM. Interp stores a
+            // reference to Program, so both candidates need stable heap storage
+            // until the pair is swapped into the live handle.
+            auto candidate_program = std::make_unique<npp::Program>(
+                npp::Parser(npp::Lexer(source).tokenize()).parseProgram());
+            npp::SemanticAnalyzer().analyze(*candidate_program);
+
+            auto candidate_interp =
+                std::make_unique<npp::interp::Interp>(*candidate_program);
             for (const auto& [name, fn] : vm->natives)
-                vm->interp->register_native(name, adapter(fn.first, fn.second));
+                candidate_interp->register_native(name, adapter(fn.first, fn.second));
             if (vm->budget)
-                vm->interp->set_budget(static_cast<std::size_t>(vm->budget));
+                candidate_interp->set_budget(static_cast<std::size_t>(vm->budget));
+
+            // Commit only after every stage succeeds. Locals own the old
+            // interpreter and Program; destruction order keeps the AST alive
+            // until its interpreter has been destroyed.
+            vm->program.swap(candidate_program);
+            vm->interp.swap(candidate_interp);
             vm->error.clear();
             return true;
         } catch (const std::exception& e) {
