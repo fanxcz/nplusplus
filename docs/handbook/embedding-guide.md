@@ -21,7 +21,7 @@ The installed archive contains the frontend and the interpreter. There is no sep
 
 ## Lifecycle and a complete host
 
-`npp_embed_new` allocates a VM. `npp_embed_load` lexes, parses and semantically checks a source string, then builds the interpreter; it returns 0 on success and 1 on failure. `npp_embed_call` invokes a named function with an array of `NppValue` arguments. It also returns 0 on success and 1 on failure. `npp_embed_free` releases the VM, including the strings returned by earlier calls, so copy any string you need to keep.
+`npp_embed_new` allocates a VM and returns `NULL` if allocation fails. `npp_embed_load` lexes, parses and semantically checks a source string, then builds the interpreter; it returns 0 on success and 1 on failure. `npp_embed_call` invokes a named function with an array of `NppValue` arguments. It also returns 0 on success and 1 on failure. `npp_embed_free` releases the VM, including the strings returned by earlier calls, so copy any string you need to keep.
 
 The following program compiles as C. It registers a host function, loads a script, calls two functions, reloads new source and runs a second independent VM.
 
