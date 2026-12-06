@@ -34,6 +34,8 @@ namespace {
             return npp::interp::Value::boolean(v.i != 0);
         case NPP_STR:
             return npp::interp::Value::str(v.s ? v.s : "");
+        case NPP_VOID:
+            return npp::interp::Value::void_();
         default:
             throw std::invalid_argument("invalid NppValue kind");
         }
