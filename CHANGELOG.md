@@ -24,9 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Preserve ordinary brace-containing strings, JSON fragments, Unicode escapes
   and generated-code text when string interpolation is enabled.
-- Make the C embedding API reject invalid value tags and unsupported aggregate
-  returns instead of silently converting them to `void`; accept `NPP_VOID`
-  callbacks, validate argument arrays, and bound returned-string storage.
+- Make the C embedding API reject invalid value tags, null string pointers
+  and unsupported aggregate returns instead of silently converting them to
+  `void`; accept `NPP_VOID` callbacks, validate argument arrays, and bound
+  returned-string storage.
 - Make embedding reload transactional: a failed reload leaves the active
   program and interpreter intact.
 - Align headless SDL smoke-test configuration and make floating-point math
