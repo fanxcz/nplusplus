@@ -1,4 +1,4 @@
-// String interpolation is lowered to normal concatenation, so all modes agree.
+// Interpolation uses an explicit marker so JSON and ordinary braces remain literal.
 fn double(value: i64) -> i64 {
     return value * 2
 }
@@ -6,12 +6,15 @@ fn double(value: i64) -> i64 {
 fn main() {
     let score = 42
     let name = "Peter"
-    if "Score {score}" != "Score 42" { return }
-    if "{name} has {score + 8} points" != "Peter has 50 points" { return }
-    if "flag={true} pi={3.5}" != "flag=true pi=3.5" { return }
-    if "{double(score)}" != "84" { return }
-    if "{name}: {score}%" != "Peter: 42%" { return }
-    if "brace \{x\}" != "brace " + "\{" + "x" + "\}" { return }
-    if "unicode \u{00A9} {score}" != "unicode \u{00A9} 42" { return }
+    if "Score ${score}" != "Score 42" { return }
+    if "${name} has ${score + 8} points" != "Peter has 50 points" { return }
+    if "flag=${true} pi=${3.5}" != "flag=true pi=3.5" { return }
+    if "${double(score)}" != "84" { return }
+    if "${name}: ${score}%" != "Peter: 42%" { return }
+    if "plain {brace}" != "plain {brace}" { return }
+    let json = "{\"name\":\"N++\",\"count\":42}"
+    if json != "{\"name\":\"N++\",\"count\":42}" { return }
+    if "cost $5" != "cost $5" { return }
+    if "unicode \u{00A9} ${score}" != "unicode © 42" { return }
     print("N++ string interpolation: PASS")
 }
