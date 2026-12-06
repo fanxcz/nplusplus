@@ -99,7 +99,7 @@ int main() {
     npp_embed_register(vm, "mul", native_mul, nullptr);
     npp_embed_register(vm, "no_op", native_void, nullptr);
     if (npp_embed_call(vm, "invoke_no_op", nullptr, 0, nullptr) != 0) {
-        std::printf("NPP_VOID host callback failed: %s\\n", npp_embed_error(vm));
+        std::printf("NPP_VOID host callback failed: %s\n", npp_embed_error(vm));
         return 1;
     }
 
