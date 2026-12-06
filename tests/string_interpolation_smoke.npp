@@ -12,6 +12,8 @@ fn main() {
     if "${double(score)}" != "84" { return }
     if "${name}: ${score}%" != "Peter: 42%" { return }
     if "plain {brace}" != "plain {brace}" { return }
+    if "define i32 @main() {" != "define i32 @main() {" { return }
+    if "}" != "}" { return }
     let json = "{\"name\":\"N++\",\"count\":42}"
     if json != "{\"name\":\"N++\",\"count\":42}" { return }
     if "cost $5" != "cost $5" { return }
