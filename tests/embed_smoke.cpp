@@ -11,6 +11,11 @@ static NppValue native_mul(NppValue* args, int argc, void*) {
 }
 
 int main() {
+    if (npp_embed_load(nullptr, "fn main() {}") == 0) {
+        std::printf("null VM load unexpectedly succeeded\n");
+        return 1;
+    }
+
     NppEmbed* vm = npp_embed_new();
     const char* src = "extern \"C\" fn mul(a: i64, b: i64) -> i64;\n"
                       "fn add(a: i64, b: i64) -> i64 { return a + b }\n"
@@ -18,6 +23,22 @@ int main() {
 
     if (npp_embed_load(vm, src) != 0) {
         std::printf("load failed: %s\n", npp_embed_error(vm));
+        return 1;
+    }
+    if (npp_embed_load(vm, nullptr) == 0 ||
+        std::strstr(npp_embed_error(vm), "source") == nullptr) {
+        std::printf("null source was not rejected\n");
+        return 1;
+    }
+
+    if (npp_embed_call(vm, "add", nullptr, 1, nullptr) == 0 ||
+        std::strstr(npp_embed_error(vm), "argument array") == nullptr) {
+        std::printf("null argument array was not rejected\n");
+        return 1;
+    }
+    if (npp_embed_call(vm, "add", nullptr, -1, nullptr) == 0 ||
+        std::strstr(npp_embed_error(vm), "negative") == nullptr) {
+        std::printf("negative argument count was not rejected\n");
         return 1;
     }
     npp_embed_register(vm, "mul", native_mul, nullptr);
