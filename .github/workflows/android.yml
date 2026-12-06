@@ -43,7 +43,9 @@ jobs:
           cmake --build build-host --target npp --parallel 2
 
       - name: Generate Android project
-        run: ./build-host/npp new "$RUNNER_TEMP/NppAndroidCI" --template android
+        run: |
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/build-host/npp" new NppAndroidCI --template android
 
       - name: Build debug APK with the Android NDK
         env:

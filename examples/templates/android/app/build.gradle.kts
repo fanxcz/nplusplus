@@ -9,13 +9,24 @@ val nppRuntimePath = providers.gradleProperty("nppRuntimeDir")
     .orElse(providers.environmentVariable("NPP_RUNTIME_DIR"))
     .orNull
 
+val mobileAppName = rootProject.name
+val sanitizedPackageSuffix = mobileAppName.lowercase()
+    .replace(Regex("[^a-z0-9]+"), ".")
+    .trim('.')
+val mobilePackageSuffix = when {
+    sanitizedPackageSuffix.isBlank() -> "app"
+    sanitizedPackageSuffix.first().isLetter() -> sanitizedPackageSuffix
+    else -> "app.$sanitizedPackageSuffix"
+}
+
 android {
     namespace = "com.nplusplus.mobile"
     compileSdk = 37
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "com.nplusplus.mobile"
+        applicationId = "com.nplusplus.$mobilePackageSuffix"
+        resValue("string", "app_name", mobileAppName)
         minSdk = 24
         targetSdk = 36
         versionCode = 1

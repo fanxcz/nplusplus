@@ -20,6 +20,7 @@ public final class MainActivity extends Activity {
     private LinearLayout content;
     private TextView heading;
     private final Map<Long, TextView> appViews = new HashMap<>();
+    private final Map<Long, Boolean> programmaticInputUpdates = new HashMap<>();
     private boolean nativeStarted = false;
 
     private static int dp(Activity activity, int value) {
@@ -48,7 +49,8 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         heading = new TextView(this);
-        heading.setText("N++ Mobile");
+        heading.setText(getString(R.string.app_name));
+        setTitle(getString(R.string.app_name));
         heading.setTextSize(26);
         heading.setTextColor(Color.WHITE);
         content.addView(heading, new LinearLayout.LayoutParams(
@@ -121,7 +123,9 @@ public final class MainActivity extends Activity {
 
                 @Override
                 public void onTextChanged(CharSequence value, int start, int before, int count) {
-                    nativeTextChanged(id, value.toString());
+                    if (!Boolean.TRUE.equals(programmaticInputUpdates.get(id))) {
+                        nativeTextChanged(id, value.toString());
+                    }
                 }
 
                 @Override
@@ -134,7 +138,14 @@ public final class MainActivity extends Activity {
     public void uiSetText(long id, String value) {
         runOnUiThread(() -> {
             TextView view = appViews.get(id);
-            if (view != null) {
+            if (view instanceof EditText) {
+                programmaticInputUpdates.put(id, true);
+                try {
+                    view.setText(value);
+                } finally {
+                    programmaticInputUpdates.remove(id);
+                }
+            } else if (view != null) {
                 view.setText(value);
             }
         });

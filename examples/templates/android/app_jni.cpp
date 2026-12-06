@@ -204,6 +204,7 @@ void call_id_string(int slot, std::int64_t id, const char* value) {
 } // namespace
 
 extern "C" std::int64_t npp_mobile_app_entry() __asm__("main");
+extern "C" char* npp_str_concat(const char* a, const char* b);
 extern "C" void mobile_on_click(std::int64_t) __attribute__((weak));
 extern "C" void mobile_on_text_changed(std::int64_t, const char*) __attribute__((weak));
 extern "C" void mobile_on_pause() __attribute__((weak));
@@ -272,7 +273,10 @@ Java_com_nplusplus_mobile_MainActivity_nativeTextChanged(JNIEnv* env, jobject,
     if (!mobile_on_text_changed)
         return;
     const std::string text = from_java_string(env, value);
-    mobile_on_text_changed(static_cast<std::int64_t>(id), text.c_str());
+    // N++ strings use the runtime-managed allocator; the callback may retain this value.
+    char* managed_text = npp_str_concat("", text.c_str());
+    if (managed_text)
+        mobile_on_text_changed(static_cast<std::int64_t>(id), managed_text);
 }
 
 extern "C" JNIEXPORT void JNICALL
