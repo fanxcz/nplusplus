@@ -610,6 +610,13 @@ if (NPP_BUILD_TESTS)
           -DNPP_BIN=$<TARGET_FILE:npp>
           -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
           -P ${CMAKE_SOURCE_DIR}/tests/templates_smoke.cmake)
+
+  add_test(NAME npp_android_target_smoke
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/android_target_smoke.cmake)
+  set_tests_properties(npp_android_target_smoke PROPERTIES TIMEOUT 60)
   add_test(NAME npp_manifest_smoke
       COMMAND ${CMAKE_COMMAND}
           -DNPP_BIN=$<TARGET_FILE:npp>

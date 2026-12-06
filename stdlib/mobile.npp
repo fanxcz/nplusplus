@@ -1,0 +1,26 @@
+// Android UI bridge for projects created with the android template.
+extern "C" fn npp_mobile_set_title(title: string) -> void;
+extern "C" fn npp_mobile_set_background(red: i64, green: i64, blue: i64) -> void;
+extern "C" fn npp_mobile_add_text(id: i64, text: string) -> void;
+extern "C" fn npp_mobile_add_button(id: i64, text: string) -> void;
+extern "C" fn npp_mobile_set_text(id: i64, text: string) -> void;
+
+fn mobile_set_title(title: string) {
+    npp_mobile_set_title(title)
+}
+
+fn mobile_set_background(red: i64, green: i64, blue: i64) {
+    npp_mobile_set_background(red, green, blue)
+}
+
+fn mobile_add_text(id: i64, text: string) {
+    npp_mobile_add_text(id, text)
+}
+
+fn mobile_add_button(id: i64, text: string) {
+    npp_mobile_add_button(id, text)
+}
+
+fn mobile_set_text(id: i64, text: string) {
+    npp_mobile_set_text(id, text)
+}
