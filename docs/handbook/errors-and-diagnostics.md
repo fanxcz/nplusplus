@@ -92,7 +92,7 @@ If the failure involves a test, name the CTest test and the build configuration.
 
 N++ has no source-level debugger protocol, source maps, or variable mapping back to `.npp` names. There is no debug adapter for an editor. The supported workflows are narrower:
 
-- Add `print` calls around the failing expression. Concatenation converts `i64`, `f64`, and `bool` values to strings; there is no general format-string interpolation.
+- Add `print` calls around the failing expression. String concatenation converts `i64`, `f64`, and `bool` values, and `${expression}` embeds an expression in a string. printf-style format specifiers are not implemented.
 - Emit LLVM IR with `npp build app.npp -o app --emit-ir` and inspect the result. The builtin native backend emits machine code directly and produces no IR.
 - Use GDB or LLDB on a compiled executable for machine-level inspection.
 - Reproduce compiler and frontend crashes with the sanitizer build recipe in [debugging](../development/debugging.md). Those flags instrument the C++ tools, not a separately generated N++ executable.
