@@ -10,6 +10,9 @@ if(NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
 endif()
 
 set(NPP_COMPILER "" CACHE FILEPATH "Host N++ compiler executable")
+if(NOT NPP_COMPILER AND DEFINED ENV{NPP_COMPILER} AND NOT "$ENV{NPP_COMPILER}" STREQUAL "")
+  set(NPP_COMPILER "$ENV{NPP_COMPILER}" CACHE FILEPATH "Host N++ compiler executable" FORCE)
+endif()
 if(NOT NPP_COMPILER)
   find_program(_NPP_DISCOVERED_COMPILER NAMES npp)
   if(_NPP_DISCOVERED_COMPILER)
@@ -78,7 +81,7 @@ add_library(nppmobile SHARED
   "${NPP_IR_FILE}"
 )
 target_compile_features(nppmobile PRIVATE cxx_std_20)
-target_link_libraries(nppmobile PRIVATE android log dl)
+target_link_libraries(nppmobile PRIVATE android log dl m)
 target_link_options(nppmobile PRIVATE "-Wl,--no-undefined")
 set_target_properties(nppmobile PROPERTIES
   OUTPUT_NAME "nppmobile"
