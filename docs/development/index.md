@@ -10,7 +10,8 @@ Guides for contributing to and developing N++.
 | [Building from Source](building.md) | Build instructions |
 | [Testing](testing.md) | Running tests |
 | [Debugging](debugging.md) | Debugging tips |
-| [Extending N++](extending.md) | Where to add modules, builtins, syntax, commands and targets |\n| [Repository Audit (2026-12-06)](audit-2026-12-06.md) | Confirmed CI findings and prioritized product roadmap |
+| [Extending N++](extending.md) | Where to add modules, builtins, syntax, commands and targets |
+| [Repository Audit (2026-12-06)](audit-2026-12-06.md) | Confirmed CI findings and prioritized product roadmap |
 
 ## Quick Start
 
