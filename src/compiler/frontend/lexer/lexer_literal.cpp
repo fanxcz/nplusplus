@@ -229,13 +229,14 @@ namespace npp {
                 }
                 continue;
             }
-            if (c == '{') {
+            if (c == '$' && peek(1) == '{') {
                 // Emit the literal prefix (possibly empty), then the inner
                 // expression as ordinary tokens so the parser can reuse all
                 // existing expression and type rules.
                 flush();
                 const auto ipos = pos_;
                 take();
+                take(); // '{'
                 std::string inner;
                 int depth = 1;
                 while (peek()) {
@@ -288,7 +289,7 @@ namespace npp {
                     throw std::runtime_error("unterminated string interpolation at " +
                                              std::to_string(ipos.line) + ":" +
                                              std::to_string(ipos.column));
-                out.push_back({TokenKind::InterpStart, "{", ipos, pos_, true});
+                out.push_back({TokenKind::InterpStart, "${", ipos, pos_, true});
                 auto innerTokens = Lexer(inner).tokenize();
                 if (!innerTokens.empty() && innerTokens.back().kind == TokenKind::End)
                     innerTokens.pop_back();
