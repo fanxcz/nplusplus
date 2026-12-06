@@ -58,9 +58,17 @@ jobs:
           APK="$RUNNER_TEMP/NppAndroidCI/app/build/outputs/apk/debug/app-debug.apk"
           SO="$RUNNER_TEMP/libnppmobile.so"
           test -f "$APK"
-          unzip -Z1 "$APK" | grep -Fxq "lib/arm64-v8a/libnppmobile.so"
+          APK_ENTRIES="$(unzip -Z1 "$APK")"
+          if ! grep -Fxq "lib/arm64-v8a/libnppmobile.so" <<< "$APK_ENTRIES"; then
+            echo "APK does not contain lib/arm64-v8a/libnppmobile.so"
+            exit 1
+          fi
           unzip -p "$APK" lib/arm64-v8a/libnppmobile.so > "$SO"
-          readelf -h "$SO" | grep -Eq "Machine:.*AArch64"
+          ELF_HEADER="$(readelf -h "$SO")"
+          if ! grep -Eq "Machine:.*AArch64" <<< "$ELF_HEADER"; then
+            echo "N++ Android shared library is not an AArch64 ELF"
+            exit 1
+          fi
           SYMBOLS="$(nm -D --defined-only "$SO" | awk '{print $NF}')"
           for symbol in \
             JNI_OnLoad \
