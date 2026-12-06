@@ -75,6 +75,16 @@ namespace {
         };
     }
 
+    void set_error(NppEmbed* vm, const char* message) noexcept {
+        if (!vm || !message)
+            return;
+        try {
+            vm->error = message;
+        } catch (...) {
+            // Do not let an allocation failure escape through the C ABI.
+        }
+    }
+
     bool rebuild(NppEmbed* vm, const char* source) {
         try {
             vm->program = npp::Parser(npp::Lexer(source).tokenize()).parseProgram();
@@ -87,7 +97,10 @@ namespace {
             vm->error.clear();
             return true;
         } catch (const std::exception& e) {
-            vm->error = e.what();
+            set_error(vm, e.what());
+            return false;
+        } catch (...) {
+            set_error(vm, "unknown exception while loading source");
             return false;
         }
     }
@@ -97,7 +110,11 @@ namespace {
 extern "C" {
 
 NppEmbed* npp_embed_new(void) {
-    return new NppEmbed();
+    try {
+        return new NppEmbed();
+    } catch (...) {
+        return nullptr;
+    }
 }
 
 void npp_embed_free(NppEmbed* vm) {
@@ -105,7 +122,13 @@ void npp_embed_free(NppEmbed* vm) {
 }
 
 int npp_embed_load(NppEmbed* vm, const char* source) {
-    return source && rebuild(vm, source) ? 0 : 1;
+    if (!vm)
+        return 1;
+    if (!source) {
+        set_error(vm, "source must not be null");
+        return 1;
+    }
+    return rebuild(vm, source) ? 0 : 1;
 }
 
 int npp_embed_reload(NppEmbed* vm, const char* source) {
@@ -113,8 +136,24 @@ int npp_embed_reload(NppEmbed* vm, const char* source) {
 }
 
 int npp_embed_call(NppEmbed* vm, const char* name, NppValue* args, int argc, NppValue* out) {
-    if (!vm || !vm->interp || !name)
+    if (!vm)
         return 1;
+    if (!name) {
+        set_error(vm, "function name must not be null");
+        return 1;
+    }
+    if (!vm->interp) {
+        set_error(vm, "no program is loaded");
+        return 1;
+    }
+    if (argc < 0) {
+        set_error(vm, "argument count must not be negative");
+        return 1;
+    }
+    if (argc > 0 && !args) {
+        set_error(vm, "argument array must not be null when argc is positive");
+        return 1;
+    }
     try {
         std::vector<npp::interp::Value> values;
         values.reserve(static_cast<std::size_t>(argc > 0 ? argc : 0));
@@ -132,7 +171,10 @@ int npp_embed_call(NppEmbed* vm, const char* name, NppValue* args, int argc, Npp
         vm->error.clear();
         return 0;
     } catch (const std::exception& e) {
-        vm->error = e.what();
+        set_error(vm, e.what());
+        return 1;
+    } catch (...) {
+        set_error(vm, "unknown exception while calling N++ function");
         return 1;
     }
 }
@@ -140,9 +182,16 @@ int npp_embed_call(NppEmbed* vm, const char* name, NppValue* args, int argc, Npp
 void npp_embed_register(NppEmbed* vm, const char* name, NppNativeFn fn, void* user) {
     if (!vm || !name || !fn)
         return;
-    vm->natives[name] = {fn, user};
-    if (vm->interp)
-        vm->interp->register_native(name, adapter(fn, user));
+    try {
+        vm->natives[name] = {fn, user};
+        if (vm->interp)
+            vm->interp->register_native(name, adapter(fn, user));
+        vm->error.clear();
+    } catch (const std::exception& e) {
+        set_error(vm, e.what());
+    } catch (...) {
+        set_error(vm, "unknown exception while registering native function");
+    }
 }
 
 void npp_embed_set_budget(NppEmbed* vm, unsigned long long steps) {
