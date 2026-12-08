@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The builtin native backend now supports inclusive integer range patterns
+  (`lo..hi`) in `match` for scalar integer values, with signed/unsigned
+  comparison following the matched type. `tests/native_programs/match_ranges.npp`
+  covers literal bounds, variable bounds and `u64` ranges.
 - `npp build`/`npp run --compile` accept `--sanitize`: the LLVM backend links
   the program and `runtime.cpp` with AddressSanitizer and UndefinedBehaviorSanitizer
   (`-fsanitize=address,undefined -fno-omit-frame-pointer -g`). Linux links the
@@ -19,6 +23,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tests/execution_fuzz.py` (`npp_execution_fuzz` CTest) generates deterministic
   programs and compares tree-interpreter, VM, JIT, builtin-native and LLVM
   outputs, extending the mode-only fuzz coverage to compiled backends.
+
+### Fixed
+
+- The tree interpreter and stack VM ignored `MatchArm::rangeEnd` and matched
+  range patterns as lower-bound equality only; both now implement the
+  documented inclusive `lo..hi` semantics, verified identical to the LLVM and
+  native backends.
+- String interpolation no longer treats `{` followed by a backslash as an
+  interpolation start, so JSON object literals inside strings
+  (`"{\"a\":1}"`) keep working without `\{` escapes.
 
 ### Documentation
 
