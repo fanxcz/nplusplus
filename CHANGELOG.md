@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `npp build`/`npp run --compile` accept `--sanitize`: the LLVM backend links
+  the program and `runtime.cpp` with AddressSanitizer and UndefinedBehaviorSanitizer
+  (`-fsanitize=address,undefined -fno-omit-frame-pointer -g`). Linux links the
+  sanitizer runtimes statically; Windows deploys `clang_rt.asan_dynamic-*.dll`
+  next to the executable; `--backend native` is rejected with a diagnostic.
+- `tests/execution_fuzz.py` (`npp_execution_fuzz` CTest) generates deterministic
+  programs and compares tree-interpreter, VM, JIT, builtin-native and LLVM
+  outputs, extending the mode-only fuzz coverage to compiled backends.
+
+### Documentation
+
+- `docs/language/undefined-behavior.md` defines the guaranteed, checked,
+  unspecified and undefined behavior contract for N++ 3.x.
+- `docs/language/borrowing.md` specifies the enforced `mut []T` borrow rules
+  and their limits.
+
 ## [3.0.0] - 2026-12-08
 
 ### Added
