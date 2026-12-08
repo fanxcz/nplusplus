@@ -201,7 +201,8 @@ namespace npp {
                             result = std::exp(x);
                         else if (name == "exp2" || name == "math_exp2")
                             result = std::exp2(x);
-                        else if (name == "ln" || name == "math_log" || name == "math_ln")
+                        else if (name == "log" || name == "ln" || name == "math_log" ||
+                                 name == "math_ln")
                             result = std::log(x);
                         else if (name == "log2" || name == "math_log2")
                             result = std::log2(x);

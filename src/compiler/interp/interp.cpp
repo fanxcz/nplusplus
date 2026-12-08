@@ -192,8 +192,6 @@ namespace npp::interp {
                     return Value::f64(a * c);
                 case TokenKind::Slash:
                     return Value::f64(a / c);
-                case TokenKind::Power:
-                    return Value::f64(std::pow(a, c));
                 case TokenKind::Less:
                     return Value::boolean(a < c);
                 case TokenKind::Greater:
@@ -211,8 +209,6 @@ namespace npp::interp {
                 }
             }
             if (l.kind == Value::Kind::I64 && r.kind == Value::Kind::I64) {
-                if (b->op == TokenKind::Power)
-                    return Value::f64(std::pow(static_cast<double>(l.i), static_cast<double>(r.i)));
                 switch (b->op) {
                 case TokenKind::Plus:
                     return Value::i64(l.i + r.i);
@@ -438,7 +434,7 @@ namespace npp::interp {
                 return Value::f64(std::exp(x));
             if (name == "exp2")
                 return Value::f64(std::exp2(x));
-            if (name == "ln")
+            if (name == "log" || name == "ln")
                 return Value::f64(std::log(x));
             if (name == "log2")
                 return Value::f64(std::log2(x));
