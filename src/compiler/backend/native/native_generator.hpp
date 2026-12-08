@@ -320,6 +320,7 @@ namespace npp::native {
             void genMathUnaryX87(const char* name, int op);
             void genToI64Round();
             void genMathSqrt();
+            void genMathAbs();
             void genMathRound(bool isFloor);
             void genMathAtan2();
             void genMathPow();

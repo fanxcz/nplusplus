@@ -180,6 +180,17 @@ namespace npp::interp {
             if (b->op == TokenKind::Plus && l.kind == Value::Kind::Str &&
                 r.kind == Value::Kind::Str)
                 return Value::str(l.s + r.s);
+            // `**` always yields f64, matching the semantic rule and the
+            // other backends (LLVM emits a call to npp_pow).
+            if (b->op == TokenKind::Power) {
+                const bool ln = l.kind == Value::Kind::I64 || l.kind == Value::Kind::F64;
+                const bool rn = r.kind == Value::Kind::I64 || r.kind == Value::Kind::F64;
+                if (!ln || !rn)
+                    fail("NX5000", "unsupported operator", b->span);
+                const double a = l.kind == Value::Kind::F64 ? l.f : static_cast<double>(l.i);
+                const double c = r.kind == Value::Kind::F64 ? r.f : static_cast<double>(r.i);
+                return Value::f64(std::pow(a, c));
+            }
             if (l.kind == Value::Kind::F64 || r.kind == Value::Kind::F64) {
                 const double a = l.kind == Value::Kind::F64 ? l.f : static_cast<double>(l.i);
                 const double c = r.kind == Value::Kind::F64 ? r.f : static_cast<double>(r.i);

@@ -1371,6 +1371,15 @@ namespace npp::native {
             void divsdXmm2Mem(const std::string& sym) {
                 sseArithMem(0x5E, 0x15, sym); // divsd xmm2, [rip+sym]
             }
+            // andpd xmm0, [rip+sym] — packed-double AND, used by
+            // __nx_math_abs with a 0x7FFF...F sign-bit mask.
+            void andpdXmm0Mem(const std::string& sym) {
+                b(0x66);
+                b(0x0F);
+                b(0x54);
+                b(0x05);
+                rel(sym);
+            }
             void sseArithXmm0Xmm1(std::uint8_t op) { // F2 0F op /r, xmm0 op= xmm1
                 b(0xF2);
                 b(0x0F);

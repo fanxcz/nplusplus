@@ -81,6 +81,24 @@ namespace npp::native {
             out_.ret();
         }
 
+        // __nx_math_abs: xmm0 in/out. andpd with the 0x7FFF...F mask clears
+        // the sign bit, which is exactly fabs for finite values, infinities,
+        // and NaN (the sign of a NaN result is unspecified, matching LLVM).
+        void Generator::genMathAbs() {
+            std::string maskBits(8, '\0');
+            const std::uint64_t m = 0x7FFFFFFFFFFFFFFFULL;
+            std::memcpy(maskBits.data(), &m, 8);
+            const std::string mask = "str" + std::to_string(internString(maskBits));
+
+            out_.def("__nx_math_abs");
+            out_.pushRbp();
+            out_.movRbpRsp();
+            out_.andpdXmm0Mem(mask);
+            out_.movRspRbp();
+            out_.popRbp();
+            out_.ret();
+        }
+
         void Generator::genMathUnaryX87(const char* name, int op) {
             out_.def(name);
             out_.pushRbp();

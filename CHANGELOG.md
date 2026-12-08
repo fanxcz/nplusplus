@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tests/execution_fuzz.py` (`npp_execution_fuzz` CTest) generates deterministic
   programs and compares tree-interpreter, VM, JIT, builtin-native and LLVM
   outputs, extending the mode-only fuzz coverage to compiled backends.
+- The builtin native backend now supports the `abs(f64)` math builtin
+  (`__nx_math_abs`, SSE2 `andpd` sign-bit clear).
 
 ### Fixed
 
@@ -30,9 +32,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   range patterns as lower-bound equality only; both now implement the
   documented inclusive `lo..hi` semantics, verified identical to the LLVM and
   native backends.
+- The tree interpreter rejected the `**` exponentiation operator with
+  NX5000; it now produces `f64` via `pow`, matching the semantic rule and
+  the VM/LLVM/native backends.
 - String interpolation no longer treats `{` followed by a backslash as an
   interpolation start, so JSON object literals inside strings
-  (`"{\"a\":1}"`) keep working without `\{` escapes.
+  (`"{\"a\":1}"`) keep working without `\{` escapes. Braces also stay literal
+  when the would-be body cannot be an expression (statement keywords,
+  top-level assignments, non-expression leading characters, unterminated
+  braces before the end of the string), which keeps strings embedding
+  source code compilable.
+- `npp fmt` no longer corrupts `==`, `<<` and `>>`: the formatter's
+  double-operator table was missing them, so it rewrote `a == b` as
+  `a = = b`.
+- `npp fmt` output applied to 27 shipped `.npp` files that had drifted
+  from the canonical style.
 
 ### Documentation
 

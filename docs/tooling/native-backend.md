@@ -76,16 +76,17 @@ bundled wrapper — see `npp doctor`).
   `string.slice`, `string.split_at`, `string.split_count`,
   `string.trim`, `string.upper`, `string.lower`, `string.from_char`,
   `string.valid_utf8`.
-- Math (`f64`): `sin`, `cos`, `tan`, `sqrt`, `floor`, `ceil`, `atan2`,
-  `pow` (x87 FPU), plus `physics_aabb`/`physics_circle` collision
+- Math (`f64`): `sin`, `cos`, `tan`, `sqrt`, `abs`, `floor`, `ceil`, `atan2`,
+  `pow` (x87 FPU / SSE2), plus `physics_aabb`/`physics_circle` collision
   helpers (SSE2) used by `std.physics2d`/`std.collision2d`.
 - Collections: `ilist_*` (integer lists) and `slist_*` (string lists)
   handles with out-parameter `*T` results, backing `std.collections`.
 - Standard library: the following `std.*` modules compile and run fully
-  natively — `io`, `os`, `env`, `fs`, `sys`, `string`, `text`, `math`,
+  natively — `io`, `os`, `env`, `fs`, `sys`, `string`, `text`,
   `random`, `time`, `memory`, `collections` (with `defer` cleanup),
-  `physics2d`, `collision2d`, `tilemap`, `vec2`, `vec3`, `animation2d`,
-  `option`, `result`.
+  `physics2d`, `collision2d`, `tilemap`, `animation2d`,
+  `option`, `result`. `std.math`, `std.vec2` and `std.vec3` need the LLVM
+  backend because they wrap the full libm-style builtin set.
 - Memory: strings live in a 64 MiB bump arena reserved at startup and
   released at process exit. Exhausting it ends the program with a clean
   `out of string memory` error instead of corrupting memory. There is no

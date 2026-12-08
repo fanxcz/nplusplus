@@ -96,6 +96,7 @@ namespace npp::native {
             genLcTryPop();
             genToI64Round();
             genMathSqrt();
+            genMathAbs();
             genMathSin();
             genMathCos();
             genMathTan();

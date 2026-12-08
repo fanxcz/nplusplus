@@ -570,8 +570,9 @@ namespace npp::native {
                     }
                     return voidT();
                 }
-                if (c->callee == "sqrt" || c->callee == "sin" || c->callee == "cos" ||
-                    c->callee == "tan" || c->callee == "floor" || c->callee == "ceil") {
+                if (c->callee == "sqrt" || c->callee == "abs" || c->callee == "sin" ||
+                    c->callee == "cos" || c->callee == "tan" || c->callee == "floor" ||
+                    c->callee == "ceil") {
                     if (c->args.size() != 1) {
                         reason = c->callee + "() takes exactly 1 argument (f64)";
                         return f64T();

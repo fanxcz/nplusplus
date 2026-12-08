@@ -798,10 +798,12 @@ namespace npp::native {
                 }
                 // f64 math builtins: unary helpers take xmm0 in/out;
                 // atan2/pow take raw f64 bits pushed left-to-right.
-                if (c->callee == "sqrt" || c->callee == "sin" || c->callee == "cos" ||
-                    c->callee == "tan" || c->callee == "floor" || c->callee == "ceil") {
+                if (c->callee == "sqrt" || c->callee == "abs" || c->callee == "sin" ||
+                    c->callee == "cos" || c->callee == "tan" || c->callee == "floor" ||
+                    c->callee == "ceil") {
                     genExpr(c->args[0].get());
                     out_.call(c->callee == "sqrt"    ? "__nx_math_sqrt"
+                              : c->callee == "abs"   ? "__nx_math_abs"
                               : c->callee == "sin"   ? "__nx_math_sin"
                               : c->callee == "cos"   ? "__nx_math_cos"
                               : c->callee == "tan"   ? "__nx_math_tan"
