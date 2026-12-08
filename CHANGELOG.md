@@ -37,6 +37,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   borrow chain (accessing `view` or the root array while `sub` is live is a
   semantic error), sibling borrows through any chain member are rejected,
   and reborrows work through function parameters and call arguments.
+- LSP improvements: hover and signature help now render generic type
+  parameters (`fn map<T>(value: T) -> T`, `T` resolves to its parameter
+  name), completion suggests user-defined function names from the workspace
+  index, and completion inside `match` arms offers the scrutinee enum's
+  variants plus the `_` wildcard.
 
 ### Fixed
 

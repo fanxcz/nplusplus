@@ -268,6 +268,8 @@ namespace npp {
                         case TypeKind::MutableSlice:
                             return type.element ? "mut []" + self(self, *type.element)
                                                 : "mut []unknown";
+                        case TypeKind::TypeParam:
+                            return type.name;
                         case TypeKind::Unknown:
                             return "inferred";
                         }
@@ -275,7 +277,17 @@ namespace npp {
                     };
                     for (const auto& function : parsed.functions) {
                         std::ostringstream signature;
-                        signature << "fn " << function.name << "(";
+                        signature << "fn " << function.name;
+                        if (!function.typeParams.empty()) {
+                            signature << "<";
+                            for (std::size_t i = 0; i < function.typeParams.size(); ++i) {
+                                if (i)
+                                    signature << ", ";
+                                signature << function.typeParams[i];
+                            }
+                            signature << ">";
+                        }
+                        signature << "(";
                         for (std::size_t i = 0; i < function.params.size(); ++i) {
                             if (i)
                                 signature << ", ";
@@ -945,6 +957,8 @@ namespace npp {
                     case TypeKind::MutableSlice:
                         return type.element ? "mut []" + self(self, *type.element)
                                             : "mut []unknown";
+                    case TypeKind::TypeParam:
+                        return type.name;
                     }
                     return "unknown";
                 };
@@ -1371,6 +1385,8 @@ namespace npp {
                                     case TypeKind::MutableSlice:
                                         return type.element ? "mut []" + self(self, *type.element)
                                                             : "mut []unknown";
+                                    case TypeKind::TypeParam:
+                                        return type.name;
                                     case TypeKind::Unknown:
                                         return "inferred";
                                     }
@@ -1381,7 +1397,18 @@ namespace npp {
                                     if (function.name != identifier)
                                         continue;
                                     std::ostringstream signature;
-                                    signature << "fn " << function.name << "(";
+                                    signature << "fn " << function.name;
+                                    if (!function.typeParams.empty()) {
+                                        signature << "<";
+                                        for (std::size_t i = 0; i < function.typeParams.size();
+                                             ++i) {
+                                            if (i)
+                                                signature << ", ";
+                                            signature << function.typeParams[i];
+                                        }
+                                        signature << ">";
+                                    }
+                                    signature << "(";
                                     for (std::size_t i = 0; i < function.params.size(); ++i) {
                                         if (i)
                                             signature << ", ";
@@ -1505,6 +1532,8 @@ namespace npp {
                                     case TypeKind::MutableSlice:
                                         return type.element ? "mut []" + self(self, *type.element)
                                                             : "mut []unknown";
+                                    case TypeKind::TypeParam:
+                                        return type.name;
                                     case TypeKind::Unknown:
                                         return "inferred";
                                     }
@@ -1669,10 +1698,22 @@ namespace npp {
                     }
 
                     bool contextualSuggestions = false;
-                    if (document != openDocuments.end() && (memberContext || enumContext)) {
+                    const bool hasMatchKeyword =
+                        document != openDocuments.end() &&
+                        document->second.find("match") != std::string::npos;
+                    if (document != openDocuments.end() &&
+                        (memberContext || enumContext || hasMatchKeyword)) {
                         try {
+                            // In a match-pattern zone the marker must parse as an
+                            // arm, otherwise the whole parse fails and we fall back
+                            // to static completions.
+                            const bool matchArmContext =
+                                hasMatchKeyword && !memberContext && !enumContext;
+                            const std::string completionMarker =
+                                matchArmContext ? "__npp_completion => {}"
+                                                : "__npp_completion";
                             std::string parseSource = document->second;
-                            parseSource.insert(absoluteCursor, "__npp_completion");
+                            parseSource.insert(absoluteCursor, completionMarker);
                             Program program = Parser(Lexer(parseSource).tokenize()).parseProgram();
 
                             if (enumContext) {
@@ -1702,7 +1743,7 @@ namespace npp {
                                     }
                                 }
                                 contextualSuggestions = !choices.empty();
-                            } else {
+                            } else if (memberContext) {
                                 std::map<std::string, std::string> variableTypes;
                                 for (const auto& function : program.functions) {
                                     for (const auto& parameter : function.params) {
@@ -1872,6 +1913,213 @@ namespace npp {
                                     }
                                     contextualSuggestions = !choices.empty();
                                 }
+                            } else if (hasMatchKeyword) {
+                                // Suggest enum variants while typing a match-arm
+                                // pattern. The document was parsed with an arm
+                                // marker (`__npp_completion => {}`) inserted at the
+                                // cursor; probe just inside the marker identifier,
+                                // which lands in the pattern zone of that arm.
+                                const std::size_t probeCursor = absoluteCursor + 1;
+                                const MatchStmt* activeMatch = nullptr;
+                                const Function* activeFunction = nullptr;
+                                std::size_t activeMatchSize = std::string::npos;
+                                const auto considerMatch =
+                                    [&](const MatchStmt& candidate, const Function& owner) {
+                                        if (!candidate.span.valid || !candidate.value)
+                                            return;
+                                        // Some scrutinee expressions carry no span;
+                                        // fall back to the match keyword position.
+                                        const std::size_t lowerBound =
+                                            candidate.value->span.valid
+                                                ? candidate.value->span.end.offset
+                                                : candidate.span.start.offset;
+                                        if (probeCursor <= lowerBound ||
+                                            probeCursor >= candidate.span.end.offset)
+                                            return;
+                                        bool patternZone = false;
+                                        for (const auto& arm : candidate.arms) {
+                                            if (!arm.body || !arm.body->span.valid)
+                                                continue;
+                                            if (probeCursor >= arm.body->span.start.offset &&
+                                                probeCursor < arm.body->span.end.offset)
+                                                return; // inside an arm body
+                                            if (probeCursor < arm.body->span.start.offset) {
+                                                patternZone = true;
+                                                break;
+                                            }
+                                        }
+                                        if (!patternZone)
+                                            return;
+                                        const std::size_t size = candidate.span.end.offset -
+                                                                 candidate.span.start.offset;
+                                        if (!activeMatch || size < activeMatchSize) {
+                                            activeMatch = &candidate;
+                                            activeFunction = &owner;
+                                            activeMatchSize = size;
+                                        }
+                                    };
+                                const auto walkMatchBlocks =
+                                    [&](const auto& self, const Block& body,
+                                        const Function& owner) -> void {
+                                    for (const auto& statement : body.statements) {
+                                        if (const auto* match =
+                                                dynamic_cast<const MatchStmt*>(statement.get())) {
+                                            considerMatch(*match, owner);
+                                            for (const auto& arm : match->arms)
+                                                if (arm.body)
+                                                    self(self, *arm.body, owner);
+                                        } else if (const auto* nested =
+                                                       dynamic_cast<const Block*>(
+                                                           statement.get())) {
+                                            self(self, *nested, owner);
+                                        } else if (const auto* conditional =
+                                                       dynamic_cast<const IfStmt*>(
+                                                           statement.get())) {
+                                            if (conditional->thenBlock)
+                                                self(self, *conditional->thenBlock, owner);
+                                            if (conditional->elseBlock)
+                                                self(self, *conditional->elseBlock, owner);
+                                        } else if (const auto* loop =
+                                                       dynamic_cast<const WhileStmt*>(
+                                                           statement.get())) {
+                                            if (loop->body)
+                                                self(self, *loop->body, owner);
+                                        } else if (const auto* loop =
+                                                       dynamic_cast<const ForStmt*>(
+                                                           statement.get())) {
+                                            if (loop->body)
+                                                self(self, *loop->body, owner);
+                                        }
+                                    }
+                                };
+                                for (const auto& function : program.functions)
+                                    if (function.body)
+                                        walkMatchBlocks(walkMatchBlocks, *function.body,
+                                                        function);
+                                if (activeMatch && activeFunction) {
+                                    // Resolve the scrutinee's enum type from the
+                                    // enclosing function's parameters and lets.
+                                    std::string subjectEnum;
+                                    if (const auto* subject =
+                                            dynamic_cast<const VarExpr*>(
+                                                activeMatch->value.get())) {
+                                        for (const auto& parameter : activeFunction->params) {
+                                            if (parameter.name == subject->name &&
+                                                parameter.type.kind == TypeKind::Enum) {
+                                                subjectEnum = parameter.type.name;
+                                                break;
+                                            }
+                                        }
+                                        if (subjectEnum.empty()) {
+                                            const auto scanLets =
+                                                [&](const auto& self,
+                                                    const Block& body) -> void {
+                                                for (const auto& statement : body.statements) {
+                                                    if (const auto* declaration =
+                                                            dynamic_cast<const LetStmt*>(
+                                                                statement.get())) {
+                                                        if (declaration->name !=
+                                                            subject->name)
+                                                            continue;
+                                                        if (declaration->type.kind ==
+                                                            TypeKind::Enum)
+                                                            subjectEnum =
+                                                                declaration->type.name;
+                                                        else if (const auto* variant =
+                                                                     dynamic_cast<
+                                                                         const EnumVariantExpr*>(
+                                                                             declaration
+                                                                                 ->init
+                                                                                 .get()))
+                                                            subjectEnum = variant->enumName;
+                                                        else if (const auto* call =
+                                                                     dynamic_cast<const CallExpr*>(
+                                                                         declaration->init
+                                                                             .get())) {
+                                                            for (const auto& callee :
+                                                                 program.functions) {
+                                                                if (callee.name ==
+                                                                        call->callee &&
+                                                                    callee.ret.kind ==
+                                                                        TypeKind::Enum) {
+                                                                    subjectEnum =
+                                                                        callee.ret.name;
+                                                                    break;
+                                                                }
+                                                            }
+                                                        }
+                                                    } else if (const auto* nested =
+                                                                   dynamic_cast<const Block*>(
+                                                                       statement.get())) {
+                                                        self(self, *nested);
+                                                    } else if (const auto* conditional =
+                                                                   dynamic_cast<const IfStmt*>(
+                                                                       statement.get())) {
+                                                        if (conditional->thenBlock)
+                                                            self(self, *conditional->thenBlock);
+                                                        if (conditional->elseBlock)
+                                                            self(self, *conditional->elseBlock);
+                                                    } else if (const auto* loop =
+                                                                   dynamic_cast<const WhileStmt*>(
+                                                                       statement.get())) {
+                                                        if (loop->body)
+                                                            self(self, *loop->body);
+                                                    } else if (const auto* loop =
+                                                                   dynamic_cast<const ForStmt*>(
+                                                                       statement.get())) {
+                                                        if (loop->body)
+                                                            self(self, *loop->body);
+                                                    } else if (const auto* match =
+                                                                   dynamic_cast<const MatchStmt*>(
+                                                                       statement.get())) {
+                                                        for (const auto& arm : match->arms)
+                                                            if (arm.body)
+                                                                self(self, *arm.body);
+                                                    }
+                                                }
+                                            };
+                                            if (activeFunction->body)
+                                                scanLets(scanLets, *activeFunction->body);
+                                        }
+                                    }
+                                    if (!subjectEnum.empty()) {
+                                        std::vector<EnumDecl> enumDeclarations =
+                                            program.enums;
+                                        const bool hasLocalEnum = std::any_of(
+                                            enumDeclarations.begin(), enumDeclarations.end(),
+                                            [&](const EnumDecl& declaration) {
+                                                return declaration.name == subjectEnum;
+                                            });
+                                        if (!hasLocalEnum) {
+                                            auto workspaceTypes =
+                                                workspaceTypeDeclarationsFor(
+                                                    uri, document->second, subjectEnum, true);
+                                            enumDeclarations.insert(
+                                                enumDeclarations.end(),
+                                                workspaceTypes.second.begin(),
+                                                workspaceTypes.second.end());
+                                        }
+                                        for (const auto& declaration : enumDeclarations) {
+                                            if (declaration.name != subjectEnum)
+                                                continue;
+                                            for (const auto& variant : declaration.variants) {
+                                                const std::string label = declaration.name +
+                                                                          "::" + variant.name;
+                                                const bool matchesPrefix =
+                                                    prefix.empty() ||
+                                                    label.rfind(prefix, 0) == 0 ||
+                                                    variant.name.rfind(prefix, 0) == 0;
+                                                if (matchesPrefix)
+                                                    choices.emplace_back(
+                                                        label, "Variant of " + declaration.name);
+                                            }
+                                        }
+                                        if (prefix.empty() || prefix == "_")
+                                            choices.emplace_back("_",
+                                                                 "Wildcard match pattern");
+                                    }
+                                    contextualSuggestions = !choices.empty();
+                                }
                             }
                         } catch (const std::exception&) {
                             // Incomplete edits are normal in an editor; fall back to prefix
@@ -1883,6 +2131,24 @@ namespace npp {
                         for (const auto& item : completions) {
                             if (prefix.empty() || item.first.rfind(prefix, 0) == 0)
                                 choices.push_back(item);
+                        }
+                        // Suggest user-defined functions (including generics)
+                        // collected from the workspace token index.
+                        if (document != openDocuments.end()) {
+                            std::set<std::string> seen;
+                            for (const auto& choice : choices)
+                                seen.insert(choice.first);
+                            for (const auto& [candidateUri, candidateSource] :
+                                 collectWorkspaceDocuments(uri, document->second)) {
+                                auto& index =
+                                    workspaceTypeIndexFor(candidateUri, candidateSource);
+                                for (const auto& name : index.functionNames) {
+                                    if (!seen.insert(name).second)
+                                        continue;
+                                    if (prefix.empty() || name.rfind(prefix, 0) == 0)
+                                        choices.emplace_back(name, "Function");
+                                }
+                            }
                         }
                     }
 
