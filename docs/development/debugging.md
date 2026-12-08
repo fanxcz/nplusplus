@@ -81,6 +81,15 @@ UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 
 These sanitizer flags instrument the C++ tools being built. They do not automatically instrument a separately generated N++ executable.
 
+To instrument a generated N++ program instead, pass `--sanitize` to `npp build` or `npp run --compile`:
+
+```sh
+npp build app.npp -o app-asan --sanitize
+./app-asan
+```
+
+`--sanitize` forces the LLVM backend (the builtin native emitter cannot be instrumented), compiles the program and `runtime.cpp` with `-fsanitize=address,undefined -fno-omit-frame-pointer -g`, links the sanitizer runtimes statically on Linux, and on Windows copies `clang_rt.asan_dynamic-<arch>.dll` next to the executable. `--sanitize --backend native` is rejected with a diagnostic. On macOS the ASan dylib must be reachable through `DYLD_LIBRARY_PATH` or the compiler resource directory.
+
 ## Run the test suite
 
 ```sh

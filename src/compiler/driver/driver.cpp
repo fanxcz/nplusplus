@@ -358,6 +358,7 @@ namespace npp {
                 bool useJIT = false;
                 bool explicitRunMode = false;
                 bool explicitBackend = false;
+                bool sanitize = false;
 
                 std::string backend = "auto";
 
@@ -370,6 +371,9 @@ namespace npp {
 
                     else if (a == "--release")
                         release = true;
+
+                    else if (a == "--sanitize")
+                        sanitize = true;
 
                     else if (a == "--interp" || a == "--interp=tree") {
                         explicitRunMode = true;
@@ -453,7 +457,8 @@ namespace npp {
 
                 const auto out = defaultOutput(in, explicitOutput, release, windowsTarget);
 
-                const int rc = compileFile(in, out, target, emitIR, release ? 3 : 2, backend);
+                const int rc = compileFile(in, out, target, emitIR, release ? 3 : 2, backend,
+                                           false, sanitize);
 
                 if (rc == 0 && windowsTarget)
                     deployRuntimeLibraries(out);

@@ -37,13 +37,74 @@ namespace npp {
         }
 
 
+        // After a sanitized link on Windows, the executable needs
+        // clang_rt.asan_dynamic-<arch>.dll beside it (or on PATH). Locate the
+        // runtime inside the compiler's resource directory and copy it next to
+        // the output. Linux links the sanitizer runtimes statically via
+        // -static-libsan; other targets get a diagnostic note instead.
+        static void deploySanitizerRuntime(const fs::path& out,
+                                           const std::string& compiler,
+                                           const std::string& triple,
+                                           bool quiet) {
+            const bool windowsTarget =
+#ifdef _WIN32
+                triple.empty() || triple.find("windows") != std::string::npos;
+#else
+                triple.find("windows") != std::string::npos;
+#endif
+            if (triple.find("darwin") != std::string::npos ||
+                triple.find("apple") != std::string::npos) {
+                if (!quiet)
+                    std::cout << "sanitize: macOS ASan dylib must be reachable via "
+                                 "DYLD_LIBRARY_PATH or the compiler resource dir\n";
+                return;
+            }
+            if (!windowsTarget)
+                return;
+            const std::string arch =
+                triple.find("aarch64") != std::string::npos ? "aarch64" : "x86_64";
+            const std::string dllName = "clang_rt.asan_dynamic-" + arch + ".dll";
+            std::error_code ec;
+            fs::path dir = fs::weakly_canonical(fs::path(compiler), ec).parent_path();
+            if (ec)
+                dir = fs::absolute(compiler, ec).parent_path();
+            for (int up = 0; up < 4 && !dir.empty(); dir = dir.parent_path(), ++up) {
+                const fs::path clangDir = dir / "lib" / "clang";
+                if (!fs::is_directory(clangDir, ec))
+                    continue;
+                for (fs::directory_iterator it(clangDir, ec), end; !ec && it != end;
+                     it.increment(ec)) {
+                    if (ec || !it->is_directory())
+                        break;
+                    const fs::path dll = it->path() / "lib" / "windows" / dllName;
+                    if (!fs::is_regular_file(dll, ec))
+                        continue;
+                    const fs::path dest = out.parent_path() / dllName;
+                    fs::copy_file(dll, dest, fs::copy_options::overwrite_existing, ec);
+                    if (ec) {
+                        std::cout << "warning: could not copy " << dllName << " next to "
+                                  << out << " (" << ec.message() << ")\n";
+                        return;
+                    }
+                    if (!quiet)
+                        std::cout << "sanitize: deployed " << dllName << " next to " << out
+                                  << "\n";
+                    return;
+                }
+            }
+            std::cout << "warning: ASan runtime " << dllName << " not found near '"
+                      << compiler << "'; the executable needs it on PATH at run time\n";
+        }
+
+
         int compileFile(const fs::path& in,
                         const fs::path& out,
                         const std::string& target,
                         bool emitIR,
                         int opt,
                         const std::string& backend ,
-                        bool quiet ) {
+                        bool quiet ,
+                        bool sanitize ) {
 
             ModuleLoadContext loadContext;
 
@@ -71,10 +132,17 @@ namespace npp {
                 throw std::runtime_error("unknown backend: " + backend +
                                          " (expected auto|native|llvm)");
 
+            // Sanitizer instrumentation requires the LLVM path: the builtin
+            // native emitter produces raw machine code with no hooks for
+            // ASan/UBSan runtimes.
+            if (sanitize && backend == "native")
+                throw std::runtime_error(
+                    "--sanitize requires the LLVM backend (use --backend llvm or auto)");
+
             // Builtin direct machine-code backend: no LLVM, Clang, assembler,
             // or linker involved. Only used for IR-independent output; with
             // --emit-ir the LLVM IR text is requested explicitly.
-            if (!emitIR && backend != "llvm") {
+            if (!emitIR && !sanitize && backend != "llvm") {
                 native::NativeTarget nativeTarget = native::NativeTarget::WindowsX64;
                 bool known = native::resolveTarget(target, nativeTarget);
                 if ((target.empty() || target == "native") && !hostIsX64())
@@ -109,6 +177,9 @@ namespace npp {
                         throw std::runtime_error("[backend-unsupported] " + reason);
                 }
             }
+
+            if (sanitize && !quiet)
+                std::cout << "sanitize: ASan+UBSan instrumentation via LLVM backend\n";
 
             CodegenOptions cg{targetTriple(target), opt};
 
@@ -193,6 +264,20 @@ namespace npp {
             backendArgv.push_back(irPath.string());
             backendArgv.push_back(runtimeSource().string());
             backendArgv.push_back("-O" + std::to_string(opt));
+            if (sanitize) {
+                backendArgv.push_back("-fsanitize=address,undefined");
+                backendArgv.push_back("-fno-omit-frame-pointer");
+                backendArgv.push_back("-g");
+                const std::string sanTriple = targetTriple(target);
+#ifdef __linux__
+                const bool linuxSan = sanTriple.find("linux") != std::string::npos ||
+                                      sanTriple.empty();
+#else
+                const bool linuxSan = sanTriple.find("linux") != std::string::npos;
+#endif
+                if (linuxSan)
+                    backendArgv.push_back("-static-libsan");
+            }
             backendArgv.push_back("-o");
             backendArgv.push_back(out.string());
 
@@ -205,6 +290,9 @@ namespace npp {
                     "native backend failed using '" + nativeCompiler +
                     "'; check the bundled toolchain, NPP_CXX override, or target sysroot");
             }
+
+            if (sanitize)
+                deploySanitizerRuntime(out, nativeCompiler, targetTriple(target), quiet);
 
             return 0;
         }

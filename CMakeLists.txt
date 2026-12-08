@@ -584,6 +584,11 @@ if (NPP_BUILD_TESTS)
           -DNPP_BIN=$<TARGET_FILE:npp>
           -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
           -P ${CMAKE_SOURCE_DIR}/tests/string_interpolation_smoke.cmake)
+  add_test(NAME npp_sanitize_smoke
+      COMMAND ${CMAKE_COMMAND}
+          -DNPP_BIN=$<TARGET_FILE:npp>
+          -DNPP_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -P ${CMAKE_SOURCE_DIR}/tests/sanitize_smoke.cmake)
 
   add_test(NAME npp_backend_explain_smoke
       COMMAND ${CMAKE_COMMAND}

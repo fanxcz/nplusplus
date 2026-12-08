@@ -182,7 +182,8 @@ namespace npp {
                         bool emitIR,
                         int opt,
                         const std::string& backend = "auto",
-                        bool quiet = false);
+                        bool quiet = false,
+                        bool sanitize = false);
         void writeProjectManifest(const fs::path& dir,
                                   const std::string& name,
                                   const std::string& templ);
