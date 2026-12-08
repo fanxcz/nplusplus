@@ -16,6 +16,7 @@ This reference documents the syntax implemented by the N++ compiler. Planned fea
 | [Systems language proposal](../language-spec.md) | Proposed ownership, concurrency, SIMD, ECS and 12-week roadmap |
 | [Migrating from Rust](../migration-from-rust.md) | Current limitations and a practical porting guide |
 | [FFI](ffi.md) | Experimental external function declarations |
+| [Defined & Undefined Behavior](undefined-behavior.md) | What programs may rely on; UB contract |
 
 ## Quick reference
 

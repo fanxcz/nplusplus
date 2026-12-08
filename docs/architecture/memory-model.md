@@ -74,4 +74,4 @@ release, valid pointer handling, or testing. Do not assume that Rust-style
 memory safety guarantees are provided merely because the syntax has references
 and explicit types.
 
-Related topics: [runtime memory APIs](../runtime/memory.md) and [language overview](../language/overview.md).
+Related topics: [runtime memory APIs](../runtime/memory.md), [language overview](../language/overview.md) and the [defined/undefined behavior contract](../language/undefined-behavior.md).
