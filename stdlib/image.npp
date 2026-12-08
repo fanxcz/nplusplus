@@ -20,7 +20,7 @@ fn image_draw(texture: i64, x: f64, y: f64, width: f64, height: f64) {
 }
 
 fn image_draw_tinted(texture: i64, x: f64, y: f64, width: f64, height: f64,
-                     red: f64, green: f64, blue: f64, alpha: f64) {
+red: f64, green: f64, blue: f64, alpha: f64) {
     gfx_texture_draw(texture, x, y, width, height, red, green, blue, alpha)
 }
 

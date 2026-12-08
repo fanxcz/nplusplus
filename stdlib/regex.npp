@@ -14,9 +14,9 @@ fn regex_atom_width(pattern: string, index: i64) -> i64 {
 }
 
 fn regex_atom_matches(pattern: string, pattern_index: i64,
-                      text: string, text_index: i64) -> bool {
+text: string, text_index: i64) -> bool {
     if pattern_index < 0 || pattern_index >= string.len(pattern) ||
-       text_index < 0 || text_index >= string.len(text) {
+    text_index < 0 || text_index >= string.len(text) {
         return false
     }
     let atom = string.byte_at(pattern, pattern_index)
@@ -25,7 +25,7 @@ fn regex_atom_matches(pattern: string, pattern_index: i64,
             return string.byte_at(text, text_index) == 92
         }
         return string.byte_at(text, text_index) ==
-               string.byte_at(pattern, pattern_index + 1)
+        string.byte_at(pattern, pattern_index + 1)
     }
     if atom == 46 { return true }
     return atom == string.byte_at(text, text_index)
@@ -33,8 +33,8 @@ fn regex_atom_matches(pattern: string, pattern_index: i64,
 
 // Returns the exclusive text byte offset of the match, or -1 on failure.
 fn regex_match_end(pattern: string, pattern_index: i64,
-                   text: string, text_index: i64, steps: *i64) -> i64 {
-    if *steps >= 4096 { return -1 }
+text: string, text_index: i64, steps: *i64) -> i64 {
+    if * steps >= 4096 { return-1 }
     *steps = *steps
     let pattern_length = string.len(pattern)
     let text_length = string.len(text)
@@ -42,16 +42,16 @@ fn regex_match_end(pattern: string, pattern_index: i64,
 
     let current = string.byte_at(pattern, pattern_index)
     if current == 94 && pattern_index == 0 {
-        if text_index != 0 { return -1 }
+        if text_index != 0 { return-1 }
         return regex_match_end(pattern, 1, text, text_index, steps)
     }
     if current == 36 && pattern_index == pattern_length - 1 {
         if text_index == text_length { return text_index }
-        return -1
+        return-1
     }
 
     let width = regex_atom_width(pattern, pattern_index)
-    if width <= 0 { return -1 }
+    if width <= 0 { return-1 }
     let quantifier_index = pattern_index + width
     let mut quantifier = 0
     if quantifier_index < pattern_length {
@@ -62,59 +62,59 @@ fn regex_match_end(pattern: string, pattern_index: i64,
     if quantifier == 42 || quantifier == 43 {
         let mut count = 0
         while count < 4096 &&
-              regex_atom_matches(pattern, pattern_index, text, text_index + count) {
+        regex_atom_matches(pattern, pattern_index, text, text_index + count) {
             count += 1
         }
         let mut minimum = 0
         if quantifier == 43 { minimum = 1 }
-        if count < minimum { return -1 }
+        if count < minimum { return-1 }
         let mut attempt = count
         while attempt >= minimum {
             let result = regex_match_end(pattern, quantifier_index + 1,
-                                         text, text_index + attempt, steps)
+            text, text_index + attempt, steps)
             if result >= 0 { return result }
             attempt -= 1
         }
-        return -1
+        return-1
     }
 
     if quantifier == 63 {
         if regex_atom_matches(pattern, pattern_index, text, text_index) {
             let greedy = regex_match_end(pattern, quantifier_index + 1,
-                                         text, text_index + 1, steps)
+            text, text_index + 1, steps)
             if greedy >= 0 { return greedy }
         }
         return regex_match_end(pattern, quantifier_index + 1,
-                               text, text_index, steps)
+        text, text_index, steps)
     }
 
-    if !regex_atom_matches(pattern, pattern_index, text, text_index) {
-        return -1
+    if ! regex_atom_matches(pattern, pattern_index, text, text_index) {
+        return-1
     }
     return regex_match_end(pattern, pattern_index + width,
-                           text, text_index + 1, steps)
+    text, text_index + 1, steps)
 }
 
 // True only when the expression consumes the whole input string.
 fn regex_match(pattern: string, text: string) -> bool {
     let mut steps = 0
-    return regex_match_end(pattern, 0, text, 0, &steps) == string.len(text)
+    return regex_match_end(pattern, 0, text, 0,&steps) == string.len(text)
 }
 
 // Returns the first matching byte offset, or -1 when no match is found.
 fn regex_search(pattern: string, text: string) -> i64 {
     let anchored = string.len(pattern) > 0 &&
-                   string.byte_at(pattern, 0) == 94
+    string.byte_at(pattern, 0) == 94
     let mut start = 0
     let mut steps = 0
     while start <= string.len(text) && steps < 4096 {
-        if regex_match_end(pattern, 0, text, start, &steps) >= 0 {
+        if regex_match_end(pattern, 0, text, start,&steps) >= 0 {
             return start
         }
-        if anchored { return -1 }
+        if anchored { return-1 }
         start += 1
     }
-    return -1
+    return-1
 }
 
 fn regex_is_match(pattern: string, text: string) -> bool {

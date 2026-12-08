@@ -113,9 +113,9 @@ fn math_ln2() -> f64 { return 0.69314718055994530942 }
 fn math_sqrt2() -> f64 { return 1.41421356237309504880 }
 
 fn math_radians(degrees: f64) -> f64 {
-    return degrees * (math_pi() / 180.0)
+    return degrees *(math_pi() / 180.0)
 }
 
 fn math_degrees(radians: f64) -> f64 {
-    return radians * (180.0 / math_pi())
+    return radians *(180.0 / math_pi())
 }

@@ -49,8 +49,11 @@ file(WRITE "${report}"
   "[LLVM-only]\n${native_no_text}\n")
 
 # These modules are pure N++ or native builtin wrappers and must never regress.
-set(EXPECTED base64 collections crypto datetime deque env fs io json map math
-             memory option os random result set string sys text time uuid vec2 vec3)
+# std.math is LLVM-only: it wraps the full libm-style builtin set (erf, tgamma,
+# lgamma, ...) which the freestanding native backend deliberately does not
+# reimplement. vec2/vec3 import std.math, so they are LLVM-only as well.
+set(EXPECTED base64 collections crypto datetime deque env fs io json map
+             memory option os random result set string sys text time uuid)
 foreach(name ${EXPECTED})
   if(NOT "${name}" IN_LIST NATIVE_OK)
     message(FATAL_ERROR

@@ -9,7 +9,7 @@ fn uuid_hex_digit(value: i64) -> string {
 }
 
 fn uuid_hex_byte(value: i64) -> string {
-    let hi = (value >> 4) & 15;
+    let hi =(value >> 4) & 15;
     let lo = value & 15;
     return uuid_hex_digit(hi) + uuid_hex_digit(lo);
 }
@@ -42,7 +42,7 @@ fn uuid_v4() -> string {
     out += "-";
     // Variant bits: top two bits of the clock-seq high byte are 10xx,
     // then 6 random bits; the low clock-seq byte is fully random.
-    out += uuid_hex_digit(8 + (uuid_random_byte() & 3));
+    out += uuid_hex_digit(8 +(uuid_random_byte() & 3));
     out += uuid_hex_digit(uuid_random_byte() & 15);
     out += uuid_hex_byte(uuid_random_byte());
     out += "-";
@@ -63,9 +63,9 @@ fn uuid_valid(text: string) -> bool {
                 return false;
             }
         } else {
-            let is_hex = (c >= 48 && c <= 57) || (c >= 97 && c <= 102) ||
-                         (c >= 65 && c <= 70);
-            if !is_hex {
+            let is_hex =(c >= 48 && c <= 57) ||(c >= 97 && c <= 102) ||
+            (c >= 65 && c <= 70);
+            if ! is_hex {
                 return false;
             }
         }

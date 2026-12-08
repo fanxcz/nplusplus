@@ -14,7 +14,7 @@ fn test_assert_true(actual: bool, label: string) -> bool {
 }
 
 fn test_assert_false(actual: bool, label: string) -> bool {
-    if !actual { return true }
+    if ! actual { return true }
     print("[FAIL] " + label + ": expected false")
     return false
 }
@@ -22,7 +22,7 @@ fn test_assert_false(actual: bool, label: string) -> bool {
 fn test_assert_i64(actual: i64, expected: i64, label: string) -> bool {
     if actual == expected { return true }
     print("[FAIL] " + label + ": expected " + str_i64(expected) +
-          ", got " + str_i64(actual))
+    ", got " + str_i64(actual))
     return false
 }
 

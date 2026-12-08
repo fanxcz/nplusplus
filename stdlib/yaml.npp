@@ -43,7 +43,7 @@ fn yaml_find_raw(source: string, key: string) -> string {
                 let found_key = string.trim(string.slice(line, 0, colon))
                 if found_key == key {
                     return string.trim(string.slice(line, colon + 1,
-                                                     string.len(line)))
+                    string.len(line)))
                 }
             }
         }
@@ -57,7 +57,7 @@ fn yaml_unquote(value: string) -> string {
     if count < 2 { return value }
     let first = string.char_at(value, 0)
     let last = string.char_at(value, count - 1)
-    if (first == 34 && last == 34) || (first == 39 && last == 39) {
+    if (first == 34 && last == 34) ||(first == 39 && last == 39) {
         return string.slice(value, 1, string.len(value) - 1)
     }
     return value
@@ -81,7 +81,7 @@ fn yaml_parse_i64(value: string, fallback: i64) -> i64 {
         if c < 48 || c > 57 { return fallback }
         let digit = c - 48
         if number > 922337203685477580 ||
-           (number == 922337203685477580 && digit > 7) {
+        (number == 922337203685477580 && digit > 7) {
             return fallback
         }
         number = number * 10 + digit
@@ -153,7 +153,7 @@ fn yaml_contains(source: string, key: string) -> bool {
             let line = string.trim(yaml_strip_comment(original))
             let colon = string.find(line, ":")
             if colon > 0 &&
-               string.trim(string.slice(line, 0, colon)) == key {
+            string.trim(string.slice(line, 0, colon)) == key {
                 return true
             }
         }

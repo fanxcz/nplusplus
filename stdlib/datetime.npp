@@ -96,13 +96,13 @@ fn datetime_weekday(ms: i64) -> i64 {
 // Parses an ASCII decimal field. Returns -1 if any byte is not a digit.
 fn dt_parse_digits(value: string, start: i64, count: i64) -> i64 {
     if start < 0 || count <= 0 || start + count > string.len(value) {
-        return -1
+        return-1
     }
     let mut result = 0
     let mut i = 0
     while i < count {
         let c = string.byte_at(value, start + i)
-        if c < 48 || c > 57 { return -1 }
+        if c < 48 || c > 57 { return-1 }
         result = result * 10 + c - 48
         i += 1
     }
@@ -118,26 +118,26 @@ fn dt_days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let mut adjusted_month = month
     if month > 2 { adjusted_month -= 3 }
     else { adjusted_month += 9 }
-    let day_of_year = (153 * adjusted_month + 2) / 5 + day - 1
+    let day_of_year =(153 * adjusted_month + 2) / 5 + day - 1
     let day_of_era = year_of_era * 365 + year_of_era / 4 -
-                     year_of_era / 100 + day_of_year
+    year_of_era / 100 + day_of_year
     return era * 146097 + day_of_era - 719468
 }
 
 // Converts a valid UTC civil date/time to Unix epoch milliseconds.
 // Returns false without modifying out_ms when any field is invalid.
 fn datetime_to_epoch_ms(year: i64, month: i64, day: i64,
-                        hour: i64, minute: i64, second: i64,
-                        millisecond: i64, out_ms: *i64) -> bool {
+hour: i64, minute: i64, second: i64,
+millisecond: i64, out_ms: *i64) -> bool {
     if year < 1 || year > 9999 || month < 1 || month > 12 { return false }
     if day < 1 || day > dt_days_in_month(year, month) { return false }
     if hour < 0 || hour > 23 || minute < 0 || minute > 59 ||
-       second < 0 || second > 59 || millisecond < 0 || millisecond > 999 {
+    second < 0 || second > 59 || millisecond < 0 || millisecond > 999 {
         return false
     }
     let days = dt_days_from_civil(year, month, day)
     *out_ms = days * 86400000 + hour * 3600000 +
-              minute * 60000 + second * 1000 + millisecond
+    minute * 60000 + second * 1000 + millisecond
     return true
 }
 
@@ -146,11 +146,11 @@ fn datetime_to_epoch_ms(year: i64, month: i64, day: i64,
 fn datetime_parse_utc(value: string, out_ms: *i64) -> bool {
     let n = string.len(value)
     let iso = n == 20 && string.byte_at(value, 10) == 84 &&
-              string.byte_at(value, 19) == 90
+    string.byte_at(value, 19) == 90
     let spaced = n == 19 && string.byte_at(value, 10) == 32
-    if !iso && !spaced { return false }
+    if ! iso && !spaced { return false }
     if string.byte_at(value, 4) != 45 || string.byte_at(value, 7) != 45 ||
-       string.byte_at(value, 13) != 58 || string.byte_at(value, 16) != 58 {
+    string.byte_at(value, 13) != 58 || string.byte_at(value, 16) != 58 {
         return false
     }
     let year = dt_parse_digits(value, 0, 4)
@@ -160,11 +160,11 @@ fn datetime_parse_utc(value: string, out_ms: *i64) -> bool {
     let minute = dt_parse_digits(value, 14, 2)
     let second = dt_parse_digits(value, 17, 2)
     if year < 0 || month < 0 || day < 0 || hour < 0 ||
-       minute < 0 || second < 0 {
+    minute < 0 || second < 0 {
         return false
     }
     return datetime_to_epoch_ms(year, month, day, hour, minute,
-                                second, 0, out_ms)
+    second, 0, out_ms)
 }
 
 fn datetime_iso8601(ms: i64) -> string {

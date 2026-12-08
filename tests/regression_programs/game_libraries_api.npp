@@ -194,13 +194,13 @@ fn main() {
 
     // Particle handles are updated and expire without requiring a window.
     let particle = particles_create(0.0, 0.0, 10.0, 0.0, 1.0, 2.0,
-                                    1.0, 0.5, 0.25, 1.0)
-    if !particles_alive(particle) {
+    1.0, 0.5, 0.25, 1.0)
+    if ! particles_alive(particle) {
         print("N++ game libraries: FAIL particle create")
         return
     }
     particles_update(0.5)
-    if !particles_alive(particle) {
+    if ! particles_alive(particle) {
         print("N++ game libraries: FAIL particle update")
         return
     }
@@ -226,12 +226,12 @@ fn main() {
     }
 
     // Gradient noise is deterministic and normalized for terrain generation.
-    let perlin_a = noise2d_perlin(2.25, -4.75, 77)
-    let perlin_b = noise2d_perlin(2.25, -4.75, 77)
+    let perlin_a = noise2d_perlin(2.25,-4.75, 77)
+    let perlin_b = noise2d_perlin(2.25,-4.75, 77)
     let fbm = noise2d_fbm(1.25, 3.5, 17, 4, 1.0, 2.0, 0.5)
     let value_noise = noise2d_value(-1.5, 2.25, 12)
     if perlin_a != perlin_b || perlin_a < 0.0 || perlin_a > 1.0 ||
-       fbm < 0.0 || fbm > 1.0 || value_noise < 0.0 || value_noise > 1.0 {
+    fbm < 0.0 || fbm > 1.0 || value_noise < 0.0 || value_noise > 1.0 {
         print("N++ game libraries: FAIL seeded noise")
         return
     }
@@ -239,7 +239,7 @@ fn main() {
     // Runtime ECS movement, collision and entity lifetime.
     let entity_a = ecs2d_create()
     let entity_b = ecs2d_create()
-    if !ecs2d_alive(entity_a) || !ecs2d_alive(entity_b) || ecs2d_count() < 2 {
+    if ! ecs2d_alive(entity_a) || !ecs2d_alive(entity_b) || ecs2d_count() < 2 {
         print("N++ game libraries: FAIL ECS create")
         return
     }
@@ -248,7 +248,7 @@ fn main() {
     ecs2d_set_size(entity_a, 10.0, 10.0)
     ecs2d_set_position(entity_b, 5.0, 5.0)
     ecs2d_set_size(entity_b, 10.0, 10.0)
-    if !ecs2d_collides(entity_a, entity_b) {
+    if ! ecs2d_collides(entity_a, entity_b) {
         print("N++ game libraries: FAIL ECS overlap")
         return
     }

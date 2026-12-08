@@ -2,7 +2,7 @@ import std.compress
 import std.test
 
 fn main() {
-    if !compress_available() {
+    if ! compress_available() {
         print("zlib unavailable: skipped")
         return
     }
@@ -23,24 +23,24 @@ fn main() {
     }
 
     let mut decoded = ""
-    if !decompress_zlib_text_checked(compressed, 1024 * 1024, &decoded) {
+    if ! decompress_zlib_text_checked(compressed, 1024 * 1024,&decoded) {
         print("zlib tests: FAIL checked decompression")
         exit(1)
     }
-    if !test_assert_string(decoded, source, "zlib roundtrip UTF-8 text") {
+    if ! test_assert_string(decoded, source, "zlib roundtrip UTF-8 text") {
         exit(1)
     }
 
-    if !test_assert_false(decompress_zlib_text_checked(compressed, 8, &decoded),
-                          "zlib max output bound") {
+    if ! test_assert_false(decompress_zlib_text_checked(compressed, 8,&decoded),
+    "zlib max output bound") {
         exit(1)
     }
-    if !test_assert_false(decompress_zlib_text_checked("not-hex", 1024, &decoded),
-                          "zlib malformed hex") {
+    if ! test_assert_false(decompress_zlib_text_checked("not-hex", 1024,&decoded),
+    "zlib malformed hex") {
         exit(1)
     }
-    if !test_assert_string(decompress_zlib_text("not-a-zlib-stream", 1024), "",
-                           "zlib unchecked failure fallback") {
+    if ! test_assert_string(decompress_zlib_text("not-a-zlib-stream", 1024), "",
+    "zlib unchecked failure fallback") {
         exit(1)
     }
 
@@ -52,13 +52,13 @@ fn main() {
             exit(1)
         }
         let mut gzip_decoded = ""
-        if !decompress_gzip_text_checked(gzip_data, 1024 * 1024, &gzip_decoded) ||
-           gzip_decoded != source {
+        if ! decompress_gzip_text_checked(gzip_data, 1024 * 1024,&gzip_decoded) ||
+        gzip_decoded != source {
             print("gzip tests: FAIL roundtrip")
             exit(1)
         }
-        if !test_assert_false(decompress_gzip_text_checked(gzip_data, 8, &gzip_decoded),
-                              "gzip max output bound") {
+        if ! test_assert_false(decompress_gzip_text_checked(gzip_data, 8,&gzip_decoded),
+        "gzip max output bound") {
             exit(1)
         }
     }

@@ -11,7 +11,7 @@ fn main() {
     let toml = "app = \"N++\"\nport = 8080\nempty = \"\"\n[server]\nhost = \"localhost\"\nsecure = true\nnote = \"keep # inside\""
 
     if ! test_assert_string(toml_get(toml, "app"), "N++", "TOML root string") { ok = false }
-    if ! test_assert_i64(toml_get_i64(toml, "port", -1), 8080, "TOML integer") { ok = false }
+    if ! test_assert_i64(toml_get_i64(toml, "port",-1), 8080, "TOML integer") { ok = false }
     if ! test_assert_string(toml_get_section(toml, "server", "host"), "localhost", "TOML section") { ok = false }
     if ! test_assert_true(toml_get_section_bool(toml, "server", "secure", false), "TOML section boolean") { ok = false }
     if ! test_assert_string(toml_get_section(toml, "server", "note"), "keep # inside", "TOML section quoted comment marker") { ok = false }
@@ -21,7 +21,7 @@ fn main() {
 
     let yaml = "name: N++\nport: 9000\nenabled: true\nempty: \"\"\nmessage: \"hello: world\"\nquoted_hash: \"keep # inside\""
     if ! test_assert_string(yaml_get(yaml, "name"), "N++", "YAML string") { ok = false }
-    if ! test_assert_i64(yaml_get_i64(yaml, "port", -1), 9000, "YAML integer") { ok = false }
+    if ! test_assert_i64(yaml_get_i64(yaml, "port",-1), 9000, "YAML integer") { ok = false }
     if ! test_assert_true(yaml_get_bool(yaml, "enabled", false), "YAML boolean") { ok = false }
     if ! test_assert_string(yaml_get(yaml, "message"), "hello: world", "YAML quoted colon") { ok = false }
     if ! test_assert_string(yaml_get(yaml, "quoted_hash"), "keep # inside", "YAML quoted comment marker") { ok = false }
@@ -33,7 +33,7 @@ fn main() {
     if ! test_assert_string(cli_get_option("--__npp_missing_option__", "fallback"), "fallback", "CLI option fallback") { ok = false }
     if ! test_assert_i64(cli_get_int_option("--__npp_missing_number__", 17), 17, "CLI integer fallback") { ok = false }
     if ! test_assert_false(cli_has_flag("--__npp_missing_flag__"), "CLI missing flag") { ok = false }
-    if ! test_assert_i64(cli_parse_i64("-42", 0), -42, "CLI signed integer parser") { ok = false }
+    if ! test_assert_i64(cli_parse_i64("-42", 0),-42, "CLI signed integer parser") { ok = false }
 
     if ! test_assert_string(json_quote("line\nnext"), "\"line\\nnext\"", "JSON string escaping") { ok = false }
     if ! test_assert_string(json_quote("Привет"), "\"Привет\"", "JSON UTF-8 preservation") { ok = false }

@@ -76,7 +76,7 @@ fn main() {
         print("mixed numeric exponentiation failed")
         return
     }
-    if -2 ** 2 != -4.0 || (-2) ** 2 != 4.0 || 2 ** -2 != 0.25 {
+    if - 2 ** 2 != -4.0 ||(-2) ** 2 != 4.0 || 2 ** -2 != 0.25 {
         print("power operator unary precedence failed")
         return
     }
@@ -89,18 +89,18 @@ fn main() {
         return
     }
     if exp2(5.0) != 32.0 || log2(32.0) != 5.0 ||
-       log10(1000.0) != 3.0 || ln(math_e()) < 0.99999 ||
-       ln(math_e()) > 1.00001 {
+    log10(1000.0) != 3.0 || ln(math_e()) < 0.99999 ||
+    ln(math_e()) > 1.00001 {
         print("exponential/logarithm functions failed")
         return
     }
     if asin(1.0) < 1.5707 || asin(1.0) > 1.5709 ||
-       acos(1.0) != 0.0 || atan(0.0) != 0.0 {
+    acos(1.0) != 0.0 || atan(0.0) != 0.0 {
         print("inverse trigonometry failed")
         return
     }
     if sinh(0.0) != 0.0 || cosh(0.0) != 1.0 || tanh(0.0) != 0.0 ||
-       asinh(0.0) != 0.0 || acosh(1.0) != 0.0 || atanh(0.0) != 0.0 {
+    asinh(0.0) != 0.0 || acosh(1.0) != 0.0 || atanh(0.0) != 0.0 {
         print("hyperbolic functions failed")
         return
     }
@@ -109,22 +109,22 @@ fn main() {
         return
     }
     if hypot(3.0, 4.0) != 5.0 || fmod(5.5, 2.0) != 1.5 ||
-       remainder(5.5, 2.0) != -0.5 || copysign(2.0, -1.0) != -2.0 {
+    remainder(5.5, 2.0) != -0.5 || copysign(2.0,-1.0) != -2.0 {
         print("remainder/distance/sign functions failed")
         return
     }
     if fma(2.0, 3.0, 4.0) != 10.0 || erf(0.0) != 0.0 ||
-       erfc(0.0) != 1.0 || tgamma(5.0) != 24.0 || lgamma(1.0) != 0.0 {
+    erfc(0.0) != 1.0 || tgamma(5.0) != 24.0 || lgamma(1.0) != 0.0 {
         print("advanced math functions failed")
         return
     }
-    if !is_nan(sqrt(-1.0)) || !is_finite(1.0) || is_finite(exp(1000.0)) ||
-       !is_infinite(exp(1000.0)) || !signbit(-0.0) {
+    if ! is_nan(sqrt(-1.0)) || !is_finite(1.0) || is_finite(exp(1000.0)) ||
+    !is_infinite(exp(1000.0)) || !signbit(-0.0) {
         print("IEEE-754 classification failed")
         return
     }
     if math_degrees(math_pi()) != 180.0 ||
-       math_radians(180.0) < 3.14159 || math_radians(180.0) > 3.14160 {
+    math_radians(180.0) < 3.14159 || math_radians(180.0) > 3.14160 {
         print("angle conversion/constants failed")
         return
     }

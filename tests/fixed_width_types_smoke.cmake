@@ -24,16 +24,18 @@ if(NOT DEFINED NPP_NATIVE_BACKEND_SUPPORTED)
 endif()
 if(NPP_NATIVE_BACKEND_SUPPORTED)
 # The direct machine-code backend supports fixed-width integers (i8/u8/etc.)
-# with wrap semantics; f32 remains LLVM-only.
+# and f32; mutable slices remain LLVM-only, so that fixture must be rejected
+# explicitly rather than silently miscompiled.
+set(MUTABLE_SLICE_SOURCE "${NPP_SOURCE_DIR}/tests/regression_programs/mutable_slice_llvm_only.npp")
 execute_process(
-  COMMAND "${NPP_BIN}" build "${SOURCE}" -o "${SCRATCH}/native_reject" --backend native
+  COMMAND "${NPP_BIN}" build "${MUTABLE_SLICE_SOURCE}" -o "${SCRATCH}/native_reject" --backend native
   RESULT_VARIABLE native_rc
   OUTPUT_VARIABLE native_out
   ERROR_VARIABLE native_err
 )
 set(native_combined "${native_out}\n${native_err}")
 if(native_rc EQUAL 0 OR NOT native_combined MATCHES "outside the builtin native v0 subset")
-  message(FATAL_ERROR "native backend did not reject the f32/match fixture explicitly:\n${native_combined}")
+  message(FATAL_ERROR "native backend did not reject the mutable-slice fixture explicitly:\n${native_combined}")
 endif()
 
 execute_process(

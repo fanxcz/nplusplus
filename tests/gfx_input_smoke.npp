@@ -4,7 +4,7 @@ import std.engine2d
 import std.sys
 
 fn main() {
-    if !engine2d_init(320, 240, "gfx input smoke") {
+    if ! engine2d_init(320, 240, "gfx input smoke") {
         print("N++ gfx input helpers: FAILED to open window")
         sys_exit(2)
     }

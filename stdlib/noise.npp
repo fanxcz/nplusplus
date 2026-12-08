@@ -9,11 +9,11 @@ fn noise_hash2d(x: i64, y: i64, seed: i64) -> i64 {
     let a = x & 65535
     let b = y & 65535
     let s = seed & 65535
-    let mut h = (a * 374761393 + b * 668265263 +
-                 s * 1442695041 + 1013904223) & 2147483647
-    h = (h ^ (h >> 13)) & 2147483647
-    h = (h * 1274126177 + 1013904223) & 2147483647
-    return (h ^ (h >> 16)) & 2147483647
+    let mut h =(a * 374761393 + b * 668265263 +
+    s * 1442695041 + 1013904223) & 2147483647
+    h =(h ^(h >> 13)) & 2147483647
+    h =(h * 1274126177 + 1013904223) & 2147483647
+    return(h ^(h >> 16)) & 2147483647
 }
 
 fn noise_lattice_value(x: i64, y: i64, seed: i64) -> f64 {
@@ -21,20 +21,20 @@ fn noise_lattice_value(x: i64, y: i64, seed: i64) -> f64 {
 }
 
 fn noise_fade(t: f64) -> f64 {
-    return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+    return t * t * t *(t *(t * 6.0 - 15.0) + 10.0)
 }
 
 fn noise_gradient_dot(ix: i64, iy: i64, dx: f64, dy: f64,
-                       seed: i64) -> f64 {
+seed: i64) -> f64 {
     let gradient = noise_hash2d(ix, iy, seed) % 8
     if gradient == 0 { return dx }
-    if gradient == 1 { return -dx }
+    if gradient == 1 { return-dx }
     if gradient == 2 { return dy }
-    if gradient == 3 { return -dy }
-    if gradient == 4 { return (dx + dy) * 0.7071067811865476 }
-    if gradient == 5 { return (-dx + dy) * 0.7071067811865476 }
-    if gradient == 6 { return (dx - dy) * 0.7071067811865476 }
-    return (-dx - dy) * 0.7071067811865476
+    if gradient == 3 { return-dy }
+    if gradient == 4 { return(dx + dy) * 0.7071067811865476 }
+    if gradient == 5 { return(-dx + dy) * 0.7071067811865476 }
+    if gradient == 6 { return(dx - dy) * 0.7071067811865476 }
+    return(-dx - dy) * 0.7071067811865476
 }
 
 fn noise1d_value(x: f64, seed: i64) -> f64 {
@@ -42,7 +42,7 @@ fn noise1d_value(x: f64, seed: i64) -> f64 {
     let fraction = x - to_f64(left)
     let smooth = noise_fade(fraction)
     return math_lerp(noise_lattice_value(left, 0, seed),
-                     noise_lattice_value(left + 1, 0, seed), smooth)
+    noise_lattice_value(left + 1, 0, seed), smooth)
 }
 
 fn noise2d_value(x: f64, y: f64, seed: i64) -> f64 {
@@ -53,9 +53,9 @@ fn noise2d_value(x: f64, y: f64, seed: i64) -> f64 {
     let u = noise_fade(fx)
     let v = noise_fade(fy)
     let top = math_lerp(noise_lattice_value(ix, iy, seed),
-                        noise_lattice_value(ix + 1, iy, seed), u)
+    noise_lattice_value(ix + 1, iy, seed), u)
     let bottom = math_lerp(noise_lattice_value(ix, iy + 1, seed),
-                           noise_lattice_value(ix + 1, iy + 1, seed), u)
+    noise_lattice_value(ix + 1, iy + 1, seed), u)
     return math_lerp(top, bottom, v)
 }
 
@@ -79,7 +79,7 @@ fn noise2d_perlin(x: f64, y: f64, seed: i64) -> f64 {
 
 // Fractional Brownian motion. Octaves are clamped to 1..12.
 fn noise2d_fbm(x: f64, y: f64, seed: i64, octaves: i64,
-               frequency: f64, lacunarity: f64, gain: f64) -> f64 {
+frequency: f64, lacunarity: f64, gain: f64) -> f64 {
     let count = math_clamp(to_f64(octaves), 1.0, 12.0)
     let mut octave = 0
     let mut scale = frequency

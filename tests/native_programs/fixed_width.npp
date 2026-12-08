@@ -24,7 +24,7 @@ fn main() {
     print(w + 1)
     let s: i16 = -300
     print(s * 2)
-    print(add_i8(-100, -100))
+    print(add_i8(-100,-100))
     print(half_u32(100))
     if u > 100 {
         print("u gt")
