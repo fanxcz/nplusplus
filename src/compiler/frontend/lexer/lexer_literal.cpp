@@ -230,6 +230,14 @@ namespace npp {
                 continue;
             }
             if (c == '{') {
+                // A '{' followed by a backslash cannot open an interpolation:
+                // no expression starts with an escape. Keeping it literal
+                // preserves JSON-style strings like "{\"a\":1}" without
+                // requiring \{ escapes everywhere.
+                if (peek(1) == '\\') {
+                    text += take();
+                    continue;
+                }
                 // Emit the literal prefix (possibly empty), then the inner
                 // expression as ordinary tokens so the parser can reuse all
                 // existing expression and type rules.

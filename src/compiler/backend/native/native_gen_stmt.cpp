@@ -1249,22 +1249,41 @@ namespace npp::native {
 
                 const bool unconditional = arm.wildcard || !arm.pattern;
                 if (!unconditional && scalarMatch) {
-                    out_.movRaxFromRbp(valOff);
-                    if (const auto* be = dynamic_cast<const BoolExpr*>(arm.pattern.get())) {
-                        out_.cmpRaxImm8(be->value ? 1 : 0);
-                    } else if (const auto* ie = dynamic_cast<const IntExpr*>(arm.pattern.get())) {
-                        const std::uint64_t magnitude = ie->value;
-                        const std::int64_t literal = ie->negative
-                                                         ? -static_cast<std::int64_t>(magnitude)
-                                                         : static_cast<std::int64_t>(magnitude);
-                        if (literal >= 0 && literal <= 0xFFFFFFFFull)
-                            out_.cmpRaxImm32(static_cast<std::uint32_t>(literal));
-                        else {
-                            out_.movR11Imm64(static_cast<std::uint64_t>(literal));
-                            out_.cmpRaxR11();
+                    if (arm.rangeEnd) {
+                        // Inclusive integer range `lo..hi`: pattern holds the
+                        // lower bound, rangeEnd the inclusive upper bound.
+                        // Signedness of the comparison follows the matched type.
+                        const bool uns = isUnsignedIntKind(matchedType.kind);
+                        const std::uint8_t belowJcc = uns ? J_B : J_L;
+                        const std::uint8_t aboveJcc = uns ? J_A : J_G;
+                        genExpr(arm.pattern.get()); // rax = lo
+                        out_.movRcxRax();
+                        out_.movRaxFromRbp(valOff); // rax = value
+                        out_.cmpRaxRcx();             // value - lo
+                        out_.jcc(belowJcc, next);     // value < lo -> next arm
+                        genExpr(arm.rangeEnd.get()); // rax = hi
+                        out_.movRcxRax();
+                        out_.movRaxFromRbp(valOff); // rax = value
+                        out_.cmpRaxRcx();             // value - hi
+                        out_.jcc(aboveJcc, next);     // value > hi -> next arm
+                    } else {
+                        out_.movRaxFromRbp(valOff);
+                        if (const auto* be = dynamic_cast<const BoolExpr*>(arm.pattern.get())) {
+                            out_.cmpRaxImm8(be->value ? 1 : 0);
+                        } else if (const auto* ie = dynamic_cast<const IntExpr*>(arm.pattern.get())) {
+                            const std::uint64_t magnitude = ie->value;
+                            const std::int64_t literal = ie->negative
+                                                             ? -static_cast<std::int64_t>(magnitude)
+                                                             : static_cast<std::int64_t>(magnitude);
+                            if (literal >= 0 && literal <= 0xFFFFFFFFull)
+                                out_.cmpRaxImm32(static_cast<std::uint32_t>(literal));
+                            else {
+                                out_.movR11Imm64(static_cast<std::uint64_t>(literal));
+                                out_.cmpRaxR11();
+                            }
                         }
+                        out_.jcc(J_NE, next);
                     }
-                    out_.jcc(J_NE, next);
                 } else if (!unconditional) {
                     const auto* ev = static_cast<const EnumVariantExpr*>(arm.pattern.get());
                     const std::int64_t tag = enumTag(ev->enumName, ev->variant);

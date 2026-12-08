@@ -31,4 +31,5 @@ set(PARITY_PROGRAMS
     crypto_builtins
     option_result
     toi64_smoke
+    match_ranges
 )

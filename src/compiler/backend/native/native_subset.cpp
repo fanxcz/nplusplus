@@ -1363,11 +1363,6 @@ namespace npp::native {
                     }
                 }
                 for (const auto& arm : mm->arms) {
-                    if (arm.rangeEnd) {
-                        reason = "match range patterns are outside the builtin native v0 "
-                                 "subset (use --backend llvm)";
-                        return;
-                    }
                     auto armEnv = env;
                     if (!arm.binding.empty()) {
                         Type bt = vt;
@@ -1379,7 +1374,22 @@ namespace npp::native {
                         }
                         armEnv[arm.binding] = bt;
                     }
-                    if (arm.pattern && !arm.wildcard) {
+                    if (arm.rangeEnd) {
+                        // Inclusive integer range patterns (`lo..hi`) are
+                        // supported for scalar integer matches; the bounds are
+                        // ordinary expressions evaluated at runtime.
+                        if (!isIntegerType(vt.kind)) {
+                            reason = "match range patterns require an integer value "
+                                     "(use --backend llvm)";
+                            return;
+                        }
+                        checkExpr(arm.pattern.get(), armEnv, fns, structs, enums, reason);
+                        if (!reason.empty())
+                            return;
+                        checkExpr(arm.rangeEnd.get(), armEnv, fns, structs, enums, reason);
+                        if (!reason.empty())
+                            return;
+                    } else if (arm.pattern && !arm.wildcard) {
                         if (scalarMatch) {
                             const bool literal = dynamic_cast<const IntExpr*>(arm.pattern.get()) ||
                                                  dynamic_cast<const BoolExpr*>(arm.pattern.get());

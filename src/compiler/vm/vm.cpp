@@ -647,30 +647,64 @@ namespace npp::vm {
                 if (auto* match = dynamic_cast<MatchStmt*>(s)) {
                     std::vector<std::uint32_t> exits;
                     for (auto& arm : match->arms) {
+                        std::vector<std::uint32_t> failJumps;
                         expr(match->value.get());
                         emit_op(Op::Dup);
                         auto* wildcardVar = dynamic_cast<VarExpr*>(arm.pattern.get());
                         const bool wildcardName = wildcardVar && wildcardVar->name == "_";
-                        if (auto* ev = dynamic_cast<EnumVariantExpr*>(arm.pattern.get())) {
+                        if (arm.rangeEnd) {
+                            // Inclusive integer range `lo..hi`: two compares
+                            // against the duplicated subject value. Each failed
+                            // bound jumps to the next arm, like the single Jz
+                            // used for literal patterns.
+                            expr(arm.pattern.get());
+                            Ins ge;
+                            ge.op = Op::Compare;
+                            ge.i = static_cast<std::int64_t>(TokenKind::GreaterEqual);
+                            emit(ge);
+                            Ins jzLo;
+                            jzLo.op = Op::Jz;
+                            emit(jzLo);
+                            failJumps.push_back(here() - 1);
+                            emit_op(Op::Dup);
+                            expr(arm.rangeEnd.get());
+                            Ins le;
+                            le.op = Op::Compare;
+                            le.i = static_cast<std::int64_t>(TokenKind::LessEqual);
+                            emit(le);
+                            Ins jzHi;
+                            jzHi.op = Op::Jz;
+                            emit(jzHi);
+                            failJumps.push_back(here() - 1);
+                        } else if (auto* ev = dynamic_cast<EnumVariantExpr*>(arm.pattern.get())) {
                             Ins tag;
                             tag.op = Op::EnumTag;
                             tag.s = ev->enumName + "::" + ev->variant;
                             emit(tag);
+                            Ins jz;
+                            jz.op = Op::Jz;
+                            emit(jz);
+                            failJumps.push_back(here() - 1);
                         } else if (arm.pattern && !wildcardName) {
                             expr(arm.pattern.get());
                             emit_op(dynamic_cast<BoolExpr*>(arm.pattern.get()) ? Op::EqB : Op::EqI);
+                            Ins jz;
+                            jz.op = Op::Jz;
+                            emit(jz);
+                            failJumps.push_back(here() - 1);
                         } else {
                             // Wildcard with no pattern: keep the duplicated value
                             // and compare it with itself so the arm always matches.
                             emit_op(Op::Dup);
                             emit_op(Op::EqI);
+                            Ins jz;
+                            jz.op = Op::Jz;
+                            emit(jz);
+                            failJumps.push_back(here() - 1);
                         }
-                        Ins jz;
-                        jz.op = Op::Jz;
-                        emit(jz);
-                        const std::uint32_t skip = here() - 1;
                         if (!arm.binding.empty() && arm.binding != "_") {
-                            const bool scalarBinding = dynamic_cast<IntExpr*>(arm.pattern.get()) ||
+                            const bool scalarBinding = arm.rangeEnd ||
+                                                       dynamic_cast<IntExpr*>(arm.pattern.get()) ||
                                                        dynamic_cast<BoolExpr*>(arm.pattern.get()) ||
                                                        !arm.pattern;
                             if (scalarBinding)
@@ -687,7 +721,8 @@ namespace npp::vm {
                         jmp.op = Op::Jmp;
                         emit(jmp);
                         exits.push_back(here() - 1);
-                        patch(skip, here());
+                        for (auto at : failJumps)
+                            patch(at, here());
                     }
                     for (auto at : exits)
                         patch(at, here());

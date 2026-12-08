@@ -700,7 +700,19 @@ namespace npp::interp {
                     hit = subject.kind == Value::Kind::Enum && subject.name == ev->enumName &&
                           subject.s == ev->variant;
                 } else if (arm.pattern) {
-                    hit = valuesEqual(subject, eval(arm.pattern.get()));
+                    if (arm.rangeEnd) {
+                        // Inclusive integer range `lo..hi`, matching the LLVM
+                        // backend. The interpreter keeps every integer in an
+                        // i64 slot, so the comparison is signed — the same
+                        // model the interpreter uses for `<`/`>` everywhere.
+                        const Value lo = eval(arm.pattern.get());
+                        const Value hi = eval(arm.rangeEnd.get());
+                        hit = subject.kind == Value::Kind::I64 &&
+                              lo.kind == Value::Kind::I64 && hi.kind == Value::Kind::I64 &&
+                              subject.i >= lo.i && subject.i <= hi.i;
+                    } else {
+                        hit = valuesEqual(subject, eval(arm.pattern.get()));
+                    }
                 }
                 if (!hit)
                     continue;
