@@ -1072,6 +1072,14 @@ if (NPP_BUILD_TESTS)
           ${JIT_FUZZ_ARG})
   set_tests_properties(npp_mode_fuzz PROPERTIES TIMEOUT 300)
 
+  add_test(NAME npp_execution_fuzz
+      COMMAND ${Python3_EXECUTABLE}
+          ${CMAKE_SOURCE_DIR}/tests/execution_fuzz.py
+          --npp $<TARGET_FILE:npp>
+          --cases 40 --compiled-cases 4
+          ${JIT_FUZZ_ARG})
+  set_tests_properties(npp_execution_fuzz PROPERTIES TIMEOUT 900)
+
   add_test(NAME npp_negative_tests
       COMMAND ${CMAKE_COMMAND}
           -DNPP_BIN=$<TARGET_FILE:npp>
