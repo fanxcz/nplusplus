@@ -68,12 +68,12 @@ fn main() {
 
     failed = failed + check(
     "Unicode scalar string escapes",
-    "\"\\u{41}\\u{1F642}\"",
+    "\"\\u\{41\}\\u\{1F642\}\"",
     "1:1 String A🙂\n1:18 End \n")
 
     failed = failed + check(
     "error: invalid Unicode scalar",
-    "\"\\u{D800}\"",
+    "\"\\u\{D800\}\"",
     "error 1:2 invalid Unicode scalar value\n")
 
     failed = failed + check(

@@ -70,8 +70,23 @@ fn main() {
 ```
 
 Expressions can call functions, use operators and index arrays. Use `\{` and
-`\}` for literal braces. An unterminated `{` is a compile-time error with the
-position of the interpolation.
+`\}` for literal braces.
+
+A `{` also stays literal — no interpolation happens — when what follows
+clearly cannot be an expression:
+
+- the next character is `\` (e.g. JSON text like `"{\"a\":1}"`),
+- the brace sits right before the closing quote (`"...{"`),
+- the would-be body is empty, starts with a statement keyword (`let`, `fn`,
+  `return`, `for`, `while`, `struct`, `enum`, `import`, `defer`, `break`,
+  `continue`, `extern`, `print`), starts with a character that cannot begin
+  an expression (e.g. `{...}`, `{==}`), or contains a top-level assignment
+  or `;` (e.g. `{ a = a + 1 }`).
+
+This keeps strings that embed source code or message templates readable
+without requiring `\{` escapes everywhere. A `{` that does start an
+interpolation but is never closed is a compile-time error with the position
+of the interpolation.
 
 ### String escapes and Unicode
 

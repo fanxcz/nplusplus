@@ -9,6 +9,99 @@
 
 namespace npp {
 
+    namespace {
+        // Returns true when the would-be interpolation body cannot be an
+        // expression, so the braces are literal text. This covers bodies
+        // that embed source code or prose inside strings, e.g.
+        // "fn main() { let x = 1 }", "use \u{...} escapes", or
+        // "{ a = a + 1 }".
+        bool interpBodyCannotStartExpression(const std::string& body) {
+            std::size_t i = 0;
+            while (i < body.size() &&
+                   std::isspace(static_cast<unsigned char>(body[i])))
+                ++i;
+            if (i == body.size())
+                return true;
+            // Cheap prefix check first: statement keywords may be followed
+            // by escapes the inner lexer cannot tokenize (e.g. \n inside
+            // the braces), so they must not depend on tokenization.
+            static const char* const kWords[] = {"let",   "fn",    "return", "for",
+                                                 "while", "struct", "enum",  "import",
+                                                 "defer", "break",  "continue", "extern",
+                                                 "print"};
+            for (const char* w : kWords) {
+                const std::size_t n = std::char_traits<char>::length(w);
+                if (body.compare(i, n, w) == 0 &&
+                    (i + n == body.size() ||
+                     !(std::isalnum(static_cast<unsigned char>(body[i + n])) ||
+                       body[i + n] == '_')))
+                    return true;
+            }
+            const unsigned char c = static_cast<unsigned char>(body[i]);
+            const bool exprStart = std::isalnum(c) || c == '_' || c == '"' || c == '\'' ||
+                                   c == '(' || c == '[' || c == '{' || c == '-' || c == '+' ||
+                                   c == '!' || c == '~' || c == '&' || c == '*';
+            if (!exprStart)
+                return true;
+
+            // Token-level check: top-level assignment operators and
+            // statement keywords can never appear inside an expression.
+            std::vector<Token> tokens;
+            try {
+                tokens = Lexer(body).tokenize();
+            } catch (...) {
+                return false; // let the real interpolation path report it
+            }
+            int depth = 0;
+            for (const auto& t : tokens) {
+                switch (t.kind) {
+                case TokenKind::LParen:
+                case TokenKind::LBracket:
+                case TokenKind::LBrace:
+                    ++depth;
+                    break;
+                case TokenKind::RParen:
+                case TokenKind::RBracket:
+                case TokenKind::RBrace:
+                    --depth;
+                    break;
+                case TokenKind::KwLet:
+                case TokenKind::KwFn:
+                case TokenKind::KwReturn:
+                case TokenKind::KwFor:
+                case TokenKind::KwWhile:
+                case TokenKind::KwStruct:
+                case TokenKind::KwEnum:
+                case TokenKind::KwImport:
+                case TokenKind::KwDefer:
+                case TokenKind::KwBreak:
+                case TokenKind::KwContinue:
+                case TokenKind::KwExtern:
+                // print() returns void, so it can never be interpolated.
+                case TokenKind::KwPrint:
+                case TokenKind::Equal:
+                case TokenKind::PlusEqual:
+                case TokenKind::MinusEqual:
+                case TokenKind::StarEqual:
+                case TokenKind::SlashEqual:
+                case TokenKind::PercentEqual:
+                case TokenKind::AmpEqual:
+                case TokenKind::PipeEqual:
+                case TokenKind::CaretEqual:
+                case TokenKind::ShiftLeftEqual:
+                case TokenKind::ShiftRightEqual:
+                case TokenKind::Semicolon:
+                    if (depth == 0)
+                        return true;
+                    break;
+                default:
+                    break;
+                }
+            }
+            return false;
+        }
+    } // namespace
+
     Token Lexer::identOrKeyword() {
         auto p = pos_;
         std::string s;
@@ -237,6 +330,102 @@ namespace npp {
                 if (peek(1) == '\\') {
                     text += take();
                     continue;
+                }
+                // Lookahead: collect the would-be interpolation body
+                // without consuming input. If it starts with a statement
+                // keyword it cannot be an expression, so the brace stays
+                // literal (e.g. "fn main() { let x = 1 }").
+                {
+                    std::string probe;
+                    std::size_t off = 1;
+                    int pdepth = 1;
+                    bool closed = false;
+                    bool badString = false;
+                    while (peek(off) && !badString) {
+                        const char d = peek(off);
+                        if (d == '\\') {
+                            probe += d;
+                            ++off;
+                            if (peek(off) == 'u' && peek(off + 1) == '{') {
+                                probe += peek(off);
+                                ++off;
+                                probe += peek(off);
+                                ++off;
+                                while (peek(off) && peek(off) != '}') {
+                                    probe += peek(off);
+                                    ++off;
+                                }
+                                if (peek(off) == '}') {
+                                    probe += '}';
+                                    ++off;
+                                }
+                            } else if (peek(off)) {
+                                probe += peek(off);
+                                ++off;
+                            }
+                            continue;
+                        }
+                        if (d == '"') {
+                            probe += d;
+                            ++off;
+                            // A nested string inside an interpolation must
+                            // close before the interpolation's '}'. If it
+                            // runs past a newline it has actually swallowed
+                            // the outer string's terminator (e.g. the '{'
+                            // in `"... {"` was meant literally), so the probe
+                            // fails and the brace stays literal.
+                            while (peek(off) && peek(off) != '"' && peek(off) != '\n' &&
+                                   peek(off) != '\r') {
+                                if (peek(off) == '\\') {
+                                    probe += peek(off);
+                                    ++off;
+                                    if (peek(off)) {
+                                        probe += peek(off);
+                                        ++off;
+                                    }
+                                } else {
+                                    probe += peek(off);
+                                    ++off;
+                                }
+                            }
+                            if (peek(off) == '\n' || peek(off) == '\r') {
+                                badString = true;
+                                break;
+                            }
+                            if (peek(off) == '"') {
+                                probe += '"';
+                                ++off;
+                            }
+                            continue;
+                        }
+                        if (d == '{') {
+                            ++pdepth;
+                            probe += d;
+                            ++off;
+                            continue;
+                        }
+                        if (d == '}') {
+                            ++off;
+                            --pdepth;
+                            if (pdepth == 0) {
+                                closed = true;
+                                break;
+                            }
+                            probe += '}';
+                            continue;
+                        }
+                        probe += d;
+                        ++off;
+                    }
+                    // A brace with no closing '}' on its line is literal
+                    // when it sits right before the end of the string
+                    // ("...{") or when a quote inside the probe could not
+                    // close before a newline (the '{' was literal text).
+                    if ((!closed && (peek(1) == '"' || badString)) ||
+                        (closed && interpBodyCannotStartExpression(probe))) {
+                        text += take();
+                        continue;
+                    }
                 }
                 // Emit the literal prefix (possibly empty), then the inner
                 // expression as ordinary tokens so the parser can reuse all
