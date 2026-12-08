@@ -587,6 +587,7 @@ namespace npp::vm {
                     Ins i;
                     i.op = Op::MemberStore;
                     i.s = m->member;
+                    i.i = static_cast<std::int64_t>(m->op);
                     emit(i);
                     return;
                 }
@@ -594,13 +595,19 @@ namespace npp::vm {
                     expr(ix->object.get());
                     expr(ix->index.get());
                     expr(ix->value.get());
-                    emit_op(Op::IndexStore);
+                    Ins i;
+                    i.op = Op::IndexStore;
+                    i.i = static_cast<std::int64_t>(ix->op);
+                    emit(i);
                     return;
                 }
                 if (auto* d = dynamic_cast<DerefAssignStmt*>(s)) {
                     expr(d->target.get());
                     expr(d->value.get());
-                    emit_op(Op::DerefStore);
+                    Ins i;
+                    i.op = Op::DerefStore;
+                    i.i = static_cast<std::int64_t>(d->op);
+                    emit(i);
                     return;
                 }
                 if (auto* d = dynamic_cast<DeferStmt*>(s)) {
@@ -929,6 +936,94 @@ namespace npp::vm {
             return v.kind == Value::Kind::Bool  ? v.b
                    : v.kind == Value::Kind::I64 ? v.i != 0
                                                 : false;
+        }
+
+        // Applies a compound-assignment operator (`+=`, `-=`, ...) to the
+        // current value `acc` and the right-hand side `rhs`, mirroring the
+        // semantics of the corresponding binary-op instructions.
+        void applyCompoundOp(TokenKind op, Value& acc, const Value& rhs) {
+            if (op == TokenKind::Plus && acc.kind == Value::Kind::Str &&
+                rhs.kind == Value::Kind::Str) {
+                acc = Value::str(acc.s + rhs.s);
+                return;
+            }
+            if (op == TokenKind::Plus || op == TokenKind::Minus || op == TokenKind::Star ||
+                op == TokenKind::Slash) {
+                if (acc.kind == Value::Kind::F64 && rhs.kind == Value::Kind::F64) {
+                    switch (op) {
+                    case TokenKind::Plus:
+                        acc.f += rhs.f;
+                        return;
+                    case TokenKind::Minus:
+                        acc.f -= rhs.f;
+                        return;
+                    case TokenKind::Star:
+                        acc.f *= rhs.f;
+                        return;
+                    case TokenKind::Slash:
+                        acc.f /= rhs.f;
+                        return;
+                    default:
+                        break;
+                    }
+                } else if (acc.kind == Value::Kind::I64 && rhs.kind == Value::Kind::I64) {
+                    const auto left = static_cast<std::uint64_t>(acc.i);
+                    const auto right = static_cast<std::uint64_t>(rhs.i);
+                    switch (op) {
+                    case TokenKind::Plus:
+                        acc.i = static_cast<std::int64_t>(left + right);
+                        return;
+                    case TokenKind::Minus:
+                        acc.i = static_cast<std::int64_t>(left - right);
+                        return;
+                    case TokenKind::Star:
+                        acc.i = static_cast<std::int64_t>(left * right);
+                        return;
+                    case TokenKind::Slash:
+                        if (rhs.i == 0)
+                            throw std::runtime_error("[runtime NX5001] division by zero");
+                        if (acc.i == std::numeric_limits<std::int64_t>::min() && rhs.i == -1)
+                            throw std::runtime_error(
+                                "[runtime NX5001] integer division overflow");
+                        acc.i /= rhs.i;
+                        return;
+                    default:
+                        break;
+                    }
+                }
+                throw std::runtime_error("VM: numeric operation received non-numeric values");
+            }
+            if (acc.kind != Value::Kind::I64 || rhs.kind != Value::Kind::I64)
+                throw std::runtime_error("VM: compound assignment needs integer operands");
+            const auto lhs = static_cast<std::uint64_t>(acc.i);
+            const auto r = static_cast<std::uint64_t>(rhs.i);
+            const auto shift = static_cast<unsigned>(r & 63U);
+            switch (op) {
+            case TokenKind::Percent:
+                if (rhs.i == 0)
+                    throw std::runtime_error("[runtime NX5001] division by zero");
+                if (acc.i == std::numeric_limits<std::int64_t>::min() && rhs.i == -1)
+                    throw std::runtime_error("[runtime NX5001] integer remainder overflow");
+                acc.i %= rhs.i;
+                break;
+            case TokenKind::Ampersand:
+                acc.i = static_cast<std::int64_t>(lhs & r);
+                break;
+            case TokenKind::Pipe:
+                acc.i = static_cast<std::int64_t>(lhs | r);
+                break;
+            case TokenKind::Caret:
+                acc.i = static_cast<std::int64_t>(lhs ^ r);
+                break;
+            case TokenKind::ShiftLeft:
+                acc.i = static_cast<std::int64_t>(lhs << shift);
+                break;
+            case TokenKind::ShiftRight:
+                acc.i = acc.i >> shift;
+                break;
+            default:
+                throw std::runtime_error("VM: invalid compound assignment operator");
+            }
         }
 
     } // namespace
@@ -1524,7 +1619,14 @@ namespace npp::vm {
                 Value obj = stack.back();
                 stack.pop_back();
                 const std::size_t base = obj.kind == Value::Kind::Slice ? obj.offset : 0;
-                (*obj.items)[base + idx] = val;
+                Value& slot = (*obj.items)[base + idx];
+                if (static_cast<TokenKind>(in.i) != TokenKind::Equal) {
+                    Value combined = slot;
+                    applyCompoundOp(static_cast<TokenKind>(in.i), combined, val);
+                    slot = combined;
+                } else {
+                    slot = val;
+                }
                 break;
             }
             case Op::MakeStruct: {
@@ -1560,7 +1662,14 @@ namespace npp::vm {
                         for (std::uint32_t i = 0; i < decl.second.size(); ++i)
                             if (decl.second[i] == in.s)
                                 idx = i;
-                (*obj.items)[idx] = val;
+                Value& slot = (*obj.items)[idx];
+                if (static_cast<TokenKind>(in.i) != TokenKind::Equal) {
+                    Value combined = slot;
+                    applyCompoundOp(static_cast<TokenKind>(in.i), combined, val);
+                    slot = combined;
+                } else {
+                    slot = val;
+                }
                 break;
             }
             case Op::MakeEnum: {
@@ -1602,8 +1711,15 @@ namespace npp::vm {
                 stack.pop_back();
                 Value p = stack.back();
                 stack.pop_back();
-                if (p.ref)
-                    *p.ref = val;
+                if (p.ref) {
+                    if (static_cast<TokenKind>(in.i) != TokenKind::Equal) {
+                        Value combined = *p.ref;
+                        applyCompoundOp(static_cast<TokenKind>(in.i), combined, val);
+                        *p.ref = combined;
+                    } else {
+                        *p.ref = val;
+                    }
+                }
                 break;
             }
             case Op::Halt:

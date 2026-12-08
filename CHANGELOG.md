@@ -56,10 +56,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The tree interpreter and stack VM rejected the `mut` unary operator
   (NX5000 / "unsupported unary operator"); `mut[]T` now evaluates as its
   slice operand, matching the other backends.
-- Known issue: compound index/member/pointer assignment (`a[i] += 1`,
-  `s.f += 1`, `*p += 1`) stores the right-hand side unchanged in the tree
-  interpreter and VM instead of applying the operator — pre-existing on
-  all aggregate targets, tracked for a follow-up fix.
+- The tree interpreter and stack VM now apply compound operators on
+  aggregate assignment targets (`a[i] += 1`, `s.f += 1`, `*p += 1`,
+  `s.label += "x"`) instead of storing the right-hand side unchanged.
+  The tree interpreter shares one binary-operator implementation between
+  `BinaryExpr` and compound stores; the VM carries the operator on
+  `IndexStore`/`MemberStore`/`DerefStore` and applies it to the current
+  value at runtime, mirroring the LLVM backend's load-op-store sequence.
 
 ### Documentation
 

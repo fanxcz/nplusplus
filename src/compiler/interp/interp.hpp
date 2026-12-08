@@ -39,6 +39,7 @@ namespace npp::interp {
 
     private:
         Value eval(Expr* e);
+        Value binop(TokenKind op, const Value& l, const Value& r, const SourceSpan& span);
         void exec(Stmt* s);
         void execBlock(Block* b);
         Value call(const std::string& name, std::vector<Value>& args);

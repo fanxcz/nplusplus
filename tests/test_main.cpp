@@ -900,11 +900,11 @@ int main() {
             npp::SemanticAnalyzer().analyze(s2);
             if (!npp::native::supports(s2, reason))
                 return 10;
-            // Range patterns still need the LLVM backend.
+            // Range patterns are supported by the native backend as well.
             auto s3 = parse("fn main(){ let x: i64 = 1; match x { 1..3 => { print(1) } "
                             "_ => { print(2) } } }");
             npp::SemanticAnalyzer().analyze(s3);
-            if (npp::native::supports(s3, reason))
+            if (!npp::native::supports(s3, reason))
                 return 10;
             // ...and strings are accepted.
             auto s = parse("fn main(){ let name = \"N++\"; print(\"Hello, \" + name); print(name "

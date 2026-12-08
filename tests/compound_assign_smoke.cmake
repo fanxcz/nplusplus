@@ -40,4 +40,23 @@ if(NOT run_out STREQUAL expected)
     "Unexpected compound assignment output:\n--- actual ---\n${run_out}\n--- expected ---\n${expected}")
 endif()
 
+# The tree interpreter and the VM must agree with the LLVM backend.
+foreach(mode "interp=tree" vm)
+  execute_process(
+    COMMAND "${NPP_BIN}" run "${SOURCE}" --${mode}
+    RESULT_VARIABLE mode_rc
+    OUTPUT_VARIABLE mode_out
+    ERROR_VARIABLE mode_err
+  )
+  if(NOT mode_rc EQUAL 0)
+    message(FATAL_ERROR "compound_assign.npp (${mode}) exited ${mode_rc}:\n${mode_err}")
+  endif()
+  string(REPLACE "\r\n" "\n" mode_out "${mode_out}")
+  string(REGEX REPLACE "\n+$" "" mode_out "${mode_out}")
+  if(NOT mode_out STREQUAL expected)
+    message(FATAL_ERROR
+      "Unexpected compound assignment output (${mode}):\n--- actual ---\n${mode_out}\n--- expected ---\n${expected}")
+  endif()
+endforeach()
+
 message(STATUS "N++ compound assignment smoke test: PASS")

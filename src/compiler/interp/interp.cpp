@@ -128,6 +128,127 @@ namespace npp::interp {
         fail("NX5000", "unknown variable: " + name, {});
     }
 
+    Value Interp::binop(TokenKind op, const Value& l, const Value& r, const SourceSpan& span) {
+        if (op == TokenKind::Plus && l.kind == Value::Kind::Str && r.kind == Value::Kind::Str)
+            return Value::str(l.s + r.s);
+        // `**` always yields f64, matching the semantic rule and the
+        // other backends (LLVM emits a call to npp_pow).
+        if (op == TokenKind::Power) {
+            const bool ln = l.kind == Value::Kind::I64 || l.kind == Value::Kind::F64;
+            const bool rn = r.kind == Value::Kind::I64 || r.kind == Value::Kind::F64;
+            if (!ln || !rn)
+                fail("NX5000", "unsupported operator", span);
+            const double a = l.kind == Value::Kind::F64 ? l.f : static_cast<double>(l.i);
+            const double c = r.kind == Value::Kind::F64 ? r.f : static_cast<double>(r.i);
+            return Value::f64(std::pow(a, c));
+        }
+        if (l.kind == Value::Kind::F64 || r.kind == Value::Kind::F64) {
+            const double a = l.kind == Value::Kind::F64 ? l.f : static_cast<double>(l.i);
+            const double c = r.kind == Value::Kind::F64 ? r.f : static_cast<double>(r.i);
+            switch (op) {
+            case TokenKind::Plus:
+                return Value::f64(a + c);
+            case TokenKind::Minus:
+                return Value::f64(a - c);
+            case TokenKind::Star:
+                return Value::f64(a * c);
+            case TokenKind::Slash:
+                return Value::f64(a / c);
+            case TokenKind::Less:
+                return Value::boolean(a < c);
+            case TokenKind::Greater:
+                return Value::boolean(a > c);
+            case TokenKind::LessEqual:
+                return Value::boolean(a <= c);
+            case TokenKind::GreaterEqual:
+                return Value::boolean(a >= c);
+            case TokenKind::EqualEqual:
+                return Value::boolean(a == c);
+            case TokenKind::BangEqual:
+                return Value::boolean(a != c);
+            default:
+                break;
+            }
+        }
+        if (l.kind == Value::Kind::I64 && r.kind == Value::Kind::I64) {
+            switch (op) {
+            case TokenKind::Plus:
+                return Value::i64(l.i + r.i);
+            case TokenKind::Minus:
+                return Value::i64(l.i - r.i);
+            case TokenKind::Star:
+                return Value::i64(l.i * r.i);
+            case TokenKind::Slash:
+                if (r.i == 0)
+                    fail("NX5001", "division by zero", span);
+                if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
+                    fail("NX5001", "integer division overflow", span);
+                return Value::i64(l.i / r.i);
+            case TokenKind::Percent:
+                if (r.i == 0)
+                    fail("NX5001", "division by zero", span);
+                if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
+                    fail("NX5001", "integer remainder overflow", span);
+                return Value::i64(l.i % r.i);
+            case TokenKind::Ampersand: {
+                const auto lhs = static_cast<std::uint64_t>(l.i);
+                const auto rhs = static_cast<std::uint64_t>(r.i);
+                return Value::i64(static_cast<std::int64_t>(lhs & rhs));
+            }
+            case TokenKind::Pipe: {
+                const auto lhs = static_cast<std::uint64_t>(l.i);
+                const auto rhs = static_cast<std::uint64_t>(r.i);
+                return Value::i64(static_cast<std::int64_t>(lhs | rhs));
+            }
+            case TokenKind::Caret: {
+                const auto lhs = static_cast<std::uint64_t>(l.i);
+                const auto rhs = static_cast<std::uint64_t>(r.i);
+                return Value::i64(static_cast<std::int64_t>(lhs ^ rhs));
+            }
+            case TokenKind::ShiftLeft: {
+                const unsigned shift = static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
+                const auto shifted = static_cast<std::uint64_t>(l.i) << shift;
+                return Value::i64(static_cast<std::int64_t>(shifted));
+            }
+            case TokenKind::ShiftRight: {
+                const unsigned shift = static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
+                return Value::i64(l.i >> shift);
+            }
+            case TokenKind::Less:
+                return Value::boolean(l.i < r.i);
+            case TokenKind::Greater:
+                return Value::boolean(l.i > r.i);
+            case TokenKind::LessEqual:
+                return Value::boolean(l.i <= r.i);
+            case TokenKind::GreaterEqual:
+                return Value::boolean(l.i >= r.i);
+            case TokenKind::EqualEqual:
+                return Value::boolean(l.i == r.i);
+            case TokenKind::BangEqual:
+                return Value::boolean(l.i != r.i);
+            default:
+                break;
+            }
+        }
+        if (l.kind == Value::Kind::Str && r.kind == Value::Kind::Str) {
+            if (op == TokenKind::EqualEqual)
+                return Value::boolean(l.s == r.s);
+            if (op == TokenKind::BangEqual)
+                return Value::boolean(l.s != r.s);
+        }
+        if (l.kind == Value::Kind::Bool && r.kind == Value::Kind::Bool) {
+            if (op == TokenKind::EqualEqual)
+                return Value::boolean(l.b == r.b);
+            if (op == TokenKind::BangEqual)
+                return Value::boolean(l.b != r.b);
+        }
+        if (op == TokenKind::AndAnd)
+            return Value::boolean(truthy(l) && truthy(r));
+        if (op == TokenKind::OrOr)
+            return Value::boolean(truthy(l) || truthy(r));
+        fail("NX5000", "unsupported operator", span);
+    }
+
     Value Interp::eval(Expr* e) {
         if (!e)
             return Value::void_();
@@ -178,128 +299,7 @@ namespace npp::interp {
             if (b->op == TokenKind::OrOr && truthy(l))
                 return Value::boolean(true);
             const Value r = eval(b->rhs.get());
-
-            if (b->op == TokenKind::Plus && l.kind == Value::Kind::Str &&
-                r.kind == Value::Kind::Str)
-                return Value::str(l.s + r.s);
-            // `**` always yields f64, matching the semantic rule and the
-            // other backends (LLVM emits a call to npp_pow).
-            if (b->op == TokenKind::Power) {
-                const bool ln = l.kind == Value::Kind::I64 || l.kind == Value::Kind::F64;
-                const bool rn = r.kind == Value::Kind::I64 || r.kind == Value::Kind::F64;
-                if (!ln || !rn)
-                    fail("NX5000", "unsupported operator", b->span);
-                const double a = l.kind == Value::Kind::F64 ? l.f : static_cast<double>(l.i);
-                const double c = r.kind == Value::Kind::F64 ? r.f : static_cast<double>(r.i);
-                return Value::f64(std::pow(a, c));
-            }
-            if (l.kind == Value::Kind::F64 || r.kind == Value::Kind::F64) {
-                const double a = l.kind == Value::Kind::F64 ? l.f : static_cast<double>(l.i);
-                const double c = r.kind == Value::Kind::F64 ? r.f : static_cast<double>(r.i);
-                switch (b->op) {
-                case TokenKind::Plus:
-                    return Value::f64(a + c);
-                case TokenKind::Minus:
-                    return Value::f64(a - c);
-                case TokenKind::Star:
-                    return Value::f64(a * c);
-                case TokenKind::Slash:
-                    return Value::f64(a / c);
-                case TokenKind::Less:
-                    return Value::boolean(a < c);
-                case TokenKind::Greater:
-                    return Value::boolean(a > c);
-                case TokenKind::LessEqual:
-                    return Value::boolean(a <= c);
-                case TokenKind::GreaterEqual:
-                    return Value::boolean(a >= c);
-                case TokenKind::EqualEqual:
-                    return Value::boolean(a == c);
-                case TokenKind::BangEqual:
-                    return Value::boolean(a != c);
-                default:
-                    break;
-                }
-            }
-            if (l.kind == Value::Kind::I64 && r.kind == Value::Kind::I64) {
-                switch (b->op) {
-                case TokenKind::Plus:
-                    return Value::i64(l.i + r.i);
-                case TokenKind::Minus:
-                    return Value::i64(l.i - r.i);
-                case TokenKind::Star:
-                    return Value::i64(l.i * r.i);
-                case TokenKind::Slash:
-                    if (r.i == 0)
-                        fail("NX5001", "division by zero", b->span);
-                    if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
-                        fail("NX5001", "integer division overflow", b->span);
-                    return Value::i64(l.i / r.i);
-                case TokenKind::Percent:
-                    if (r.i == 0)
-                        fail("NX5001", "division by zero", b->span);
-                    if (l.i == std::numeric_limits<std::int64_t>::min() && r.i == -1)
-                        fail("NX5001", "integer remainder overflow", b->span);
-                    return Value::i64(l.i % r.i);
-                case TokenKind::Ampersand: {
-                    const auto lhs = static_cast<std::uint64_t>(l.i);
-                    const auto rhs = static_cast<std::uint64_t>(r.i);
-                    return Value::i64(static_cast<std::int64_t>(lhs & rhs));
-                }
-                case TokenKind::Pipe: {
-                    const auto lhs = static_cast<std::uint64_t>(l.i);
-                    const auto rhs = static_cast<std::uint64_t>(r.i);
-                    return Value::i64(static_cast<std::int64_t>(lhs | rhs));
-                }
-                case TokenKind::Caret: {
-                    const auto lhs = static_cast<std::uint64_t>(l.i);
-                    const auto rhs = static_cast<std::uint64_t>(r.i);
-                    return Value::i64(static_cast<std::int64_t>(lhs ^ rhs));
-                }
-                case TokenKind::ShiftLeft: {
-                    const unsigned shift =
-                        static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
-                    const auto shifted = static_cast<std::uint64_t>(l.i) << shift;
-                    return Value::i64(static_cast<std::int64_t>(shifted));
-                }
-                case TokenKind::ShiftRight: {
-                    const unsigned shift =
-                        static_cast<unsigned>(static_cast<std::uint64_t>(r.i) & 63U);
-                    return Value::i64(l.i >> shift);
-                }
-                case TokenKind::Less:
-                    return Value::boolean(l.i < r.i);
-                case TokenKind::Greater:
-                    return Value::boolean(l.i > r.i);
-                case TokenKind::LessEqual:
-                    return Value::boolean(l.i <= r.i);
-                case TokenKind::GreaterEqual:
-                    return Value::boolean(l.i >= r.i);
-                case TokenKind::EqualEqual:
-                    return Value::boolean(l.i == r.i);
-                case TokenKind::BangEqual:
-                    return Value::boolean(l.i != r.i);
-                default:
-                    break;
-                }
-            }
-            if (l.kind == Value::Kind::Str && r.kind == Value::Kind::Str) {
-                if (b->op == TokenKind::EqualEqual)
-                    return Value::boolean(l.s == r.s);
-                if (b->op == TokenKind::BangEqual)
-                    return Value::boolean(l.s != r.s);
-            }
-            if (l.kind == Value::Kind::Bool && r.kind == Value::Kind::Bool) {
-                if (b->op == TokenKind::EqualEqual)
-                    return Value::boolean(l.b == r.b);
-                if (b->op == TokenKind::BangEqual)
-                    return Value::boolean(l.b != r.b);
-            }
-            if (b->op == TokenKind::AndAnd)
-                return Value::boolean(truthy(l) && truthy(r));
-            if (b->op == TokenKind::OrOr)
-                return Value::boolean(truthy(l) || truthy(r));
-            fail("NX5000", "unsupported operator", b->span);
+            return binop(b->op, l, r, b->span);
         }
 
         if (auto* a = dynamic_cast<ArrayExpr*>(e)) {
@@ -597,7 +597,10 @@ namespace npp::interp {
                 fail("NX5000", "unknown struct: " + obj.name, m->span);
             for (std::size_t i = 0; i < decl->fields.size(); ++i)
                 if (decl->fields[i].name == m->member) {
-                    (*obj.items)[i] = val;
+                    Value stored = val;
+                    if (m->op != TokenKind::Equal)
+                        stored = binop(m->op, (*obj.items)[i], val, m->span);
+                    (*obj.items)[i] = stored;
                     return;
                 }
             fail("NX5000", "unknown field: " + m->member, m->span);
@@ -613,7 +616,10 @@ namespace npp::interp {
             const std::size_t base = obj.kind == Value::Kind::Slice ? obj.offset : 0;
             if (idx.i < 0 || at >= size)
                 fail("NX5002", "index out of bounds", ix->span);
-            (*obj.items)[base + at] = val;
+            Value stored = val;
+            if (ix->op != TokenKind::Equal)
+                stored = binop(ix->op, (*obj.items)[base + at], val, ix->span);
+            (*obj.items)[base + at] = stored;
             return;
         }
         if (auto* d = dynamic_cast<DerefAssignStmt*>(s)) {
@@ -621,7 +627,10 @@ namespace npp::interp {
             Value val = eval(d->value.get());
             if (target.kind != Value::Kind::Ptr || !target.ref)
                 fail("NX5000", "pointer assignment needs a pointer", d->span);
-            *target.ref = val;
+            Value stored = val;
+            if (d->op != TokenKind::Equal)
+                stored = binop(d->op, *target.ref, val, d->span);
+            *target.ref = stored;
             return;
         }
         if (auto* r = dynamic_cast<ReturnStmt*>(s)) {
