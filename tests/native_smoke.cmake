@@ -71,6 +71,7 @@ check_native(defer "2\ntwo items\ncleanup ran")
 check_native(slices "4\n2\n10\n20\n30\n1\n20\n0\n2\n10\n60")
 check_native(enums "12.56636\n9\n0\n1\n3\n2\n1\n1\n1\n0\n2")
 check_native(match_ranges "0\n3\n1\n1\n2\n2\n0\n0\nin\nout\nbig")
+check_native(mutable_slice "9\n2\n13\n3\n4")
 check_native(fixed_width "-56\n-100\n200\n66\n4\n100\n18446744073709551615\n1844674407370955161\n4294967295\n0\n-600\n56\n50\nu gt\ns lt\n-1\n-3\n1.5\n1.75\n3\n3\n0.300000011920929\nf32 gt\n-1.5")
 check_native(base64 "Base64 tests: PASS")
 check_native(json "true\nN++\narray\n2\nsecond\ntrue\nnumber")
@@ -223,16 +224,16 @@ message(STATUS "  PASS input_f64.npp")
 
 # Programs outside the subset must fail with an actionable error.
 # fixed_width_types.npp became fully native-supported (including match range
-# patterns), so the rejection fixture uses an LLVM-only mutable slice instead.
+# patterns), so the rejection fixture uses an LLVM-only extern declaration instead.
 execute_process(
-  COMMAND "${NPP_BIN}" build "${NPP_SOURCE_DIR}/tests/regression_programs/mutable_slice_llvm_only.npp"
+  COMMAND "${NPP_BIN}" build "${NPP_SOURCE_DIR}/tests/regression_programs/extern_fn_llvm_only.npp"
     -o "${SCRATCH}/rejected" --backend native
   RESULT_VARIABLE rc
   OUTPUT_VARIABLE out
   ERROR_VARIABLE err
 )
 if(rc EQUAL 0)
-  message(FATAL_ERROR "--backend native unexpectedly accepted mutable_slice_llvm_only.npp")
+  message(FATAL_ERROR "--backend native unexpectedly accepted extern_fn_llvm_only.npp")
 endif()
 if(NOT "${out}${err}" MATCHES "outside the builtin native v0 subset")
   message(FATAL_ERROR "--backend native rejection lacks an actionable reason: ${out}\n${err}")

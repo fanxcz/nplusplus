@@ -39,16 +39,11 @@ if(NOT DEFINED NPP_NATIVE_BACKEND_SUPPORTED)
   set(NPP_NATIVE_BACKEND_SUPPORTED ON)
 endif()
 if(NPP_NATIVE_BACKEND_SUPPORTED)
-# Mutable slices are outside the native backend subset; auto must select LLVM.
-execute_process(
-  COMMAND "${NPP_BIN}" build "${PROGRAM_DIR}/function.npp" -o "${SCRATCH}/native${SUFFIX}" --backend native
-  RESULT_VARIABLE native_rc OUTPUT_VARIABLE native_out ERROR_VARIABLE native_err)
-if(native_rc EQUAL 0)
-  message(FATAL_ERROR "native backend unexpectedly accepted mutable slices")
-endif()
-if(NOT "${native_out}${native_err}" MATCHES "outside the builtin native")
-  message(FATAL_ERROR "native backend rejection was not actionable: ${native_out}${native_err}")
-endif()
+# The native backend supports the documented mut[]T subset; auto may still
+# pick LLVM, but an explicit --backend native build must produce identical
+# output for these fixtures.
+build_and_check(local "2\n20\n33\n40" native)
+build_and_check(function "1\n70\n8" native)
 endif()
 
 execute_process(

@@ -153,6 +153,7 @@ namespace npp::native {
                 }
                 return supportedType(*t.element, structs, reason, depth + 1);
             case TypeKind::Slice:
+            case TypeKind::MutableSlice:
                 if (!t.element) {
                     reason = "malformed slice type is outside the " + std::string(kSubset) +
                              " (use --backend llvm)";
@@ -226,6 +227,7 @@ namespace npp::native {
             case TypeKind::Array:
             case TypeKind::Struct:
             case TypeKind::Slice:
+            case TypeKind::MutableSlice:
             case TypeKind::Enum:
                 return Kind::Ptr;
             default:
@@ -265,7 +267,7 @@ namespace npp::native {
                 if (!reason.empty())
                     return i64T();
                 if (a.kind == TypeKind::String || a.kind == TypeKind::Array ||
-                    a.kind == TypeKind::Slice)
+                    a.kind == TypeKind::Slice || a.kind == TypeKind::MutableSlice)
                     return i64T();
                 reason = "len() expects a string, slice, or fixed-size array";
                 return i64T();
@@ -836,6 +838,13 @@ namespace npp::native {
                              "subset";
                     return Type::void_();
                 }
+                if (u->op == TokenKind::KwMut) {
+                    if (t.kind == TypeKind::Slice && t.element)
+                        return Type::mutableSlice(*t.element);
+                    reason = "mut requires a read-only slice in the builtin native v0 "
+                             "subset";
+                    return Type::void_();
+                }
                 reason = "this unary operator is outside the builtin native v0 subset";
                 return Type::void_();
             }
@@ -937,10 +946,11 @@ namespace npp::native {
                 const Type idx = checkExpr(x->index.get(), env, fns, structs, enums, reason);
                 if (!reason.empty())
                     return Type::void_();
-                if (obj.kind != TypeKind::Array && obj.kind != TypeKind::Slice) {
-                    reason = "indexing is only supported on fixed-size arrays and read-only "
-                             "slices in the builtin native v0 subset (strings and mutable "
-                             "slices need --backend llvm)";
+                if (obj.kind != TypeKind::Array && obj.kind != TypeKind::Slice &&
+                    obj.kind != TypeKind::MutableSlice) {
+                    reason = "indexing is only supported on fixed-size arrays and slices "
+                             "in the builtin native v0 subset (strings need --backend "
+                             "llvm)";
                     return Type::void_();
                 }
                 if (idx.kind != TypeKind::I64) {
@@ -1031,7 +1041,9 @@ namespace npp::native {
                 const Type obj = checkExpr(sl->object.get(), env, fns, structs, enums, reason);
                 if (!reason.empty())
                     return Type::void_();
-                if ((obj.kind != TypeKind::Array && obj.kind != TypeKind::Slice) || !obj.element) {
+                if ((obj.kind != TypeKind::Array && obj.kind != TypeKind::Slice &&
+                     obj.kind != TypeKind::MutableSlice) ||
+                    !obj.element) {
                     reason = "slice source must be an array or slice in the builtin native "
                              "v0 subset";
                     return Type::void_();
@@ -1200,8 +1212,9 @@ namespace npp::native {
                 const Type idx = checkExpr(ia->index.get(), env, fns, structs, enums, reason);
                 if (!reason.empty())
                     return;
-                if (obj.kind != TypeKind::Array) {
-                    reason = "index assignment is only supported on fixed-size arrays";
+                if (obj.kind != TypeKind::Array && obj.kind != TypeKind::MutableSlice) {
+                    reason = "index assignment is only supported on fixed-size arrays and "
+                             "mutable slices";
                     return;
                 }
                 if (idx.kind != TypeKind::I64) {
@@ -1286,10 +1299,11 @@ namespace npp::native {
                         checkExpr(loop->collection.get(), env, fns, structs, enums, reason);
                     if (!reason.empty())
                         return;
-                    if (ct.kind != TypeKind::Array && ct.kind != TypeKind::Slice) {
+                    if (ct.kind != TypeKind::Array && ct.kind != TypeKind::Slice &&
+                        ct.kind != TypeKind::MutableSlice) {
                         reason = "for-in iteration is only supported over fixed-size arrays "
-                                 "and read-only slices in the builtin native v0 subset "
-                                 "(strings and mutable slices need --backend llvm)";
+                                 "and slices in the builtin native v0 subset "
+                                 "(strings need --backend llvm)";
                         return;
                     }
                     elemType = *ct.element;

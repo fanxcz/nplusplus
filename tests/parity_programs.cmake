@@ -32,4 +32,5 @@ set(PARITY_PROGRAMS
     option_result
     toi64_smoke
     match_ranges
+    mutable_slice
 )

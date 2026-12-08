@@ -19,7 +19,7 @@ if(NOT out MATCHES "no external compiler required")
 endif()
 
 execute_process(
-  COMMAND "${NPP_BIN}" explain-backend "${NPP_SOURCE_DIR}/tests/regression_programs/mutable_slice_llvm_only.npp" --target x86_64-linux
+  COMMAND "${NPP_BIN}" explain-backend "${NPP_SOURCE_DIR}/tests/regression_programs/extern_fn_llvm_only.npp" --target x86_64-linux
   RESULT_VARIABLE rc
   OUTPUT_VARIABLE out
   ERROR_VARIABLE err

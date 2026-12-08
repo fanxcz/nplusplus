@@ -358,6 +358,12 @@ namespace npp::vm {
                         emit_op(Op::Negate);
                         return;
                     }
+                    if (u->op == TokenKind::KwMut) {
+                        // mut[]T shares the slice runtime representation;
+                        // borrow rules were enforced during semantic analysis.
+                        expr(u->rhs.get());
+                        return;
+                    }
                     throw std::runtime_error("VM: unsupported unary operator");
                 }
                 if (auto* b = dynamic_cast<BinaryExpr*>(e)) {

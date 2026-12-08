@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outputs, extending the mode-only fuzz coverage to compiled backends.
 - The builtin native backend now supports the `abs(f64)` math builtin
   (`__nx_math_abs`, SSE2 `andpd` sign-bit clear).
+- The builtin native backend now supports `mut []T` mutable slices for the
+  documented lexical exclusive-borrow subset: `mut array[start..end]`
+  creation, index reads and writes (with runtime bounds checks), `len()`,
+  function parameters/returns. Borrow rules remain
+  enforced by semantic analysis; the `{data, len}` header representation is
+  shared with read-only slices.
 
 ### Fixed
 
@@ -47,6 +53,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `a = = b`.
 - `npp fmt` output applied to 27 shipped `.npp` files that had drifted
   from the canonical style.
+- The tree interpreter and stack VM rejected the `mut` unary operator
+  (NX5000 / "unsupported unary operator"); `mut[]T` now evaluates as its
+  slice operand, matching the other backends.
+- Known issue: compound index/member/pointer assignment (`a[i] += 1`,
+  `s.f += 1`, `*p += 1`) stores the right-hand side unchanged in the tree
+  interpreter and VM instead of applying the operator — pre-existing on
+  all aggregate targets, tracked for a follow-up fix.
 
 ### Documentation
 

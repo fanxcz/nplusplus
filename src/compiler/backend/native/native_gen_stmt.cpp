@@ -68,12 +68,30 @@ namespace npp::native {
                 genExpr(ia->object.get());
                 out_.pushRax();
                 genExpr(ia->index.get());
-                genIndexCheck(ot.arraySize);
-                out_.movRdxRax();
-                out_.shlRdxImm8(3);
-                out_.popRcx();
-                out_.addRcxRdx();
-                out_.pushRcx(); // [rsp] = &element
+                if (ot.kind == TypeKind::MutableSlice) {
+                    // Mutable slice = pointer to a {data, len} block; the
+                    // index is checked against the runtime length.
+                    out_.movRdxRax(); // idx
+                    out_.popRcx();    // block
+                    out_.movRaxFromRcxOff(8);
+                    out_.cmpRdxRax(); // CF iff idx <u len
+                    const std::string ok = out_.label("sidxw.ok");
+                    out_.jcc(J_B, ok);
+                    out_.jmp("__nx_oob");
+                    out_.def(ok);
+                    out_.movRaxFromRcx(); // data ptr
+                    out_.shlRdxImm8(3);
+                    out_.addRaxRdx();
+                    out_.movRcxRax();    // &element
+                    out_.pushRcx();
+                } else {
+                    genIndexCheck(ot.arraySize);
+                    out_.movRdxRax();
+                    out_.shlRdxImm8(3);
+                    out_.popRcx();
+                    out_.addRcxRdx();
+                    out_.pushRcx(); // [rsp] = &element
+                }
                 if (ia->op != TokenKind::Equal) {
                     genCompoundAssign(ia, ia->value.get(), *ot.element, ia->op);
                     return;
@@ -270,6 +288,13 @@ namespace npp::native {
                     const Type pt2 = pt.pointee ? *pt.pointee : Type::i64();
                     out_.movRcxRax();
                     genLoadFromRcx(kindOf(pt2));
+                    return;
+                }
+                if (u->op == TokenKind::KwMut) {
+                    // mut[]T shares the slice {data,len} header representation;
+                    // exclusive-borrow rules were already enforced by semantic
+                    // analysis, so codegen is identical to the operand.
+                    genExpr(u->rhs.get());
                     return;
                 }
                 genExpr(u->rhs.get());
@@ -781,7 +806,7 @@ namespace npp::native {
                         out_.movRaxImm64(at.arraySize);
                         return;
                     }
-                    if (at.kind == TypeKind::Slice) {
+                    if (at.kind == TypeKind::Slice || at.kind == TypeKind::MutableSlice) {
                         genExpr(c->args[0].get());
                         out_.movRcxRax();
                         out_.movRaxFromRcxOff(8);
@@ -952,6 +977,7 @@ namespace npp::native {
                         const auto sit = sigs_.find(c->callee);
                         if (sit != sigs_.end() && ai < sit->second.params.size() &&
                             sit->second.params[ai].kind != TypeKind::Slice &&
+                            sit->second.params[ai].kind != TypeKind::MutableSlice &&
                             sit->second.params[ai].kind != TypeKind::Enum)
                             genDupValue(sit->second.params[ai]);
                     }
@@ -982,7 +1008,7 @@ namespace npp::native {
                 genExpr(x->object.get());
                 out_.pushRax();
                 genExpr(x->index.get());
-                if (ot.kind == TypeKind::Slice) {
+                if (ot.kind == TypeKind::Slice || ot.kind == TypeKind::MutableSlice) {
                     // Slice value = pointer to a {data, len} block.
                     out_.movRdxRax(); // idx
                     out_.popRcx();    // block
@@ -1021,7 +1047,7 @@ namespace npp::native {
                 out_.popRdx(); // start
                 out_.popRax(); // source (array block or slice block)
                 out_.movRdiRcx();
-                if (ot.kind == TypeKind::Slice) {
+                if (ot.kind == TypeKind::Slice || ot.kind == TypeKind::MutableSlice) {
                     out_.movRsiFromRaxPtr(); // data
                     out_.movRcxRax();
                     out_.movRaxFromRcxOff(8); // len
@@ -1145,7 +1171,8 @@ namespace npp::native {
 
         void Generator::genForCollection(const ForStmt* f) {
             const Type ct = exprType(f->collection.get());
-            const bool isSlice = ct.kind == TypeKind::Slice;
+            const bool isSlice = ct.kind == TypeKind::Slice ||
+                                 ct.kind == TypeKind::MutableSlice;
             const Type et = ct.element ? *ct.element : Type::i64();
             const Kind ek = kindOf(et);
             const auto& names = forIterNames_.at(f);
@@ -1416,6 +1443,12 @@ namespace npp::native {
                         return *t.pointee;
                     return Type::void_();
                 }
+                if (u->op == TokenKind::KwMut) {
+                    const Type t = exprType(u->rhs.get());
+                    if (t.kind == TypeKind::Slice && t.element)
+                        return Type::mutableSlice(*t.element);
+                    return t;
+                }
                 return exprType(u->rhs.get());
             }
             if (const auto* b = dynamic_cast<const BinaryExpr*>(e)) {
@@ -1467,7 +1500,8 @@ namespace npp::native {
                 if (c->callee == "mem_free" || c->callee == "mem_set" || c->callee == "mem_copy")
                     return Type::void_();
                 if (c->callee == "input_f64" || c->callee == "to_f64" || c->callee == "sqrt" ||
-                    c->callee == "sin" || c->callee == "cos" || c->callee == "tan" ||
+                    c->callee == "abs" || c->callee == "sin" || c->callee == "cos" ||
+                    c->callee == "tan" ||
                     c->callee == "floor" || c->callee == "ceil" || c->callee == "atan2" ||
                     c->callee == "pow")
                     return Type::f64();
@@ -1497,13 +1531,17 @@ namespace npp::native {
             }
             if (const auto* x = dynamic_cast<const IndexExpr*>(e)) {
                 const Type ot = exprType(x->object.get());
-                if ((ot.kind == TypeKind::Array || ot.kind == TypeKind::Slice) && ot.element)
+                if ((ot.kind == TypeKind::Array || ot.kind == TypeKind::Slice ||
+                     ot.kind == TypeKind::MutableSlice) &&
+                    ot.element)
                     return *ot.element;
                 return Type::void_();
             }
             if (const auto* sl = dynamic_cast<const SliceExpr*>(e)) {
                 const Type ot = exprType(sl->object.get());
-                if ((ot.kind == TypeKind::Array || ot.kind == TypeKind::Slice) && ot.element)
+                if ((ot.kind == TypeKind::Array || ot.kind == TypeKind::Slice ||
+                     ot.kind == TypeKind::MutableSlice) &&
+                    ot.element)
                     return Type::slice(*ot.element);
                 return Type::void_();
             }
@@ -1627,7 +1665,8 @@ namespace npp::native {
                     if (f->name == name) {
                         if (f->collection) {
                             const Type ct = exprType(f->collection.get());
-                            if ((ct.kind == TypeKind::Array || ct.kind == TypeKind::Slice) &&
+                            if ((ct.kind == TypeKind::Array || ct.kind == TypeKind::Slice ||
+                                 ct.kind == TypeKind::MutableSlice) &&
                                 ct.element) {
                                 found = *ct.element;
                                 ok = true;
@@ -1679,7 +1718,8 @@ namespace npp::native {
             // Slices and enums are non-owning {..} views: copying shares the
             // immutable header block, matching LLVM value semantics.
             const Type et = exprType(e);
-            if (et.kind == TypeKind::Slice || et.kind == TypeKind::Enum)
+            if (et.kind == TypeKind::Slice || et.kind == TypeKind::MutableSlice ||
+                et.kind == TypeKind::Enum)
                 return false;
             return !dynamic_cast<const ArrayExpr*>(e) && !dynamic_cast<const StructInitExpr*>(e);
         }

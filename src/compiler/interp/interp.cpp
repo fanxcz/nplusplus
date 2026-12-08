@@ -153,6 +153,8 @@ namespace npp::interp {
                 fail("NX5000", "address-of needs a variable", u->span);
             }
             Value rhs = eval(u->rhs.get());
+            if (u->op == TokenKind::KwMut)
+                return rhs; // mut[]T shares the slice runtime representation
             if (u->op == TokenKind::Star) {
                 if (rhs.kind != Value::Kind::Ptr || !rhs.ref)
                     fail("NX5000", "dereference needs a pointer", u->span);
