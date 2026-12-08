@@ -17,6 +17,7 @@ This reference documents the syntax implemented by the N++ compiler. Planned fea
 | [Migrating from Rust](../migration-from-rust.md) | Current limitations and a practical porting guide |
 | [FFI](ffi.md) | Experimental external function declarations |
 | [Defined & Undefined Behavior](undefined-behavior.md) | What programs may rely on; UB contract |
+| [Borrowing & Slice Lifetimes](borrowing.md) | Enforced `mut []T` exclusivity rules and limits |
 
 ## Quick reference
 
