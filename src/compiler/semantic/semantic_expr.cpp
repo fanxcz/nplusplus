@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -381,7 +382,9 @@ namespace npp {
                 throw std::runtime_error("unknown variable: " + v->name);
             for (const auto& [borrowName, borrowed] : env) {
                 if (borrowName != v->name && borrowed.mutableBorrow && borrowed.borrowedFrom &&
-                    borrowed.borrowedFrom->binding == v->name) {
+                    (borrowed.borrowedFrom->binding == v->name ||
+                     std::find(borrowed.borrowAliases.begin(), borrowed.borrowAliases.end(),
+                               v->name) != borrowed.borrowAliases.end())) {
                     throw std::runtime_error("cannot access '" + v->name +
                                              "' while mutable slice '" + borrowName +
                                              "' is active");
@@ -525,8 +528,10 @@ namespace npp {
             return *ot.element;
         }
         if (auto* u = dynamic_cast<UnaryExpr*>(e)) {
-            auto t = expr(u->rhs.get(), env);
             if (u->op == TokenKind::KwMut) {
+                // `mut` borrows are handled before the generic operand check:
+                // slicing a mutable slice is rejected for ordinary slice
+                // expressions, but it is exactly what a reborrow needs.
                 const auto* slice = dynamic_cast<const SliceExpr*>(u->rhs.get());
                 if (!slice)
                     throw std::runtime_error("mutable borrow requires an array slice expression: "
@@ -534,24 +539,69 @@ namespace npp {
                 const auto* root = lvalueRootVariable(slice->object.get());
                 if (!root)
                     throw std::runtime_error("mutable slice source must be a named mutable array");
+                const auto objectType = expr(slice->object.get(), env);
+                if ((objectType.kind != TypeKind::Array &&
+                     objectType.kind != TypeKind::MutableSlice) ||
+                    !objectType.element)
+                    throw std::runtime_error("mutable slice requires an array or mutable slice");
+
+                // Mirror the ordinary slice-expression checks for the bounds.
+                if (expr(slice->start.get(), env).kind != TypeKind::I64)
+                    throw std::runtime_error("slice start bound must be i64");
+                if (expr(slice->end.get(), env).kind != TypeKind::I64)
+                    throw std::runtime_error("slice end bound must be i64");
+                const auto start = constantIntegerValue(slice->start.get());
+                const auto end = constantIntegerValue(slice->end.get());
+                if (start && *start < 0)
+                    throw std::runtime_error("slice start bound is out of bounds");
+                if (end && *end < 0)
+                    throw std::runtime_error("slice end bound is out of bounds");
+                if (start && end && *start > *end)
+                    throw std::runtime_error("slice start bound exceeds end bound");
+                if (objectType.kind == TypeKind::Array) {
+                    const auto arraySize = objectType.arraySize;
+                    if (start && static_cast<unsigned long long>(*start) > arraySize)
+                        throw std::runtime_error("slice start bound is out of bounds");
+                    if (end && static_cast<unsigned long long>(*end) > arraySize)
+                        throw std::runtime_error("slice end bound is out of bounds");
+                }
                 const auto owner = env.find(root->name);
-                if (owner == env.end() || !owner->second.mut)
+                if (owner == env.end())
+                    throw std::runtime_error("mutable slice source must be a named binding");
+                const auto rootKind = owner->second.type.kind;
+                if (rootKind == TypeKind::Array && !owner->second.mut)
                     throw std::runtime_error(
                         "mutable slice requires an array declared with 'let mut'");
-                if (owner->second.type.kind != TypeKind::Array)
-                    throw std::runtime_error(
-                        "mutable reborrowing an existing slice is not supported yet");
+                // Every binding whose storage the new borrow freezes: the root
+                // itself plus, for a reborrow, the root's origin and all
+                // intermediate slice bindings on its borrow chain.
+                std::unordered_set<std::string> frozen{root->name};
+                if (rootKind == TypeKind::MutableSlice) {
+                    if (owner->second.borrowedFrom)
+                        frozen.insert(owner->second.borrowedFrom->binding);
+                    for (const auto& alias : owner->second.borrowAliases)
+                        frozen.insert(alias);
+                }
                 for (const auto& [borrowName, borrowed] : env) {
-                    if ((borrowed.type.kind == TypeKind::Slice ||
-                         borrowed.type.kind == TypeKind::MutableSlice) &&
-                        borrowed.borrowedFrom && borrowed.borrowedFrom->binding == root->name) {
+                    const bool sliceLike = borrowed.type.kind == TypeKind::Slice ||
+                                           borrowed.type.kind == TypeKind::MutableSlice;
+                    if (!sliceLike || !borrowed.borrowedFrom || frozen.count(borrowName))
+                        continue;
+                    bool conflicts = frozen.count(borrowed.borrowedFrom->binding) != 0;
+                    for (const auto& alias : borrowed.borrowAliases) {
+                        if (frozen.count(alias)) {
+                            conflicts = true;
+                            break;
+                        }
+                    }
+                    if (conflicts)
                         throw std::runtime_error("cannot create mutable slice while slice '" +
                                                  borrowName + "' already borrows '" + root->name +
                                                  "'");
-                    }
                 }
-                return Type::mutableSlice(*t.element);
+                return Type::mutableSlice(*objectType.element);
             }
+            auto t = expr(u->rhs.get(), env);
             if (u->op == TokenKind::Minus && (!isSignedIntegerType(t.kind) && !isFloatType(t.kind)))
                 throw std::runtime_error("unary '-' requires a signed number");
             if (u->op == TokenKind::Bang && t.kind != TypeKind::Bool)

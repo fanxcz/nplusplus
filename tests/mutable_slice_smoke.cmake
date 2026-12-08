@@ -33,7 +33,9 @@ endfunction()
 
 build_and_check(local "2\n20\n33\n40" llvm)
 build_and_check(function "1\n70\n8" llvm)
+build_and_check(reborrow "2\n20\n33\n20\n33\n1\n6" llvm)
 build_and_check(local "2\n20\n33\n40" auto)
+build_and_check(reborrow "2\n20\n33\n20\n33\n1\n6" auto)
 
 if(NOT DEFINED NPP_NATIVE_BACKEND_SUPPORTED)
   set(NPP_NATIVE_BACKEND_SUPPORTED ON)
@@ -44,6 +46,7 @@ if(NPP_NATIVE_BACKEND_SUPPORTED)
 # output for these fixtures.
 build_and_check(local "2\n20\n33\n40" native)
 build_and_check(function "1\n70\n8" native)
+build_and_check(reborrow "2\n20\n33\n20\n33\n1\n6" native)
 endif()
 
 execute_process(
@@ -92,5 +95,14 @@ expect_semantic_error(shared_and_mutable_call_arguments
 expect_semantic_error(mutable_and_shared_call_arguments
   "fn update(read:[]i64, write:mut []i64){} fn main(){ let mut values:[i64;3]=[1,2,3]; update(values[1..3], mut values[0..2]); }"
   "conflicting shared and mutable slices of 'values' passed to one call")
+expect_semantic_error(reborrow_parent_frozen
+  "fn main(){ let mut values:[i64;4]=[1,2,3,4]; let mut view:mut []i64=mut values[0..4]; let mut sub:mut []i64=mut view[0..2]; view[0]=9; }"
+  "cannot access 'view' while mutable slice 'sub' is active")
+expect_semantic_error(reborrow_sibling_rejected
+  "fn main(){ let mut values:[i64;4]=[1,2,3,4]; let mut view:mut []i64=mut values[0..4]; let mut sub:mut []i64=mut view[0..2]; let mut sub2:mut []i64=mut view[2..4]; }"
+  "cannot access 'view' while mutable slice 'sub' is active")
+expect_semantic_error(reborrow_root_frozen
+  "fn main(){ let mut values:[i64;4]=[1,2,3,4]; let mut view:mut []i64=mut values[0..4]; let mut sub:mut []i64=mut view[0..2]; let mut other:mut []i64=mut values[0..2]; }"
+  "cannot access 'values' while mutable slice 'view' is active")
 
 message(STATUS "N++ mutable slice lowering and borrow checks: PASS")

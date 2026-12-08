@@ -5,7 +5,7 @@ today. It is a precise statement of implemented behavior, not a proposal — see
 [defined/undefined behavior](undefined-behavior.md) for what remains
 unchecked. The analysis runs identically for the tree interpreter, stack VM,
 LLVM backend and (where the construct is in-subset) the builtin native
-backend; `mut []T` itself is currently LLVM-only.
+backend.
 
 ## Read-only slices `[]T`
 
@@ -27,16 +27,20 @@ view:
 `mut values[start..end]` creates an exclusive mutable borrow. The enforced
 rules:
 
-1. **Source must be a named `let mut` array.** Slicing a temporary, an
-   immutable binding, or an existing slice (`mut s[0..2]` reborrow) is
-   rejected.
+1. **Source must be a named `let mut` array or an existing `mut []T`
+slice.** Slicing a temporary, an immutable binding, or a read-only `[]T`
+   slice is rejected. `mut view[start..end]` where `view` is itself a
+   `mut []T` creates a **reborrow**: the new binding freezes every
+   intermediate slice binding on the borrow chain (see below).
 2. **One active borrow per array.** Creating `mut s` is rejected while any
    `[]T` or `mut []T` binding already borrows the same root array — including
    read-only slices, which is stricter than a typical borrow checker.
-3. **Root is frozen while borrowed.** While a `mut []T` binding `s` is in
-   scope, *any* expression that names the source array `values` is rejected —
-   reads, writes, indexing and re-slicing. Access resumes only after `s` goes
-   out of scope.
+3. **Frozen chain while borrowed.** While a `mut []T` binding `s` is in
+   scope, *any* expression that names a binding on its borrow chain is
+   rejected — the source array, and for reborrows every intermediate slice
+   binding (`mut sub = mut view[a..b]` freezes both `values` and `view`).
+   Reads, writes, indexing and re-slicing through them all count as
+   accesses. Access resumes only after `s` goes out of scope.
 4. **No reassignment.** `mut []T` bindings cannot be reassigned; create a new
    borrow in a new scope instead.
 5. **Lexical scope.** Borrows end at the closing brace of the block that
@@ -64,6 +68,24 @@ fn main() {
 }
 ```
 
+Reborrows chain the same rules through intermediate slices:
+
+```npp
+fn main() {
+    let mut values: [i64; 6] = [0, 0, 0, 0, 0, 0]
+    if true {
+        let mut view: mut[]i64 = mut values[0..4]
+        if true {
+            let mut sub: mut[]i64 = mut view[1..3]   // reborrow of 'view'
+            sub[0] = 9
+            // view[0] = 1   // error: 'view' is frozen by 'sub'
+            // values[0] = 1 // error: 'values' is frozen by 'view' (and 'sub')
+        }
+        view[1] = 7           // OK: 'sub' ended with the inner block
+    }
+}
+```
+
 ## What is NOT checked
 
 The mutable-slice analysis is deliberately narrow. It does **not** provide:
@@ -74,8 +96,10 @@ The mutable-slice analysis is deliberately narrow. It does **not** provide:
   slices of the same array (`conflicting shared and mutable slices of
   '<array>' passed to one call`), but it does not track borrows that escape
   through return values or persist across calls.
-- Two-phase borrows, reborrows (`mut s[0..k]` from an existing `mut []T`), or
-  nested mutable borrows of disjoint regions.
+- Two-phase borrows, mutable borrows of **disjoint regions** of the same
+  array (`mut a[0..2]` and `mut a[3..5]` simultaneously), or path
+  sensitivity: a borrow binding is treated as active for the rest of its
+  block regardless of `if`/`else` branches.
 - Borrow checking for raw pointers (`Ptr`), `mem_alloc` handles, FFI pointers,
   or pointers stored inside structs/arrays/enums. Those follow the separate
   lexical-region and managed-allocation analyses described in
@@ -94,7 +118,9 @@ Violations are ordinary semantic errors (source-located, exit code 2), e.g.:
 - `cannot create mutable slice while slice '<borrow>' already borrows '<array>'`
 - `mutable slice requires an array declared with 'let mut'`
 - `mutable slice bindings cannot be reassigned`
-- `reborrowing a mutable slice is not supported`
+- `cannot mutably borrow a read-only slice` / `reborrowing a mutable slice
+  is not supported` (for plain `[]T` slice expressions of `mut []T`
+  sources — mutable reborrows go through `mut view[a..b]` only)
 
 ## Roadmap
 

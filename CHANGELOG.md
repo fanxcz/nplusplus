@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   function parameters/returns. Borrow rules remain
   enforced by semantic analysis; the `{data, len}` header representation is
   shared with read-only slices.
+- Mutable-slice reborrows: `let sub = mut view[start..end]` where `view` is
+  itself a `mut []T` now creates a nested exclusive borrow instead of being
+  rejected. The new binding freezes every intermediate slice binding on the
+  borrow chain (accessing `view` or the root array while `sub` is live is a
+  semantic error), sibling borrows through any chain member are rejected,
+  and reborrows work through function parameters and call arguments.
 
 ### Fixed
 

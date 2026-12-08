@@ -129,6 +129,28 @@ namespace npp {
                     symbol.mutableBorrow = t.kind == TypeKind::MutableSlice;
                     if (symbol.mutableBorrow && !symbol.borrowedFrom)
                         throw std::runtime_error("mutable slice must borrow named mutable storage");
+                    if (symbol.mutableBorrow) {
+                        // A reborrow (`mut view[a..b]` where view is itself a
+                        // mutable slice) freezes every intermediate slice binding
+                        // on the borrow chain, not just the root storage.
+                        if (const auto* borrow =
+                                dynamic_cast<const UnaryExpr*>(l->init.get());
+                            borrow && borrow->op == TokenKind::KwMut) {
+                            if (const auto* slice =
+                                    dynamic_cast<const SliceExpr*>(borrow->rhs.get())) {
+                                if (const auto* root =
+                                        lvalueRootVariable(slice->object.get())) {
+                                    const auto owner = env.find(root->name);
+                                    if (owner != env.end() &&
+                                        owner->second.type.kind == TypeKind::MutableSlice) {
+                                        symbol.borrowAliases.push_back(root->name);
+                                        for (const auto& alias : owner->second.borrowAliases)
+                                            symbol.borrowAliases.push_back(alias);
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (const auto managed = managedAllocationOrigin(l->init.get(), env, !inLoop)) {
                         symbol.managedAllocation = managed->allocation;
                         symbol.managedAllocationParameter = managed->parameter;

@@ -32,6 +32,11 @@ namespace npp {
         bool managedAllocationFreed = false;
         // A mutable slice is an exclusive lexical borrow of its source binding.
         bool mutableBorrow = false;
+        // Intermediate slice bindings frozen by this borrow. Populated for
+        // reborrows (`let sub = mut view[a..b]`): the borrow covers the root
+        // storage plus every slice binding on the path to it, so accesses and
+        // further borrows through any of them must be rejected while it lives.
+        std::vector<std::string> borrowAliases;
     };
 
     class SemanticAnalyzer {
